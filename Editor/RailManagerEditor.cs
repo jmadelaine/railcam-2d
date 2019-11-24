@@ -224,71 +224,9 @@ namespace Railcam2D
         {
             // Default values used when rail == null.
             Color currentColor = Color.grey;
-            Transform currentTarget = null;
-            RailOrientation currentOrientation = RailOrientation.Horizontal;
-            float currentLeadIn = 0f;
-            float currentTrailOut = 0f;
-
-            if (rail != null)
-            {
-                currentTarget = rail.Target;
-                currentOrientation = rail.Orientation;
-                currentLeadIn = rail.LeadIn;
-                currentTrailOut = rail.TrailOut;
-            }
-            else
-                GUI.enabled = false;
 
             // Header - displays name of rail being edited
             GUIUtilities.EditorHeader(heading);
-
-            EditorGUILayout.Space();
-
-            // Target
-            _content = new GUIContent("Target", "The target the camera follows while on the rail. If null, the Railcam 2D target is used by default");
-            var newTarget = EditorGUILayout.ObjectField(_content, currentTarget, typeof(Transform), true);
-            if (rail != null)
-                if (rail.Target != (Transform)newTarget)
-                {
-                    Undo.RecordObject(rail, "Change Rail Target");
-                    rail.Target = (Transform)newTarget;
-                }
-
-            EditorGUILayout.Space();
-
-            // Orientation
-            _content = new GUIContent("Orientation", "The axis used to calculate camera position while on the rail");
-            var newOrientation = EditorGUILayout.EnumPopup(_content, currentOrientation);
-            if (rail != null)
-                if (rail.Orientation != (RailOrientation)newOrientation)
-                {
-                    Undo.RecordObject(rail, "Change Rail Orientation");
-                    rail.Orientation = (RailOrientation)newOrientation;
-                }
-
-            EditorGUILayout.Space();
-
-            // Lead-In
-            _content = new GUIContent("FX: Lead-In", "The camera leads with reduced velocity between the first two nodes");
-            var newLeadIn = EditorGUILayout.Slider(_content, currentLeadIn, 0f, 1f);
-            if (rail != null)
-                if (rail.LeadIn != newLeadIn)
-                {
-                    Undo.RecordObject(rail, "Change Rail Lead-In");
-                    rail.LeadIn = newLeadIn;
-                    _repaintScene = true;
-                }
-
-            // Trail-Out
-            _content = new GUIContent("FX: Trail-Out", "The camera trails with reduced velocity between the final two nodes");
-            var newTrailOut = EditorGUILayout.Slider(_content, currentTrailOut, 0f, 1f);
-            if (rail != null)
-                if (rail.TrailOut != newTrailOut)
-                {
-                    Undo.RecordObject(rail, "Change Rail Trail-Out");
-                    rail.TrailOut = newTrailOut;
-                    _repaintScene = true;
-                }
 
             EditorGUILayout.Space();
 
@@ -307,8 +245,7 @@ namespace Railcam2D
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField("Node #", GUILayout.Width(60f));
             EditorGUILayout.LabelField("Position", GUILayout.MinWidth(105f));
-            _content = new GUIContent("FX: Threshold", "Increased velocity transition effect\n\u2611 to invert");
-            EditorGUILayout.LabelField(_content, GUILayout.MinWidth(156f), GUILayout.MaxWidth(156f));
+            EditorGUILayout.LabelField("Orientation", GUILayout.MinWidth(80f));
             EditorGUILayout.EndHorizontal();
 
             for (int i = 0; i < nodes.Count; i++)
@@ -320,33 +257,19 @@ namespace Railcam2D
                 EditorGUILayout.LabelField("Node " + i.ToString(), GUILayout.Width(60f));
 
                 // Position
-                var newPosition = EditorGUILayout.Vector2Field(GUIContent.none, node.Position, GUILayout.MinWidth(105f));
+                var newPosition = EditorGUILayout.Vector3Field(GUIContent.none, node.Position, GUILayout.MinWidth(105f));
                 if (node.Position != newPosition)
                 {
                     Undo.RecordObject(rail, "Move Node");
                     node.Position = newPosition;
                 }
 
-                // Disables editing of the final node's Threshold FX as the value produces no effect
-                if (i == nodes.Count - 1)
-                    GUI.enabled = false;
-
-                var newInvertThreshold = EditorGUILayout.Toggle(GUIContent.none, node.InvertThreshold, GUILayout.Width(12f));
-                if (node.InvertThreshold != newInvertThreshold)
+                var newOrientation = (TrackingOrientation)EditorGUILayout.EnumPopup(node.Orientation, GUILayout.Width(80f));
+                if (node.Orientation != newOrientation)
                 {
-                    Undo.RecordObject(rail, "Invert Node Threshold");
-                    node.InvertThreshold = newInvertThreshold;
+                    Undo.RecordObject(rail, "Change Node Orientation");
+                    node.Orientation = newOrientation;
                 }
-
-                var newThreshold = EditorGUILayout.Slider(GUIContent.none, node.Threshold, 0f, 1f, GUILayout.Width(50f));
-                if (node.Threshold != newThreshold)
-                {
-                    Undo.RecordObject(rail, "Change Node Threshold");
-                    node.Threshold = newThreshold;
-                }
-
-                if (i == nodes.Count - 1)
-                    GUI.enabled = true;
 
                 // Buttons for shifting, inserting, and removing nodes
                 NodeEditorButtons(rail, i);
@@ -357,9 +280,9 @@ namespace Railcam2D
             _content = new GUIContent("\u002b", "Add node");
             if (GUILayout.Button(_content))
             {
-                Vector2 newNodePos;
+                Vector3 newNodePos;
                 if (nodes.Count > 0)
-                    newNodePos = nodes[nodes.Count - 1].Position + new Vector2(2f, 2f);
+                    newNodePos = nodes[nodes.Count - 1].Position + new Vector3(2f, 2f, 0f);
                 else
                     newNodePos = GUIUtilities.GetRoundedScenePivot();
 
@@ -403,9 +326,9 @@ namespace Railcam2D
             _content = new GUIContent("\u002b", "Insert");
             if (GUILayout.Button(_content, EditorStyles.miniButtonMid, GUILayout.Width(20f)))
             {
-                Vector2 newNodePos;
+                Vector3 newNodePos;
                 if (i == 0)
-                    newNodePos = nodes[i].Position - new Vector2(2f, 2f);
+                    newNodePos = nodes[i].Position - new Vector3(2f, 2f, 0f);
                 else
                     newNodePos = (nodes[i].Position + nodes[i - 1].Position) * 0.5f;
 

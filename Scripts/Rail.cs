@@ -9,183 +9,144 @@ using UnityEditor;
 
 namespace Railcam2D
 {
-    [DisallowMultipleComponent]
-    public class Rail : MonoBehaviour
+    public interface IRail
     {
-        #region Public Variables
+        Vector3 GetCameraPosition(Vector3 cameraPosition, Vector3 targetPosition);
+    }
 
-        /// <summary>The target the camera follows while on a rail.</summary>
-        public Transform Target;
-
-        /// <summary>The axis used by the camera to follow the target.</summary>
-        public RailOrientation Orientation;
-
-        /// <summary>Camera FX. The camera leads with reduced velocity between the first two nodes.</summary>
-        [Range(0.0f, 1.0f)]
-        public float LeadIn;
-
-        /// <summary>Camera FX. The camera trails with reduced velocity between the final two nodes.</summary>
-        [Range(0.0f, 1.0f)]
-        public float TrailOut;
-
-        /// <summary>The list of RailNode objects that define the rail's path.</summary>
+    [DisallowMultipleComponent]
+    public class Rail : MonoBehaviour, IRail
+    {
         public List<RailNode> Nodes = new List<RailNode>();
-
-        #endregion
-
-        #region Private Variables
-
         private Railcam2DCore _core;
-
-        #endregion
-
-        #region MonoBehaviour
 
         private void Awake()
         {
             if (_core == null)
             {
                 if (transform.parent == null)
-                    Debug.LogError("The game object " + gameObject.name + " has no parent. An object with a Rail component requires a parent with a Railcam2DCore component");
+                    Debug.LogError("The game object " + gameObject.name + " has no parent. Rail components require a parent object with a Railcam2DCore component.");
                 else
                 {
                     _core = GetComponentInParent<Railcam2DCore>();
                     if (_core == null)
-                        Debug.LogError("Railcam2DCore component not found on the parent of the game object " + gameObject.name);
+                        Debug.LogError("Railcam2DCore component not found on parent of game object " + gameObject.name + ". Rail components require a parent object with a Railcam2DCore component.");
                 }
             }
         }
 
-        #endregion
-
-        #region Public Methods
-
-        /// <summary>Returns a Vector2 representing the position on the rail the camera should be on the next frame. Used by Railcam 2D Core.</summary>
-        public Vector2 GetIntendedPositionOnRail()
+        /// <summary>Returns Vector3 representing the position the camera should be on the next frame. Used by Railcam 2D Core.</summary>
+        public Vector3 GetCameraPosition(Vector3 cameraPosition, Vector3 targetPosition)
         {
-            var targetPosition = Vector2.zero;
-
-            if ((Nodes.Count < 2) || (_core == null || (_core.Target == null && Target == null)))
+            if (_core == null || Nodes.Count < 2)
+            {
                 return targetPosition;
+            }
 
-            if (Target == null)
-                targetPosition = _core.Target.position;
+            // The node that controls the rail segment the camera is nearest to
+            RailNode primaryCameraNode = GetPrimaryNode(cameraPosition);
+
+            // The node that controls the rail segment the target is nearest to
+            RailNode primaryTargetNode = GetPrimaryNode(targetPosition);
+
+            if (primaryCameraNode == primaryTargetNode)
+            {
+                return GetPointOnLineWithOrientation(targetPosition, primaryTargetNode.Position, Nodes[Nodes.IndexOf(primaryTargetNode) + 1].Position, primaryTargetNode.Orientation);
+            }
             else
-                targetPosition = Target.position;
-
-            targetPosition = ClampToRailLimits(targetPosition);
-
-            return GetIntendedPositionFromTargetPosition(targetPosition);
-        }
-
-        #endregion
-        
-        #region Private Methods
-
-        /// <summary>Returns Vector2 clamped to the limits of the rail.</summary>
-        /// <param name="targetPosition">Position value to clamp.</param>
-        private Vector2 ClampToRailLimits(Vector2 targetPosition)
-        {
-            if (Orientation == RailOrientation.Horizontal)
-                targetPosition.x = Mathf.Clamp(targetPosition.x, Nodes[0].Position.x, Nodes[Nodes.Count - 1].Position.x);
-            else if(Orientation == RailOrientation.Vertical)
-                targetPosition.y = Mathf.Clamp(targetPosition.y, Nodes[0].Position.y, Nodes[Nodes.Count - 1].Position.y);
-
-            return targetPosition;
-        }
-
-        /// <summary>Returns camera position calculated from an adjusted target position.</summary>
-        /// <param name="targetPosition">Adjusted Target position.</param>
-        private Vector2 GetIntendedPositionFromTargetPosition(Vector2 targetPosition)
-        {
-            // Sets preNode as the closest node below targetPosition, and postNode as preNode + 1
-            RailNode preNode = Nodes[0];
-            RailNode postNode = Nodes[1];
-            for (int i = 0; i < Nodes.Count - 1; i++)
             {
-                if((Orientation == RailOrientation.Horizontal && targetPosition.x - Nodes[i].Position.x < 0) ||
-                    (Orientation == RailOrientation.Vertical && targetPosition.y - Nodes[i].Position.y < 0))
-                        break;
-                preNode = Nodes[i];
-                postNode = Nodes[i + 1];
+                // TODO: Camera should be on different rail segment than it currently is,
+                // so camera should move along rail until it reaches the correct segment.
+
+                // Camera must traverse all rails between itself and the targetposition,
+                // To set a new position for the camera, we need to know how far it will travel in the next frame, and
+                // then apply this distance along the rail track.
+
+                // How can we calculate the distance it will travel in the next frame? Smoothing?
+                // So maybe smoothing should consider whether on rail or not.
+                // If no rail, smoothing just calculates new position based on target position and smooth factor,
+                // but if on rail, smoothing needs to calculate total distance along rail to target position,
+                // then calculates what distance it will move this frame, and apply it to this distance, along the rail.
+
+                return GetPointOnLineWithOrientation(targetPosition, primaryTargetNode.Position, Nodes[Nodes.IndexOf(primaryTargetNode) + 1].Position, primaryTargetNode.Orientation);
+            }
+        }
+
+        public RailNode GetPrimaryNode(Vector3 point)
+        {
+            var proximalNode = GetClosestNodeToPoint(point, Nodes);
+            var proximalNodeIndex = Nodes.IndexOf(proximalNode);
+
+            if (proximalNodeIndex == 0)
+            {
+                return proximalNode;
             }
 
-            // The true interpolation value
-            float targetNodeInterpolation = GetTargetNodeInterpolation(targetPosition, preNode.Position, postNode.Position);
+            var prevNode = Nodes[proximalNodeIndex - 1];
 
-            // Lead-In Effect
-            if (LeadIn != 0.0f && preNode == Nodes[0])
-                targetNodeInterpolation = ApplyLeadInFX(targetNodeInterpolation);
-
-            // Trail-Out Effect
-            if (TrailOut != 0.0f && postNode == Nodes[Nodes.Count - 1])
-                targetNodeInterpolation = ApplyTrailOutFX(targetNodeInterpolation);
-
-            // Threshold Effect
-            targetNodeInterpolation = ApplyThresholdFX(targetNodeInterpolation, preNode);
-
-            return Vector2.Lerp(preNode.Position, postNode.Position, targetNodeInterpolation);
-        }
-
-        /// <summary>Returns the interpolation value of targetPosition between preNodePosition and postNodePosition.</summary>
-        /// <param name="targetPosition">Position to find the interpolation value.</param>
-        /// <param name="preNodePosition">Position of closest Node before the target.</param>
-        /// <param name="postNodePosition">Position of closest Node after the target.</param>
-        private float GetTargetNodeInterpolation(Vector2 targetPosition, Vector2 preNodePosition, Vector2 postNodePosition)
-        {
-            float targetVector = 0f;
-            float preNodeVector = 0f;
-            float postNodeVector = 0f;
-
-            if(Orientation == RailOrientation.Horizontal)
+            if(proximalNodeIndex == Nodes.Count - 1)
             {
-                targetVector = targetPosition.x;
-                preNodeVector = preNodePosition.x;
-                postNodeVector = postNodePosition.x;
-            }
-            else if (Orientation == RailOrientation.Vertical)
-            {
-                targetVector = targetPosition.y;
-                preNodeVector = preNodePosition.y;
-                postNodeVector = postNodePosition.y;
+                return prevNode;
             }
 
-            return Mathf.InverseLerp(preNodeVector, postNodeVector, targetVector);
+            var nextNode = Nodes[proximalNodeIndex + 1];
+
+            if(prevNode.Orientation == proximalNode.Orientation)
+            {
+                var directionPrevSegment = proximalNode.Position - prevNode.Position;
+                var directionNextSegment = nextNode.Position - proximalNode.Position;
+                
+                if((prevNode.Orientation == TrackingOrientation.Horizontal && directionNextSegment.x >= 0 && point.x < proximalNode.Position.x)
+                    || (prevNode.Orientation == TrackingOrientation.Vertical && directionNextSegment.y >= 0 && point.y < proximalNode.Position.y))
+                {
+                    return prevNode;
+                }
+
+                return proximalNode;
+            }
+
+            var prevSegmentPos = GetPointOnLineWithOrientation(point, prevNode.Position, proximalNode.Position, prevNode.Orientation);
+            var nextSegmentPos = GetPointOnLineWithOrientation(point, proximalNode.Position, nextNode.Position, proximalNode.Orientation);
+
+            return (prevSegmentPos - point).sqrMagnitude < (nextSegmentPos - point).sqrMagnitude ? prevNode : proximalNode; 
         }
 
-        /// <summary>Returns an adjusted interpolation value with FX Lead-In applied.</summary>
-        /// <param name="nodeInterpolationValue">Initial interpolation value.</param>
-        private float ApplyLeadInFX(float nodeInterpolationValue)
+        public Vector3 GetPointOnLineWithOrientation(Vector3 point, Vector3 a, Vector3 b, TrackingOrientation orientation)
         {
-            return Mathf.Clamp01((nodeInterpolationValue * (1 - LeadIn)) + LeadIn);
+            var posClamped = new Vector3(
+                Mathf.Clamp(point.x, Mathf.Min(a.x, b.x), Mathf.Max(a.x, b.x)),
+                Mathf.Clamp(point.y, Mathf.Min(a.y, b.y), Mathf.Max(a.y, b.y)),
+                Mathf.Clamp(point.z, Mathf.Min(a.z, b.z), Mathf.Max(a.z, b.z)));
+
+            var invLerp =
+                orientation == TrackingOrientation.Horizontal
+                    ? Mathf.InverseLerp(a.x, b.x, posClamped.x)
+                    : Mathf.InverseLerp(a.y, b.y, posClamped.y);
+
+            return new Vector3(
+                Mathf.Lerp(a.x, b.x, invLerp),
+                Mathf.Lerp(a.y, b.y, invLerp),
+                Mathf.Lerp(a.z, b.z, invLerp)
+            );
         }
 
-        /// <summary>Returns an adjusted interpolation value with FX Trail-Out applied.</summary>
-        /// <param name="nodeInterpolationValue">Initial interpolation value.</param>
-        private float ApplyTrailOutFX(float nodeInterpolationValue)
+        public RailNode GetClosestNodeToPoint(Vector3 point, List<RailNode> nodes)
         {
-            return Mathf.Clamp01(nodeInterpolationValue * (1 - TrailOut));
+            RailNode node = null;
+            var smallestSqDistance = float.MaxValue;
+
+            foreach(var n in nodes)
+            {
+                var sqMag = (n.Position - point).sqrMagnitude;
+                if(sqMag < smallestSqDistance)
+                {
+                    smallestSqDistance = sqMag;
+                    node = n;
+                }
+            }
+
+            return node;
         }
-
-        /// <summary>Returns an adjusted interpolation value with FX Threshold applied.</summary>
-        /// <param name="nodeInterpolationValue">Initial interpolation value.</param>
-        /// <param name="preNode">The closest node before the target.</param>
-        private float ApplyThresholdFX(float nodeInterpolationValue, RailNode preNode)
-        {
-            float thresholdFX = preNode.Threshold;
-
-            if (thresholdFX == 0f)
-                return nodeInterpolationValue;
-            else if (thresholdFX == 1f)
-                return 1f;
-
-            if (preNode.InvertThreshold)
-                return (nodeInterpolationValue) / (1f - preNode.Threshold);
-
-            return (nodeInterpolationValue - preNode.Threshold) / (1f - preNode.Threshold);
-        }
-
-        #endregion
 
         #if UNITY_EDITOR
 
@@ -209,43 +170,10 @@ namespace Railcam2D
         /// <param name="rail">The rail whose path to draw</param>
         private void DrawRailPath()
         {
-
-            if (LeadIn > 0f || TrailOut > 0f)
+            for (int i = 0; i < Nodes.Count - 1; i++)
             {
-                // Calculate end positions of Rail that camera can reach
-                var trailOutMidPoint = Nodes[Nodes.Count - 1].Position;
-                var leadInMidPoint = Nodes[0].Position;
-                if (TrailOut > 0f)
-                    trailOutMidPoint = Vector2.Lerp(Nodes[Nodes.Count - 2].Position, Nodes[Nodes.Count - 1].Position, 1f - TrailOut);
-                if (LeadIn > 0f)
-                {
-                    if (Nodes.Count == 2)
-                        leadInMidPoint = Vector2.Lerp(Nodes[0].Position, trailOutMidPoint, LeadIn);
-                    else
-                        leadInMidPoint = Vector2.Lerp(Nodes[0].Position, Nodes[1].Position, LeadIn);
-                }
-
-                // Create list of positions including new ends of Rail
-                var newPositions = new List<Vector2>();
-                newPositions.Add(leadInMidPoint);
-                for (int i = 1; i < Nodes.Count - 1; i++)
-                    newPositions.Add(Nodes[i].Position);
-                newPositions.Add(trailOutMidPoint);
-
-                // Draw Rail
-                for (int i = 0; i < newPositions.Count - 1; i++)
-                    Gizmos.DrawLine(newPositions[i], newPositions[i + 1]);
-
-                // Draw LeadIn and TrailOut out of bounds parts of Rail
-                Gizmos.color = EditorPreferences.GetColor32(EditorPreferences.RailFXColorKey, EditorPreferences.RailFXColorValue);
-                if (LeadIn > 0f)
-                    Gizmos.DrawLine(Nodes[0].Position, leadInMidPoint);
-                if (TrailOut > 0f)
-                    Gizmos.DrawLine(trailOutMidPoint, Nodes[Nodes.Count - 1].Position);
+                Gizmos.DrawLine(Nodes[i].Position, Nodes[i + 1].Position);
             }
-            else
-                for (int i = 0; i < Nodes.Count - 1; i++)
-                    Gizmos.DrawLine(Nodes[i].Position, Nodes[i + 1].Position);
         }
 
         #endif

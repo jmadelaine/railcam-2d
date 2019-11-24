@@ -1,6 +1,6 @@
 ﻿namespace Railcam2D
 {
-    public enum RailOrientation
+    public enum TrackingOrientation
     {
         Horizontal,
         Vertical

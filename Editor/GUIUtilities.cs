@@ -118,16 +118,19 @@ namespace Railcam2D
         }
 
         /// <summary>Returns the position of the scene view pivot rounded to an integer</summary>
-        public static Vector2 GetRoundedScenePivot()
+        public static Vector3 GetRoundedScenePivot()
         {
-            var pivot = Vector2.zero;
+            var pivot = Vector3.zero;
 
             if(SceneView.lastActiveSceneView != null)
+            {
                 pivot = SceneView.lastActiveSceneView.pivot;
+            }
 
             var roundX = Mathf.Round(pivot.x);
             var roundY = Mathf.Round(pivot.y);
-            return new Vector2(roundX, roundY);
+            var roundZ = Mathf.Round(pivot.z);
+            return new Vector3(roundX, roundY, roundZ);
         }
 
         #endregion
@@ -165,7 +168,7 @@ namespace Railcam2D
 
 
             // Node Index Labels
-            Vector2 nodeIndexLabelOffset = new Vector2(-handleSize * 0.2f, handleSize * 1.2f);
+            Vector3 nodeIndexLabelOffset = new Vector3(-handleSize * 0.2f, handleSize * 1.2f);
             for (int j = 0; j < nodes.Count; j++)
                 DrawTextAtPosition(j.ToString(), nodes[j].Position + nodeIndexLabelOffset, Handles.color, false);
 
@@ -173,10 +176,10 @@ namespace Railcam2D
             DrawTextAtPosition(rail.gameObject.name, nodes[0].Position, Handles.color, true);
         }
 
-        /// <summary>Draws a line between each element of a Vector2 List in the specified color</summary>
-        /// <param name="points">A Vector2 list of points</param>
+        /// <summary>Draws a line between each element of a Vector3 List in the specified color</summary>
+        /// <param name="points">A Vector3 list of points</param>
         /// <param name="color">The color of the PolyLine</param>
-        public static void DrawPolyLineFromNodes(List<Vector2> points, Color color)
+        public static void DrawPolyLineFromNodes(List<Vector3> points, Color color)
         {
             var pointsAsVector3 = new List<Vector3>();
             for (int i = 0; i < points.Count; i++)
@@ -218,7 +221,7 @@ namespace Railcam2D
                     buttonOffsetVector = snapSize;
             }
 
-            var buttonPosition = rail.Nodes[rail.Nodes.Count - 1].Position + new Vector2(buttonOffsetVector, buttonOffsetVector);
+            var buttonPosition = rail.Nodes[rail.Nodes.Count - 1].Position + new Vector3(buttonOffsetVector, buttonOffsetVector, 0);
             
             if (Handles.Button(buttonPosition, Quaternion.identity, buttonSize, buttonSize, Handles.RectangleHandleCap))
                 AddRailNode(rail, buttonPosition);
@@ -240,7 +243,7 @@ namespace Railcam2D
                     buttonOffsetVector = snapSize;
             }
 
-            var buttonPosition = rail.Nodes[0].Position - new Vector2(buttonOffsetVector, buttonOffsetVector);
+            var buttonPosition = rail.Nodes[0].Position - new Vector3(buttonOffsetVector, buttonOffsetVector, 0);
 
             if (Handles.Button(buttonPosition, Quaternion.identity, buttonSize, buttonSize, Handles.RectangleHandleCap))
                 InsertRailNode(rail, 0, buttonPosition);
@@ -256,7 +259,7 @@ namespace Railcam2D
             var nodes = rail.Nodes;
             for(int i = 0; i < nodes.Count; i++)
             {
-                Vector2 newNodePosition = Handles.FreeMoveHandle(nodes[i].Position, Quaternion.identity, moveHandleSize, snapSize, Handles.RectangleHandleCap);
+                Vector3 newNodePosition = Handles.FreeMoveHandle(nodes[i].Position, Quaternion.identity, moveHandleSize, snapSize, Handles.RectangleHandleCap);
                 if (nodes[i].Position != newNodePosition)
                 {
                     Undo.RecordObject(rail, "Move Node");
@@ -292,9 +295,9 @@ namespace Railcam2D
             railObj.name = "Rail " + newIndex.ToString();
 
             var railComponent = railObj.AddComponent<Rail>();
-            Vector2 firstNodePos = GetRoundedScenePivot();
+            Vector3 firstNodePos = GetRoundedScenePivot();
             railComponent.Nodes.Add(new RailNode() { Position = firstNodePos });
-            railComponent.Nodes.Add(new RailNode() { Position = firstNodePos + new Vector2(10f, 0f) });
+            railComponent.Nodes.Add(new RailNode() { Position = firstNodePos + new Vector3(10f, 0f, 0f) });
 
             Undo.RegisterCreatedObjectUndo(railObj, "Add Rail Object");
         }
@@ -303,7 +306,7 @@ namespace Railcam2D
         /// <param name="rail">The rail to insert a node on</param>
         /// <param name="nodeIndex">The index of the node to insert</param>
         /// <param name="nodePosition">The position of the node to insert</param>
-        public static void InsertRailNode(Rail rail, int nodeIndex, Vector2 nodePosition)
+        public static void InsertRailNode(Rail rail, int nodeIndex, Vector3 nodePosition)
         {
             Undo.RecordObject(rail, "Insert Node");
             var nodes = rail.Nodes;
@@ -314,7 +317,7 @@ namespace Railcam2D
         /// <summary>Adds a rail node to the end of the specified rail</summary>
         /// <param name="rail">The rail to add a node to</param>
         /// <param name="nodePosition">The position of the node to add</param>
-        public static void AddRailNode(Rail rail, Vector2 nodePosition)
+        public static void AddRailNode(Rail rail, Vector3 nodePosition)
         {
             Undo.RecordObject(rail, "Add Node");
             var node = new RailNode() { Position = nodePosition };
@@ -344,7 +347,7 @@ namespace Railcam2D
             if (drawEditorHandles)
                 DrawTriggerFreeMoveHandles(trigger, handleSize, snapSize);
             else
-                Handles.DrawWireCube(trigger.Position, new Vector2(handleSize * 0.25f, handleSize * 0.25f));
+                Handles.DrawWireCube(trigger.Position, new Vector3(handleSize * 0.25f, handleSize * 0.25f, 0));
 
             // Trigger Shape
             if (trigger.Shape == TriggerShape.Rectangle)

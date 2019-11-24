@@ -222,8 +222,9 @@ namespace Railcam2D
             if (!_staticPosition)
             {
                 // Return if no available targets
-                if (Target == null && (_currentRail == null || _currentRail.Target == null))
+                if (Target == null) {
                     return;
+                }
 
                 // Get intended position without offset
                 _intendedPositionWithoutOffset = GetIntendedPositionWithoutOffset();
@@ -268,17 +269,10 @@ namespace Railcam2D
         /// <summary>Sets the screen size used for calculating Offset and Bound values</summary>
         private void SetScreenSize()
         {
-            Transform currentTarget;
-
-            if (_currentRail != null && _currentRail.Target != null)
-                currentTarget = _currentRail.Target;
-            else
-                currentTarget = Target;
-
             var zDisplacementToTarget = 0f;
 
-            if (currentTarget != null)
-                zDisplacementToTarget = Mathf.Abs(transform.position.z - currentTarget.position.z);
+            if (Target != null)
+                zDisplacementToTarget = Mathf.Abs(transform.position.z - Target.position.z);
 
             _screenSizeInWorldUnits = Utilities.GetScreenSizeInWorldUnits(_camera, zDisplacementToTarget);
         }
@@ -347,7 +341,7 @@ namespace Railcam2D
         private Vector2 GetIntendedPositionWithoutOffset()
         {
             if (_currentRail != null)
-                return _currentRail.GetIntendedPositionOnRail();
+                return _currentRail.GetCameraPosition(transform.position, Target.position);
             else
             {
                 if (!FollowX && !FollowY)
@@ -439,8 +433,9 @@ namespace Railcam2D
         
         private void OnDrawGizmosSelected()
         {
-            if (Target == null && (_currentRail == null || _currentRail.Target == null))
+            if (Target == null) {
                 return;
+            }
 
             var camera = GetComponent<Camera>();
             var gizmoZPos = transform.position.z + Mathf.Abs(transform.position.z) * transform.forward.z;
