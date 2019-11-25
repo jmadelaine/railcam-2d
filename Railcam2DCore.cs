@@ -7,8 +7,6 @@ namespace Railcam2D
     [RequireComponent(typeof(Camera))]
     public class Railcam2DCore : MonoBehaviour
     {
-        #region Public Variables
-
         /// <summary>Determines whether or not Railcam 2D Core controls camera movement.</summary>
         public bool Active = true;
 
@@ -49,10 +47,6 @@ namespace Railcam2D
         [Range(-1.0f, 1.0f)]
         public float BoundY = 0.67f;
 
-        #endregion
-
-        #region Properties
-
         /// <summary>The Camera moved by Railcam 2D Core.</summary>
         public Camera Camera { get { return _camera; } }
         private Camera _camera;
@@ -70,12 +64,12 @@ namespace Railcam2D
         private Vector2 _screenSizeInWorldUnits;
 
         /// <summary>The position the camera moves towards, without applying offset.</summary>
-        public Vector2 IntendedPositionWithoutOffset { get { return _intendedPositionWithoutOffset; } }
-        private Vector2 _intendedPositionWithoutOffset;
+        public Vector3 IntendedPositionWithoutOffset { get { return _intendedPositionWithoutOffset; } }
+        private Vector3 _intendedPositionWithoutOffset;
 
         /// <summary>The position the camera moves towards, with offset applied.</summary>
-        public Vector2 IntendedPosition { get { return _intendedPosition; } }
-        private Vector2 _intendedPosition;
+        public Vector3 IntendedPosition { get { return _intendedPosition; } }
+        private Vector3 _intendedPosition;
 
         /// <summary>Returns true if the camera is on a rail.</summary>
         public bool OnRail { get { return (_currentRail != null); } }
@@ -103,10 +97,6 @@ namespace Railcam2D
         public Trigger CurrentTrigger { get { return _currentTrigger; } }
         private Trigger _currentTrigger;
 
-        #endregion
-
-        #region Private Variables
-
         private float _cameraPositionZ;
 
         private float _cameraAspect;
@@ -117,16 +107,13 @@ namespace Railcam2D
 
         private bool _staticPosition;
 
-        private Vector2 _smoothedPosition;
+        private Vector3 _smoothedPosition;
 
-        private Vector2 _boundPosition;
+        private Vector3 _boundPosition;
 
         // allows SmoothX and SmoothY values to resemble seconds
         private const float _smoothingConstant = 0.2f;
 
-        #endregion
-
-        #region MonoBehaviour
         private void Awake()
         {
             // Set camera
@@ -163,17 +150,19 @@ namespace Railcam2D
         private void FixedUpdate()
         {
             if (UpdateMethod == UpdateMethod.FixedUpdate && Active)
+            {
                 UpdatePosition();
+            }
         }
 
         private void LateUpdate()
         {
             if (UpdateMethod == UpdateMethod.LateUpdate && Active)
+            {
                 UpdatePosition();
+            }
         }
-        #endregion
 
-        #region Public Methods
         /// <summary>Prevents smoothing on the next frame, therefore the camera instantly moves to its IntendedPosition.</summary>
         public void ResetSmoothing()
         {
@@ -185,13 +174,13 @@ namespace Railcam2D
         /// <param name="position">The position to move the camera.</param>
         /// <param name="applyOffset">Apply an offset to the specified position.</param>
         /// <param name="applySmoothing">Apply smoothing to the camera movement.</param>
-        public void StaticPosition(Vector2 position, bool applyOffset = true, bool applySmoothing = true)
+        public void StaticPosition(Vector3 position, bool applyOffset = true, bool applySmoothing = true)
         {
             if (!_staticPosition)
                 _staticPosition = true;
 
             _intendedPositionWithoutOffset = position;
-            _intendedPosition = (applyOffset) ? GetIntendedPosition() : _intendedPositionWithoutOffset;
+            _intendedPosition = applyOffset ? GetIntendedPosition() : _intendedPositionWithoutOffset;
 
             if (!applySmoothing)
                 ResetSmoothing();
@@ -208,9 +197,7 @@ namespace Railcam2D
                 _staticPosition = false;
             }
         }
-        #endregion
 
-        #region Private Methods
         /// <summary>The primary method that moves the camera. This method is called by the selected Update Method.</summary>
         private void UpdatePosition()
         {
@@ -338,10 +325,12 @@ namespace Railcam2D
         }
 
         /// <summary>Returns a Vector2 representing the position the camera should be on the next frame without offset.</summary>
-        private Vector2 GetIntendedPositionWithoutOffset()
+        private Vector3 GetIntendedPositionWithoutOffset()
         {
             if (_currentRail != null)
+            {
                 return _currentRail.GetCameraPosition(transform.position, Target.position);
+            }
             else
             {
                 if (!FollowX && !FollowY)
@@ -359,18 +348,18 @@ namespace Railcam2D
         }
 
         /// <summary>Returns a Vector2 representing the position the camera should be on the next frame with offset.</summary>
-        private Vector2 GetIntendedPosition()
+        private Vector3 GetIntendedPosition()
         {
-            Vector2 IntendedPos = _intendedPositionWithoutOffset;
+            Vector3 intendedPos = _intendedPositionWithoutOffset;
 
             // Apply offset
             if ((FollowX || _currentRail != null || _staticPosition) && OffsetX != 0f)
-                IntendedPos.x += OffsetX * _screenSizeInWorldUnits.x * 0.5f;
+                intendedPos.x += OffsetX * _screenSizeInWorldUnits.x * 0.5f;
 
             if ((FollowY || _currentRail != null || _staticPosition) && OffsetY != 0f)
-                IntendedPos.y += OffsetY * _screenSizeInWorldUnits.y * 0.5f;
+                intendedPos.y += OffsetY * _screenSizeInWorldUnits.y * 0.5f;
 
-            return IntendedPos;
+            return intendedPos;
         }
 
         /// <summary>Returns a Vector2 representing the position the camera should be on the next frame with smoothing.</summary>
@@ -384,7 +373,7 @@ namespace Railcam2D
             else
                 deltaTime = Time.deltaTime;
 
-            Vector2 distanceToIntendedPos = _intendedPosition - _smoothedPosition;
+            var distanceToIntendedPos = _intendedPosition - _smoothedPosition;
 
             // Horizontal
             if (SmoothX > 0f)
@@ -427,7 +416,6 @@ namespace Railcam2D
         {
             transform.position = new Vector3(position.x, position.y, transform.position.z);
         }
-        #endregion
 
         #if UNITY_EDITOR
         

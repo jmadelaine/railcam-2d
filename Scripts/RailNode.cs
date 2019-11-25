@@ -9,7 +9,7 @@ namespace Railcam2D
         /// <summary>The position of the RailNode in the Scene.</summary>
         public Vector3 Position;
 
-        public TrackingOrientation Orientation;
+        public TrackingAxis TrackingAxis;
 
     }
 }

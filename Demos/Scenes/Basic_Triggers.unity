@@ -164,16 +164,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Nodes:
-  - Position: {x: -30.452858, y: 2.5050077, z: -60}
-    Orientation: 0
+  - Position: {x: -30.452858, y: 2.5050077, z: -20}
+    TrackingAxis: 0
   - Position: {x: -7.3827295, y: 2.6733365, z: -60}
-    Orientation: 0
-  - Position: {x: 2.3848019, y: 24.729427, z: -60}
-    Orientation: 0
-  - Position: {x: 35.967888, y: 24.308584, z: -60}
-    Orientation: 1
-  - Position: {x: 21.238466, y: 1.1623459, z: -60}
-    Orientation: 0
+    TrackingAxis: 0
+  - Position: {x: -4.519003, y: 21.02401, z: -60}
+    TrackingAxis: 0
+  - Position: {x: 1.4589528, y: 26.244453, z: -60}
+    TrackingAxis: 0
+  - Position: {x: 46.40474, y: 25.23443, z: -60}
+    TrackingAxis: 0
+  - Position: {x: 39.20836, y: 16.438864, z: -60}
+    TrackingAxis: 0
+  - Position: {x: 22.01032, y: 3.266323, z: -60}
+    TrackingAxis: 0
 --- !u!1 &109104866
 GameObject:
   m_ObjectHideFlags: 0

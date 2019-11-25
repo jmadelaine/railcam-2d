@@ -245,7 +245,7 @@ namespace Railcam2D
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField("Node #", GUILayout.Width(60f));
             EditorGUILayout.LabelField("Position", GUILayout.MinWidth(105f));
-            EditorGUILayout.LabelField("Orientation", GUILayout.MinWidth(80f));
+            EditorGUILayout.LabelField("Tracking Axis", GUILayout.MinWidth(40f));
             EditorGUILayout.EndHorizontal();
 
             for (int i = 0; i < nodes.Count; i++)
@@ -264,11 +264,11 @@ namespace Railcam2D
                     node.Position = newPosition;
                 }
 
-                var newOrientation = (TrackingOrientation)EditorGUILayout.EnumPopup(node.Orientation, GUILayout.Width(80f));
-                if (node.Orientation != newOrientation)
+                var newTrackingAxis = (TrackingAxis)EditorGUILayout.EnumPopup(node.TrackingAxis, GUILayout.Width(80f));
+                if (node.TrackingAxis != newTrackingAxis)
                 {
-                    Undo.RecordObject(rail, "Change Node Orientation");
-                    node.Orientation = newOrientation;
+                    Undo.RecordObject(rail, "Change Node Tracking Axis");
+                    node.TrackingAxis = newTrackingAxis;
                 }
 
                 // Buttons for shifting, inserting, and removing nodes
