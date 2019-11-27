@@ -2,8 +2,8 @@
 {
     public enum TrackingAxis
     {
+        XY,
         X,
-        Y,
-        Z
+        Y
     };
 }

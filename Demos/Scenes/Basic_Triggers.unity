@@ -164,19 +164,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Nodes:
-  - Position: {x: -30.452858, y: 2.5050077, z: -20}
+  - Position: {x: -15.084888, y: 2.21686, z: -20}
     TrackingAxis: 0
-  - Position: {x: -7.3827295, y: 2.6733365, z: -60}
+  - Position: {x: -34.52589, y: 2.3970718, z: -40}
     TrackingAxis: 0
-  - Position: {x: -4.519003, y: 21.02401, z: -60}
+  - Position: {x: -31.010988, y: 21.6912, z: -60}
     TrackingAxis: 0
-  - Position: {x: 1.4589528, y: 26.244453, z: -60}
+  - Position: {x: -16.72802, y: 15.5453005, z: -60}
     TrackingAxis: 0
-  - Position: {x: 46.40474, y: 25.23443, z: -60}
+  - Position: {x: -0.043807507, y: 23.710823, z: -60}
     TrackingAxis: 0
-  - Position: {x: 39.20836, y: 16.438864, z: -60}
+  - Position: {x: 5.470178, y: 13.147924, z: -60}
     TrackingAxis: 0
-  - Position: {x: 22.01032, y: 3.266323, z: -60}
+  - Position: {x: 20.561426, y: 23.153984, z: -60}
+    TrackingAxis: 0
+  - Position: {x: 41.223568, y: 21.249863, z: -60}
+    TrackingAxis: 0
+  - Position: {x: 25.65798, y: 15.437345, z: -60}
+    TrackingAxis: 0
+  - Position: {x: 24.2246, y: 3.664235, z: -60}
+    TrackingAxis: 0
+  - Position: {x: 9.619892, y: -2.016418, z: -60}
     TrackingAxis: 0
 --- !u!1 &109104866
 GameObject:
