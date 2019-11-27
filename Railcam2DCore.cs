@@ -329,12 +329,14 @@ namespace Railcam2D
         {
             if (_currentRail != null)
             {
-                return _currentRail.GetCameraPosition(transform.position, Target.position);
+                return RailUtilities.GetCameraPosition(_currentRail, transform.position, Target.position);
             }
             else
             {
                 if (!FollowX && !FollowY)
+                {
                     return transform.position;
+                }
 
                 var intendedPosWithoutOffset = Target.position;
 
