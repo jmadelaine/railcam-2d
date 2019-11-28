@@ -120,72 +120,6 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &21075072
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 21075073}
-  - component: {fileID: 21075074}
-  m_Layer: 0
-  m_Name: Rail 0
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &21075073
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 21075072}
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_Children: []
-  m_Father: {fileID: 1873784168}
-  m_RootOrder: 2
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &21075074
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 21075072}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 93d5677d4840a08458ace6244fa4a0f2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  Nodes:
-  - Position: {x: -15.084888, y: 2.21686, z: -20}
-    TrackingAxis: 0
-  - Position: {x: -34.52589, y: 2.3970718, z: -40}
-    TrackingAxis: 0
-  - Position: {x: -31.010988, y: 21.6912, z: -60}
-    TrackingAxis: 0
-  - Position: {x: -16.72802, y: 15.5453005, z: -60}
-    TrackingAxis: 0
-  - Position: {x: -0.043807507, y: 23.710823, z: -60}
-    TrackingAxis: 0
-  - Position: {x: 5.470178, y: 13.147924, z: -60}
-    TrackingAxis: 0
-  - Position: {x: 20.561426, y: 23.153984, z: -60}
-    TrackingAxis: 0
-  - Position: {x: 41.223568, y: 21.249863, z: -60}
-    TrackingAxis: 0
-  - Position: {x: 25.65798, y: 15.437345, z: -60}
-    TrackingAxis: 0
-  - Position: {x: 24.2246, y: 3.664235, z: -60}
-    TrackingAxis: 0
-  - Position: {x: 9.619892, y: -2.016418, z: -60}
-    TrackingAxis: 0
 --- !u!1 &109104866
 GameObject:
   m_ObjectHideFlags: 0
@@ -1321,6 +1255,54 @@ Transform:
   m_Father: {fileID: 0}
   m_RootOrder: 1
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1000830126
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1000830128}
+  - component: {fileID: 1000830127}
+  m_Layer: 0
+  m_Name: Rail 0
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1000830127
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000830126}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93d5677d4840a08458ace6244fa4a0f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Nodes:
+  - Position: {x: -15.074778, y: 4.2114663, z: -53}
+    TrackingAxis: 0
+  - Position: {x: 15.79144, y: 18.434566, z: -53}
+    TrackingAxis: 0
+--- !u!4 &1000830128
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000830126}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 1873784168}
+  m_RootOrder: 2
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1030076855
 GameObject:
   m_ObjectHideFlags: 0
@@ -2290,7 +2272,7 @@ Transform:
   m_Children:
   - {fileID: 1457839302}
   - {fileID: 2141368512}
-  - {fileID: 21075073}
+  - {fileID: 1000830128}
   m_Father: {fileID: 0}
   m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -2308,14 +2290,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Active: 1
   UpdateMethod: 0
-  StartOnRail: {fileID: 0}
+  StartOnRail: {fileID: 1000830127}
   Target: {fileID: 1077912649}
   FollowX: 1
   FollowY: 1
   OffsetX: 0
   OffsetY: 0
-  SmoothX: 0
-  SmoothY: 0
+  SmoothX: 1
+  SmoothY: 1
   BoundX: 0.67
   BoundY: 0.67
 --- !u!1 &1980997094
@@ -2535,7 +2517,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Target: {fileID: 0}
   Event: 0
-  SelectedRail: {fileID: 21075074}
+  SelectedRail: {fileID: 0}
   ScanInterval: 0.1
   StartActive: 1
   Shape: 1

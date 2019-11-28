@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
+using System.Text.RegularExpressions;
 
 namespace Railcam2D
 {
@@ -10,6 +11,8 @@ namespace Railcam2D
         // Used by RemoveChildObject
         private static EditorApplication.CallbackFunction callbackRemoveObject = new EditorApplication.CallbackFunction(Remove);
         private static GameObject childObjectToDelete;
+
+        public static Regex RailNameRegex = new Regex(@"^Rail [\d]+$");
 
         private static void Remove()
         {
@@ -24,35 +27,6 @@ namespace Railcam2D
             childObjectToDelete = objectToRemove;
             EditorApplication.delayCall += callbackRemoveObject;
             GUIUtility.ExitGUI();
-        }
-
-        /// <summary>Returns the lowest available index to be appended to a new rail or trigger object's name</summary>
-        /// <param name="childNames">All current rail or trigger names</param>
-        /// <param name="preText">The text before the index, either "Rail " or "Trigger "</param>
-        public static int GetUniqueChildObjectIndex(List<string> childNames, string preText)
-        {
-            // Limits the loop to 1000 iterations to prevent excessive load
-            if (childNames.Count > 0 && childNames.Count <= 1000)
-            {
-                for (int i = 0; i >= 0;)
-                {
-                    string searchQuery = preText + i.ToString();
-                    for (int j = 0; j <= childNames.Count - 1; j++)
-                    {
-                        if (Equals(childNames[j], searchQuery))
-                        {
-                            i++;
-                            break;
-                        }
-                        else
-                            if (j == childNames.Count - 1)
-                            return i;
-                    }
-                }
-            }
-
-            // If more than 1000 names in list, just return an index of 0
-            return childNames.Count;
         }
 
         /// <summary>Displays a HelpBox on a Rail or Trigger component</summary>

@@ -130,13 +130,12 @@ namespace Railcam2D
             if (GUILayout.Button(_content, GUILayout.Height(24f)))
             {
                 // Checks for next available index to append to trigger object name
-                var triggerNames = new List<string>();
-                for (int i = 0; i < _triggers.Count; i++)
-                    triggerNames.Add(_triggers[i].gameObject.name);
-                var newTriggerIndex = GUIUtilities.GetUniqueChildObjectIndex(triggerNames, "Trigger ");
+                // var triggerNames = new List<string>();
+                // for (int i = 0; i < _triggers.Count; i++)
+                //     triggerNames.Add(_triggers[i].gameObject.name);
 
                 // Adds the trigger object
-                GUIUtilities.AddTriggerObjectAsChild(triggerManager.gameObject, newTriggerIndex);
+                GUIUtilities.AddTriggerObjectAsChild(triggerManager.gameObject, 0);
                 _repaintScene = true;
             }
 

@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
+using System.Linq;
 
 namespace Railcam2D
 {
@@ -29,6 +30,11 @@ namespace Railcam2D
                 return;
 
             _rails = Utilities.GetRailsFromChildren(railManager.gameObject, true);
+
+            if(_rails.Count > 0)
+            {
+                _currentRailIndex = 0;
+            }
         }
         #endregion
 
@@ -92,17 +98,59 @@ namespace Railcam2D
             }
 
             // Editor Layout
+
             EditorGUILayout.Space();
+            EditorGUILayout.Space();
+
+            EditorGUILayout.BeginHorizontal();
+
             AddNewRailButton(railManager);
-            ListRailButtons();
-            EditorGUILayout.Space();
-            EditorGUILayout.Space();
-            InitializeMainEditor(railManager);
-            EditorGUILayout.Space();
-            EditorGUILayout.Space();
-            EditorGUILayout.Space();
+
+            if(_rails.Count > 0)
+            {
+                RenderRailPopup();
+            }
+            else
+            {
+                RenderHelpText();
+            }
+
+            EditorGUILayout.EndHorizontal();
+
+            if(_rails.Count > 0 && _currentRailIndex > -1)
+            {
+                EditorGUILayout.Space();
+                RenderActionButtons();
+                EditorGUILayout.Space();
+                InitializeMainEditor(railManager);
+                EditorGUILayout.Space();
+                EditorGUILayout.Space();
+                EditorGUILayout.Space();
+            }
         }
         #endregion
+
+
+        private void RenderHelpText()
+        {
+                GUILayout.BeginVertical();
+                var headerStyle = new GUIStyle("Label")
+                {
+                    fontSize = 13,
+                    alignment = TextAnchor.MiddleCenter
+                };
+                GUILayout.Label("Looks like you don't have any rails yet.", headerStyle);
+
+                var bodyStyle = new GUIStyle("Label")
+                {
+                    fontSize = 11,
+                    alignment = TextAnchor.MiddleCenter
+                };
+                GUILayout.Label("Add one using the 'New Rail' button.", bodyStyle);
+
+                GUILayout.EndVertical();
+        }
+
 
         #region Private Methods
         /// <summary>Creates a Button that adds a child object with a Rail component to the game object</summary>
@@ -111,53 +159,90 @@ namespace Railcam2D
         {
             // Disallows rails being added when Editor in Play Mode
             if (EditorApplication.isPlaying)
-                GUI.enabled = false;
-
-            // Button to add a rail
-            _content = new GUIContent("Add New Rail", "");
-            if (GUILayout.Button(_content, GUILayout.Height(24f)))
             {
-                // Checks for next available index to append to rail object name
-                var railNames = new List<string>();
-                for (int i = 0; i < _rails.Count; i++)
-                    railNames.Add(_rails[i].gameObject.name);
-                var newRailIndex = GUIUtilities.GetUniqueChildObjectIndex(railNames, "Rail ");
-
-                // Adds the rail object
-                GUIUtilities.AddRailObjectAsChild(railManager.gameObject, newRailIndex);
-                _repaintScene = true;
+                GUI.enabled = false;
             }
 
-            if (EditorApplication.isPlaying)
-                GUI.enabled = true;
+            // Button to add a rail
+            _content = new GUIContent("New Rail", "");
+            if (GUILayout.Button(_content, GUILayout.Width(96f), GUILayout.Height(32f)))
+            {
+                var nameIndexes = new int[_rails.Count];
+                for (int i = 0; i < _rails.Count; ++i)
+                {
+                    var name = _rails[i].name;
+                    if( GUIUtilities.RailNameRegex.IsMatch(name))
+                    {
+                        if(int.TryParse(name.Split(' ')[1], out int res))
+                        {
+                            nameIndexes[i] = res;
+                        }
+                    }
+                }
+
+                var index = nameIndexes.Length < 1 ? 0 : nameIndexes.Max() + 1;
+
+                GUIUtilities.AddRailObjectAsChild(railManager.gameObject, index);
+
+                // TODO: switch to new rail on update
+                // _currentRailIndex = _rails.Count - 1;
+            }
+
+            GUI.enabled = true;
         }
 
         /// <summary>Displays a list of Rail components as a set of Buttons</summary>
-        private void ListRailButtons()
+        private void RenderRailPopup()
         {
-            for(int i = 0; i < _rails.Count; i++)
+            GUILayout.BeginHorizontal();
+
+
+            // TODO: Why does this not populate 2 rails with same name?? It should!
+
+                var railNames = new string[_rails.Count];
+                for(var i = 0; i <  _rails.Count; ++i)
+                {
+                    railNames[i] = _rails[i].name;
+                }
+
+                var prevFontSize = EditorStyles.popup.fontSize; 
+                var prevFixedHeight = EditorStyles.popup.fixedHeight;
+
+
+                EditorStyles.popup.fontSize = 18;
+                EditorStyles.popup.fixedHeight = 34f;
+
+                var railIndex = EditorGUILayout.Popup(_currentRailIndex, railNames, GUILayout.Height(34f));
+                if (_currentRailIndex != railIndex)
+                {
+                    _currentRailIndex = railIndex;
+                }
+
+                EditorStyles.popup.fontSize = prevFontSize;
+                EditorStyles.popup.fixedHeight = prevFixedHeight;
+
+            GUILayout.EndHorizontal();
+        }
+
+        private void RenderActionButtons()
+        {
+            GUILayout.BeginHorizontal();
+
+            var rail = _rails[_currentRailIndex];
+
+            // Button to find rail in Scene View
+            if (GUILayout.Button(new GUIContent("Show in Scene", "Show in scene"), GUILayout.Height(24f)))
             {
-                var rail = _rails[i];
-
-                GUILayout.BeginHorizontal();
-
-                // Button to find rail in Scene View
-                _content = new GUIContent("\u003e\u003e", "Find in scene");
-                if (GUILayout.Button(_content, GUILayout.Width(30f)))
-                    FindInScene(rail);
-
-                // Button to load rail values into editor
-                _content = new GUIContent(rail.gameObject.name, "");
-                if (GUILayout.Button(_content))
-                    _currentRailIndex = i;
-
-                // Button to remove rail from Scene
-                _content = new GUIContent("\u2212", "Remove");
-                if (GUILayout.Button(_content, GUILayout.Width(30f)))
-                    RemoveRail(rail);
-
-                GUILayout.EndHorizontal();
+                FindInScene(rail);
             }
+
+            // Button to delete rail from Scene
+            if (GUILayout.Button(new GUIContent("Delete rail", "Delete rail"), GUILayout.Height(24f)))
+            {
+                RemoveRail(rail);
+            }
+
+            GUILayout.EndHorizontal();
         }
 
         /// <summary>Moves the Scene View to the specified rail</summary>
@@ -188,9 +273,9 @@ namespace Railcam2D
         /// <param name="rail">The Rail component whose game object to destroy</param>
         private void RemoveRail(Rail rail)
         {
-            if (EditorUtility.DisplayDialog("Remove Rail?", "Do you really want to remove " + rail.gameObject.name + " from the scene?", "Remove", "Cancel"))
+            if (rail.Nodes.Count < 3  || EditorUtility.DisplayDialog("Remove Rail?", "Do you really want to remove " + rail.gameObject.name + " from the scene?", "Remove", "Cancel"))
             {
-                _currentRailIndex = -1;
+                _currentRailIndex = _currentRailIndex == 0 && _rails.Count > 1 ? 0 : _currentRailIndex - 1;
                 GUIUtilities.RemoveChildObject(rail.gameObject);
             }
         }
@@ -200,34 +285,24 @@ namespace Railcam2D
         private void InitializeMainEditor(RailManager railManager)
         {
             // Default values
-            var heading = "NO RAILS FOUND";
             Rail currentRail = null;
 
             // If a rail is supposed to be displayed
             if(_currentRailIndex != -1 && _rails[_currentRailIndex] != null)
             {
                 currentRail = _rails[_currentRailIndex];
-                heading = currentRail.gameObject.name.ToUpper();
             }
 
-            // If no rail is displayed, but rails are available
-            else if (_rails.Count > 0)
-                heading = "SELECT RAIL TO EDIT";
-
-            DrawMainEditor(currentRail, heading);
+            DrawMainEditor(currentRail);
         }
 
         /// <summary>Draws the main editor used for editing rail values</summary>
         /// <param name="rail">The Rail component whose values to display</param>
         /// <param name="heading">The string to display in the EditorHeader</param>
-        private void DrawMainEditor(Rail rail, string heading)
+        private void DrawMainEditor(Rail rail)
         {
             // Default values used when rail == null.
             Color currentColor = Color.grey;
-
-            // Header - displays name of rail being edited
-            GUIUtilities.EditorHeader(heading);
-
             EditorGUILayout.Space();
 
             // Rail Nodes
