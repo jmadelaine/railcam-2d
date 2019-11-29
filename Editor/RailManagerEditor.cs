@@ -8,7 +8,6 @@ namespace Railcam2D
     [CustomEditor(typeof(RailManager))]
     public class RailManagerEditor : Editor
     {
-        #region Private Variables
         // Used for labels and tooltips
         private GUIContent _content;
 
@@ -20,9 +19,9 @@ namespace Railcam2D
 
         // Forces SceneView.RepaintAll() due to SceneGUI of other editors being influenced by this editor
         private bool _repaintScene;
-        #endregion
 
-        #region Enable
+        private bool _isAdvancedEditorVisible = false;
+
         public void OnEnable()
         {
             var railManager = (RailManager)target;
@@ -36,9 +35,7 @@ namespace Railcam2D
                 _currentRailIndex = 0;
             }
         }
-        #endregion
 
-        #region SceneGUI
         public void OnSceneGUI()
         {
             var railManager = (RailManager)target;
@@ -74,21 +71,23 @@ namespace Railcam2D
             if (_currentRailIndex != -1)
                 Repaint();
         }
-        #endregion
 
-        #region InspectorGUI
         public override void OnInspectorGUI()
         {
             var railManager = (RailManager)target;
-            if (target == null)
+            if (railManager == null)
+            {
                 return;
+            }
 
             _rails = Utilities.GetRailsFromChildren(railManager.gameObject, true);
 
             // Prevents index out of range exceptions if the adding of a rail is undone
             // while its values are displayed in the editor
             if (_currentRailIndex >= _rails.Count)
+            {
                 _currentRailIndex = -1;
+            }
 
             // Occurs when values have been changed that are represented visually on the Scene View
             if (_repaintScene)
@@ -115,21 +114,35 @@ namespace Railcam2D
                 RenderHelpText();
             }
 
+
+            if(_rails.Count > 0 && _currentRailIndex > -1)
+            {
+                RenderActionButtons();
+            }
+            
             EditorGUILayout.EndHorizontal();
 
             if(_rails.Count > 0 && _currentRailIndex > -1)
             {
                 EditorGUILayout.Space();
-                RenderActionButtons();
+                EditorGUILayout.BeginHorizontal();
+                RenderBasicAdvancedToggle();
+                EditorGUILayout.EndHorizontal();
                 EditorGUILayout.Space();
-                InitializeMainEditor(railManager);
-                EditorGUILayout.Space();
-                EditorGUILayout.Space();
-                EditorGUILayout.Space();
-            }
-        }
-        #endregion
 
+                if(_isAdvancedEditorVisible)
+                {
+                    RenderAdvancedRailInterface();
+                }
+                else
+                {
+                    RenderBasicRailInterface();
+                }
+            }
+
+            EditorGUILayout.Space();
+            EditorGUILayout.Space();
+        }
 
         private void RenderHelpText()
         {
@@ -151,8 +164,6 @@ namespace Railcam2D
                 GUILayout.EndVertical();
         }
 
-
-        #region Private Methods
         /// <summary>Creates a Button that adds a child object with a Rail component to the game object</summary>
         /// <param name="railManager">The RailManager component selected in the Inspector</param>
         private void AddNewRailButton(RailManager railManager)
@@ -164,8 +175,8 @@ namespace Railcam2D
             }
 
             // Button to add a rail
-            _content = new GUIContent("New Rail", "");
-            if (GUILayout.Button(_content, GUILayout.Width(96f), GUILayout.Height(32f)))
+            _content = new GUIContent("New Rail", "Add a new rail object to the scene");
+            if (GUILayout.Button(_content, GUILayout.Width(96f), GUILayout.Height(24f)))
             {
                 var nameIndexes = new int[_rails.Count];
                 for (int i = 0; i < _rails.Count; ++i)
@@ -194,9 +205,6 @@ namespace Railcam2D
         /// <summary>Displays a list of Rail components as a set of Buttons</summary>
         private void RenderRailPopup()
         {
-            GUILayout.BeginHorizontal();
-
-
             // TODO: Why does this not populate 2 rails with same name?? It should!
 
                 var railNames = new string[_rails.Count];
@@ -209,10 +217,10 @@ namespace Railcam2D
                 var prevFixedHeight = EditorStyles.popup.fixedHeight;
 
 
-                EditorStyles.popup.fontSize = 18;
-                EditorStyles.popup.fixedHeight = 34f;
+                EditorStyles.popup.fontSize = 17;
+                EditorStyles.popup.fixedHeight = 26f;
 
-                var railIndex = EditorGUILayout.Popup(_currentRailIndex, railNames, GUILayout.Height(34f));
+                var railIndex = EditorGUILayout.Popup(_currentRailIndex, railNames, GUILayout.Height(24f));
                 if (_currentRailIndex != railIndex)
                 {
                     _currentRailIndex = railIndex;
@@ -220,29 +228,23 @@ namespace Railcam2D
 
                 EditorStyles.popup.fontSize = prevFontSize;
                 EditorStyles.popup.fixedHeight = prevFixedHeight;
-
-            GUILayout.EndHorizontal();
         }
 
         private void RenderActionButtons()
         {
-            GUILayout.BeginHorizontal();
-
             var rail = _rails[_currentRailIndex];
 
             // Button to find rail in Scene View
-            if (GUILayout.Button(new GUIContent("Show in Scene", "Show in scene"), GUILayout.Height(24f)))
+            if (GUILayout.Button(new GUIContent("Show", "Move the scene view to this rail's position"), GUILayout.Height(24f)))
             {
                 FindInScene(rail);
             }
 
             // Button to delete rail from Scene
-            if (GUILayout.Button(new GUIContent("Delete rail", "Delete rail"), GUILayout.Height(24f)))
+            if (GUILayout.Button(new GUIContent("Delete", "Remove this rail's game object from the scene"), GUILayout.Height(24f)))
             {
                 RemoveRail(rail);
             }
-
-            GUILayout.EndHorizontal();
         }
 
         /// <summary>Moves the Scene View to the specified rail</summary>
@@ -280,146 +282,189 @@ namespace Railcam2D
             }
         }
 
-        /// <summary>Sets the currently displayed rail and text in the main editor</summary>
-        /// <param name="railManager">The RailManager component selected in the Inspector</param>
-        private void InitializeMainEditor(RailManager railManager)
+        private void RenderBasicAdvancedToggle()
         {
-            // Default values
-            Rail currentRail = null;
+            var oldGUIColor = GUI.color;
 
-            // If a rail is supposed to be displayed
-            if(_currentRailIndex != -1 && _rails[_currentRailIndex] != null)
+            if(!_isAdvancedEditorVisible)
             {
-                currentRail = _rails[_currentRailIndex];
+                GUI.color = new Color32(154, 181, 217, 255);
             }
 
-            DrawMainEditor(currentRail);
+            if (GUILayout.Button(new GUIContent("Basic", "Show basic editor"), EditorStyles.miniButtonLeft, GUILayout.Height(18f)))
+            {
+                _isAdvancedEditorVisible = false;
+            }
+
+            GUI.color = GUI.color != oldGUIColor
+                ? GUI.color = oldGUIColor
+                : GUI.color = new Color32(154, 181, 217, 255);
+
+            if (GUILayout.Button(new GUIContent("Advanced", "Show advanced editor"), EditorStyles.miniButtonRight, GUILayout.Height(18f)))
+            {
+                _isAdvancedEditorVisible = true;
+            }
+
+            if(GUI.color != oldGUIColor)
+            {
+                GUI.color = oldGUIColor;
+            }
         }
 
-        /// <summary>Draws the main editor used for editing rail values</summary>
-        /// <param name="rail">The Rail component whose values to display</param>
-        /// <param name="heading">The string to display in the EditorHeader</param>
-        private void DrawMainEditor(Rail rail)
+        private void RenderBasicRailInterface()
         {
-            // Default values used when rail == null.
-            Color currentColor = Color.grey;
-            EditorGUILayout.Space();
+            if(_currentRailIndex < 0)
+            {
+                return;
+            }
 
-            // Rail Nodes
-            if(rail != null)
-                ListRailNodes(rail);
-        }
-        
-        /// <summary>Displays a list of nodes for the current rail</summary>
-        /// <param name="rail">The Rail component whose nodes to display</param>
-        private void ListRailNodes(Rail rail)
-        {
-            List<RailNode> nodes = rail.Nodes;
+            var rail = _rails[_currentRailIndex];
+
+            if(rail == null)
+            {
+                return;
+            }
 
             // Column Labels
             EditorGUILayout.BeginHorizontal();
-            EditorGUILayout.LabelField("Node #", GUILayout.Width(60f));
-            EditorGUILayout.LabelField("Position", GUILayout.MinWidth(105f));
-            EditorGUILayout.LabelField("Tracking Axis", GUILayout.MinWidth(40f));
+            EditorGUILayout.LabelField("Node", GUILayout.Width(30f));
+            EditorGUILayout.LabelField("", GUILayout.Width(18f));
+            EditorGUILayout.LabelField("Position", GUILayout.MinWidth(120f));
+            EditorGUILayout.LabelField("", GUILayout.Width(36f));
             EditorGUILayout.EndHorizontal();
 
-            for (int i = 0; i < nodes.Count; i++)
+            List<RailNode> nodes = rail.Nodes;
+
+            for (int i = 0; i < nodes.Count; ++i)
             {
                 var node = nodes[i];
                 EditorGUILayout.BeginHorizontal();
 
                 // Row Label
-                EditorGUILayout.LabelField("Node " + i.ToString(), GUILayout.Width(60f));
+                EditorGUILayout.LabelField(i.ToString(), GUILayout.Width(30f));
 
-                // Position
-                var newPosition = EditorGUILayout.Vector3Field(GUIContent.none, node.Position, GUILayout.MinWidth(105f));
-                if (node.Position != newPosition)
+                if (GUILayout.Button(new GUIContent("\u002b", "Insert node before"), EditorStyles.miniButton, GUILayout.Width(18f)))
                 {
-                    Undo.RecordObject(rail, "Move Node");
-                    node.Position = newPosition;
+                    var newNodePos = i == 0
+                        ? nodes[i].Position - new Vector3(2f, 2f, 0f)
+                            : (nodes[i].Position + nodes[i - 1].Position) * 0.5f;
+
+                    Undo.RecordObject(rail, "Insert rail node");
+                    GUIUtilities.InsertRailNode(rail, i, newNodePos);
+                    _repaintScene = true;
                 }
 
-                var newTrackingAxis = (TrackingAxis)EditorGUILayout.EnumPopup(node.TrackingAxis, GUILayout.Width(80f));
+                // Position Start
+                var newNodePosition = EditorGUILayout.Vector3Field(GUIContent.none, node.Position, GUILayout.MinWidth(120f));
+                if (node.Position != newNodePosition)
+                {
+                    Undo.RecordObject(rail, "Move rail node");
+                    node.Position = newNodePosition;
+                    _repaintScene = true;
+                }
+
+                if (GUILayout.Button(new GUIContent("\u002b", "Insert node after"), EditorStyles.miniButton, GUILayout.Width(18f)))
+                {
+                    var newNodePos = i == nodes.Count - 1
+                        ? nodes[i].Position + new Vector3(2f, 2f, 0f)
+                            : (nodes[i].Position + nodes[i + 1].Position) * 0.5f;
+
+                    Undo.RecordObject(rail, "Insert rail node");
+                    GUIUtilities.InsertRailNode(rail, i + 1, newNodePos);
+                    _repaintScene = true;
+                }
+
+                if (nodes.Count > 2 && GUILayout.Button(new GUIContent("\u2212", "Delete node"), EditorStyles.miniButton, GUILayout.Width(18f)))
+                {
+                    Undo.RecordObject(rail, "Delete rail node");
+                    GUIUtilities.RemoveRailNode(rail, i);
+                    _repaintScene = true;
+                }
+
+                // var newTrackingAxis = (TrackingAxis)EditorGUILayout.EnumPopup(node.TrackingAxis, GUILayout.Width(80f));
+                // if (node.TrackingAxis != newTrackingAxis)
+                // {
+                //     Undo.RecordObject(rail, "Change Node Tracking Axis");
+                //     node.TrackingAxis = newTrackingAxis;
+                // }
+
+                // Buttons for shifting, inserting, and removing nodes
+                // NodeEditorButtons(rail, i);
+                EditorGUILayout.EndHorizontal();
+            }
+        }
+
+        private void RenderAdvancedRailInterface()
+        {
+            if(_currentRailIndex < 0)
+            {
+                return;
+            }
+
+            var rail = _rails[_currentRailIndex];
+
+            if(rail == null)
+            {
+                return;
+            }
+
+            // Column Labels
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.LabelField("Node", GUILayout.Width(30f));
+            EditorGUILayout.LabelField("Join (unit)", GUILayout.MinWidth(90f));
+            EditorGUILayout.LabelField("Leave (unit)", GUILayout.MinWidth(90f));
+            EditorGUILayout.LabelField("Tracking Axis", GUILayout.MinWidth(60f));
+            EditorGUILayout.EndHorizontal();
+
+            List<RailNode> nodes = rail.Nodes;
+
+            for (int i = 0; i < nodes.Count; ++i)
+            {
+                var node = nodes[i];
+                EditorGUILayout.BeginHorizontal();
+
+                // Row Label
+                EditorGUILayout.LabelField(i.ToString(), GUILayout.Width(30f));
+
+                var newJoin = EditorGUILayout.FloatField(node.Join, GUILayout.MinWidth(45f));
+                if (node.Join != newJoin)
+                {
+                    Undo.RecordObject(rail, "Change node join value");
+                    node.Join = newJoin;
+                }
+
+                var newJoinUnit = (UnitOfMeasurement)EditorGUILayout.EnumPopup(node.JoinUnit, GUILayout.MinWidth(45f));
+                if (node.JoinUnit != newJoinUnit)
+                {
+                    Undo.RecordObject(rail, "Change node join unit");
+                    node.JoinUnit = newJoinUnit;
+                }
+
+                var newLeave = EditorGUILayout.FloatField(node.Leave, GUILayout.MinWidth(45f));
+                if (node.Leave != newLeave)
+                {
+                    Undo.RecordObject(rail, "Change node leave value");
+                    node.Leave = newLeave;
+                }
+
+                var newLeaveUnit = (UnitOfMeasurement)EditorGUILayout.EnumPopup(node.LeaveUnit, GUILayout.MinWidth(45f));
+                if (node.LeaveUnit != newLeaveUnit)
+                {
+                    Undo.RecordObject(rail, "Change node leave unit");
+                    node.LeaveUnit = newLeaveUnit;
+                }
+
+                var newTrackingAxis = (TrackingAxis)EditorGUILayout.EnumPopup(node.TrackingAxis, GUILayout.MinWidth(60f));
                 if (node.TrackingAxis != newTrackingAxis)
                 {
-                    Undo.RecordObject(rail, "Change Node Tracking Axis");
+                    Undo.RecordObject(rail, "Change node tracking axis");
                     node.TrackingAxis = newTrackingAxis;
                 }
 
                 // Buttons for shifting, inserting, and removing nodes
-                NodeEditorButtons(rail, i);
+                // NodeEditorButtons(rail, i);
                 EditorGUILayout.EndHorizontal();
             }
-
-            // Button to add node
-            _content = new GUIContent("\u002b", "Add node");
-            if (GUILayout.Button(_content))
-            {
-                Vector3 newNodePos;
-                if (nodes.Count > 0)
-                    newNodePos = nodes[nodes.Count - 1].Position + new Vector3(2f, 2f, 0f);
-                else
-                    newNodePos = GUIUtilities.GetRoundedScenePivot();
-
-                GUIUtilities.AddRailNode(rail, newNodePos);
-                _repaintScene = true;
-            }
         }
-
-        /// <summary>Creates Buttons for organising a rail's nodes</summary>
-        /// <param name="rail">The rail whose nodes are being edited</param>
-        /// <param name="i">Index of the node to be edited</param>
-        private void NodeEditorButtons(Rail rail, int i)
-        {
-            var nodes = rail.Nodes;
-
-            // Shift Up
-            _content = new GUIContent("\u25b2", "Shift up");
-            if (GUILayout.Button(_content, EditorStyles.miniButtonLeft, GUILayout.Width(20f)))
-                if (i > 0)
-                {
-                    Undo.RecordObject(rail, "Shift Node Up");
-                    var node = nodes[i];
-                    nodes.RemoveAt(i);
-                    nodes.Insert(i - 1, node);
-                    _repaintScene = true;
-                }
-
-            // Shift Down
-            _content = new GUIContent("\u25bc", "Shift down");
-            if (GUILayout.Button(_content, EditorStyles.miniButtonMid, GUILayout.Width(20f)))
-                if (i < nodes.Count - 1)
-                {
-                    Undo.RecordObject(rail, "Shift Node Down");
-                    var node = nodes[i];
-                    nodes.RemoveAt(i);
-                    nodes.Insert(i + 1, node);
-                    _repaintScene = true;
-                }
-
-            // Insert
-            _content = new GUIContent("\u002b", "Insert");
-            if (GUILayout.Button(_content, EditorStyles.miniButtonMid, GUILayout.Width(20f)))
-            {
-                Vector3 newNodePos;
-                if (i == 0)
-                    newNodePos = nodes[i].Position - new Vector3(2f, 2f, 0f);
-                else
-                    newNodePos = (nodes[i].Position + nodes[i - 1].Position) * 0.5f;
-
-                GUIUtilities.InsertRailNode(rail, i, newNodePos);
-                _repaintScene = true;
-            }
-
-            // Remove
-            _content = new GUIContent("\u2212", "Remove");
-            if (GUILayout.Button(_content, EditorStyles.miniButtonRight, GUILayout.Width(20f)))
-                if (nodes.Count > 2)
-                {
-                    GUIUtilities.RemoveRailNode(rail, i);
-                    _repaintScene = true;
-                }
-        }
-        #endregion
     }
 }
