@@ -143,8 +143,11 @@ namespace Railcam2D
 
             // Node Index Labels
             Vector3 nodeIndexLabelOffset = new Vector3(-handleSize * 0.2f, handleSize * 1.2f);
+
             for (int j = 0; j < nodes.Count; j++)
+            {
                 DrawTextAtPosition(j.ToString(), nodes[j].Position + nodeIndexLabelOffset, Handles.color, false);
+            }
 
             // Rail Name Label
             DrawTextAtPosition(rail.gameObject.name, nodes[0].Position, Handles.color, true);
@@ -156,8 +159,12 @@ namespace Railcam2D
         public static void DrawPolyLineFromNodes(List<Vector3> points, Color color)
         {
             var pointsAsVector3 = new List<Vector3>();
+
             for (int i = 0; i < points.Count; i++)
+            {
                 pointsAsVector3.Add(points[i]);
+            }
+
             var pointsArray = pointsAsVector3.ToArray();
             Handles.color = color;
             Handles.DrawPolyLine(pointsArray);
@@ -175,7 +182,9 @@ namespace Railcam2D
             {
                 var buttonPosition = (nodes[i].Position + nodes[i - 1].Position) * 0.5f;
                 if (Handles.Button(buttonPosition, Quaternion.identity, buttonSize, buttonSize, Handles.RectangleHandleCap))
-                    InsertRailNode(rail, i, buttonPosition);
+                {
+                    AddRailNode(rail, i, buttonPosition);
+                }
             }
         }
 
@@ -186,19 +195,23 @@ namespace Railcam2D
         public static void DrawRailNodeAddButton(Rail rail, bool snapActive, float handleSize, float snapSize)
         {
             var buttonSize = 0.25f * handleSize;
-
             var buttonOffsetVector = handleSize * 1.5f;
+
             if (snapActive)
             {
                 buttonOffsetVector = Mathf.Round(buttonOffsetVector / snapSize) * snapSize;
                 if (buttonOffsetVector < snapSize)
+                {
                     buttonOffsetVector = snapSize;
+                }
             }
 
             var buttonPosition = rail.Nodes[rail.Nodes.Count - 1].Position + new Vector3(buttonOffsetVector, buttonOffsetVector, 0);
             
             if (Handles.Button(buttonPosition, Quaternion.identity, buttonSize, buttonSize, Handles.RectangleHandleCap))
-                AddRailNode(rail, buttonPosition);
+            {
+                AddRailNode(rail, rail.Nodes.Count, buttonPosition);
+            }
         }
 
         /// <summary>Draws a button used for inserting a node at the start of the rail</summary>
@@ -208,19 +221,23 @@ namespace Railcam2D
         public static void DrawRailNodeInsertAtStartButton(Rail rail, bool snapActive, float handleSize, float snapSize)
         {
             var buttonSize = 0.25f * handleSize;
-
             var buttonOffsetVector = handleSize * 1.5f;
+
             if (snapActive)
             {
                 buttonOffsetVector = Mathf.Round(buttonOffsetVector / snapSize) * snapSize;
                 if (buttonOffsetVector < snapSize)
+                {
                     buttonOffsetVector = snapSize;
+                }
             }
 
             var buttonPosition = rail.Nodes[0].Position - new Vector3(buttonOffsetVector, buttonOffsetVector, 0);
 
             if (Handles.Button(buttonPosition, Quaternion.identity, buttonSize, buttonSize, Handles.RectangleHandleCap))
-                InsertRailNode(rail, 0, buttonPosition);
+            {
+                AddRailNode(rail, 0, buttonPosition);
+            }
         }
 
         /// <summary>Draws Free Move Handles for the specified rail</summary>
@@ -251,11 +268,13 @@ namespace Railcam2D
             var buttonSize = 0.5f * handleSize;
             var nodes = rail.Nodes;
             for (int i = 0; i < rail.Nodes.Count; i++)
+            {
                 if (Handles.Button(nodes[i].Position, Quaternion.identity, buttonSize, buttonSize, Handles.DotHandleCap))
                 {
                     RemoveRailNode(rail, i);
                     return;
                 }
+            }
         }
 
         /// <summary>Creates a game object with a Rail component as a child of the specified object</summary>
@@ -263,39 +282,49 @@ namespace Railcam2D
         /// <param name="newIndex">The index to append to the child object's name</param>
         public static void AddRailObjectAsChild(GameObject parentObject, int newIndex)
         {
-            var railObj = new GameObject();
-            railObj.transform.parent = parentObject.transform;
-            railObj.transform.position = parentObject.transform.position;
-            railObj.name = "Rail " + newIndex.ToString();
+            var obj = new GameObject();
+            obj.transform.parent = parentObject.transform;
+            obj.transform.position = parentObject.transform.position;
+            obj.name = "Rail " + newIndex.ToString();
 
-            var railComponent = railObj.AddComponent<Rail>();
-            Vector3 firstNodePos = GetRoundedScenePivot();
-            railComponent.Nodes.Add(new RailNode() { Position = firstNodePos });
-            railComponent.Nodes.Add(new RailNode() { Position = firstNodePos + new Vector3(10f, 0f, 0f) });
+            var rail = obj.AddComponent<Rail>();
+            Vector3 node1Pos = GetRoundedScenePivot();
 
-            Undo.RegisterCreatedObjectUndo(railObj, "Add Rail Object");
+            rail.Nodes.Add(CreateRailNode(node1Pos));
+            rail.Nodes.Add(CreateRailNode(node1Pos + new Vector3(10f, 0f, 0f)));
+
+            Undo.RegisterCreatedObjectUndo(obj, "Add Rail Object");
         }
 
         /// <summary>Inserts a rail node on the specified rail</summary>
         /// <param name="rail">The rail to insert a node on</param>
         /// <param name="nodeIndex">The index of the node to insert</param>
         /// <param name="nodePosition">The position of the node to insert</param>
-        public static void InsertRailNode(Rail rail, int nodeIndex, Vector3 nodePosition)
+        public static void AddRailNode(Rail rail, int nodeIndex, Vector3 nodePosition)
         {
-            Undo.RecordObject(rail, "Insert Node");
             var nodes = rail.Nodes;
-            var node = new RailNode() { Position = nodePosition };
-            nodes.Insert(nodeIndex, node);
+            var node = CreateRailNode(nodePosition);
+            if(nodeIndex == nodes.Count)
+            {
+                nodes.Add(node);
+            }
+            else
+            {
+                nodes.Insert(nodeIndex, node);
+            }
         }
 
-        /// <summary>Adds a rail node to the end of the specified rail</summary>
-        /// <param name="rail">The rail to add a node to</param>
-        /// <param name="nodePosition">The position of the node to add</param>
-        public static void AddRailNode(Rail rail, Vector3 nodePosition)
+        private static RailNode CreateRailNode(Vector3 position)
         {
-            Undo.RecordObject(rail, "Add Node");
-            var node = new RailNode() { Position = nodePosition };
-            rail.Nodes.Add(node);
+            return new RailNode()
+            {
+                Position = position,
+                Join = 0,
+                JoinUnit = UnitOfMeasurement.Percent,
+                Leave = 1,
+                LeaveUnit = UnitOfMeasurement.Percent,
+                TrackingAxis = TrackingAxis.XY
+            };
         }
 
         /// <summary>Removes a rail node from the specified rail</summary>
@@ -303,7 +332,6 @@ namespace Railcam2D
         /// <param name="nodeIndex">The index of the node to remove</param>
         public static void RemoveRailNode(Rail rail, int nodeIndex)
         {
-            Undo.RecordObject(rail, "Remove Node");
             rail.Nodes.RemoveAt(nodeIndex);
         }
         #endregion

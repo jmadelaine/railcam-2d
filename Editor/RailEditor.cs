@@ -6,15 +6,18 @@ namespace Railcam2D
     [CustomEditor(typeof(Rail))]
     public class RailEditor : Editor
     {
-        #region SceneGUI
         public void OnSceneGUI()
         {
             var currentRail = (Rail)target;
             if (target == null)
+            {
                 return;
+            }
 
             if (currentRail.Nodes.Count < 2)
+            {
                 return;
+            }
 
             var handleSize = HandleUtility.GetHandleSize(Vector3.zero) * 0.2f;
             var snapValue = EditorPrefs.GetFloat(EditorPreferences.SnapKey, EditorPreferences.SnapValue);
@@ -38,11 +41,11 @@ namespace Railcam2D
             }
             // Draw uneditable rail
             else
+            {
                 GUIUtilities.DrawRailOnScene(currentRail, handleSize, snapSize);
+            }
         }
-        #endregion
 
-        #region InspectorGUI
         public override void OnInspectorGUI()
         {
             var rail = (Rail)target;
@@ -51,7 +54,6 @@ namespace Railcam2D
 
             GUIUtilities.ComponentHelpBox(rail, "Use Rail Manager on the parent object to edit this rail.");
         }
-        #endregion
     }
 }
 

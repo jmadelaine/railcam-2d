@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
 namespace Railcam2D
 {
@@ -75,6 +76,12 @@ namespace Railcam2D
                 }
             }
 
+            // var currentNode = nodes[0].Position;
+            // var nextNode = nodes[1].Position;
+            // var nextNextNode = nodes[2].Position;
+
+            // return InterpolateVectors(currentNode, nextNode, nextNextNode, 0.75f);
+
             return newCameraPosition;
         }
 
@@ -119,6 +126,89 @@ namespace Railcam2D
                 Mathf.Clamp(p.x, Mathf.Min(a.x, b.x), Mathf.Max(a.x, b.x)),
                 Mathf.Clamp(p.y, Mathf.Min(a.y, b.y), Mathf.Max(a.y, b.y)),
                 Mathf.Clamp(p.z, Mathf.Min(a.z, b.z), Mathf.Max(a.z, b.z)));
+        }
+
+        public static Vector3 GetInterpolatedPointOnRail(Rail rail, float t)
+        {
+        //     var ab = Vector3.Lerp(a, b, interpolationValue);
+        //     var bc = Vector3.Lerp(b, c, interpolationValue);
+        //     var ac3 = Vector3.Lerp(ab, bc, interpolationValue);
+
+            var nodes = rail.Nodes;
+
+            if(t <= 0)
+            {
+                return nodes[0].Position;
+            }
+
+            if(t >= 1)
+            {
+                return nodes[nodes.Count - 1].Position;
+            }
+
+            var joinsAndLeaves = new List<Vector3>();
+
+            for(var i = 0; i < nodes.Count - 1; ++i)
+            {
+                joinsAndLeaves.Add(GetJoinPositionOfNode(nodes, i));
+                joinsAndLeaves.Add(GetLeavePositionOfNode(nodes, i));
+            }
+
+            // incorrect start index
+            // Just because I'm 33% along the rail, does not mean I have start index 1
+            var startIndex = (int)(t * (((nodes.Count - 1) * 2) - 1));
+            var endIndex = startIndex + 1;
+
+            var startPos = joinsAndLeaves[startIndex];
+            var endPos = endIndex == joinsAndLeaves.Count ? nodes[nodes.Count - 1].Position : joinsAndLeaves[endIndex];
+
+            var startControlPos = nodes[(startIndex + 1) / 2].Position; 
+            var endControlPos = nodes[(endIndex + 1) / 2].Position;
+
+         // I think we are considering that all join and leaves are evenly spaced.
+            // this is not the case!
+            var overflowT = (t * (((nodes.Count - 1) * 2) - 1)) - startIndex;
+
+            var localT = overflowT;
+            var inverseLocalT = 1 - localT;
+
+                // return Mathf.Pow(inverseLocalT, 3) * startPos
+                //     + 3 * Mathf.Pow(inverseLocalT, 2) * localT * startControlPos
+                //     + 3 * inverseLocalT * Mathf.Pow(localT, 2) * startControlPos
+                //     + Mathf.Pow(localT, 3) * endPos;
+
+                return Mathf.Pow(inverseLocalT, 2) * startPos
+                    + 2 * Mathf.Pow(inverseLocalT, 1) * localT * startControlPos
+                    + Mathf.Pow(localT, 2) * endPos;
+
+        }
+
+        public static Vector3 GetJoinPositionOfNode(List<RailNode> nodes, int i)
+        {
+            if(i >= nodes.Count - 1)
+            {
+                return nodes[nodes.Count - 1].Position;
+            }
+
+            var node = nodes[i];
+            var nextNode = nodes[i + 1];
+
+            // TODO: if percentage, clamp to 0 and 1
+            return Vector3.Lerp(node.Position, nextNode.Position, node.Join);
+        }
+
+        public static Vector3 GetLeavePositionOfNode(List<RailNode> nodes, int i)
+        {
+            if(i >= nodes.Count - 1)
+            {
+                return nodes[nodes.Count - 1].Position;
+            }
+
+            var node = nodes[i];
+            var nextNode = nodes[i + 1];
+
+            // TODO: if percentage, clamp to 0 and 1
+            return Vector3.Lerp(node.Position, nextNode.Position, node.Leave);
         }
     }
 }

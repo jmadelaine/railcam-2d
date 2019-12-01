@@ -22,11 +22,15 @@ namespace Railcam2D
 
         private bool _isAdvancedEditorVisible = false;
 
+        private LineRenderer _lineRenderer;
+
         public void OnEnable()
         {
             var railManager = (RailManager)target;
             if (target == null)
+            {
                 return;
+            }
 
             _rails = Utilities.GetRailsFromChildren(railManager.gameObject, true);
 
@@ -34,6 +38,16 @@ namespace Railcam2D
             {
                 _currentRailIndex = 0;
             }
+
+            // if(!_lineRenderer)
+            // {
+            //     var lr = GetComponent<LineRenderer>();
+            //     if(!lr)
+            //     {
+            //         var rail = this.AddComponent<Rail>();
+
+            //     }
+            // }
         }
 
         public void OnSceneGUI()
@@ -65,11 +79,38 @@ namespace Railcam2D
                 if (rail.Nodes.Count < 2)
                     continue;
                 GUIUtilities.DrawRailOnScene(rail, handleSize, snapSize, snapActive, nodeRemovalActive, true);
+                DrawRailCurve(rail);
             }
 
             // Sync editor values with scene if rail is displayed in editor
             if (_currentRailIndex != -1)
+            {
                 Repaint();
+            }
+        }
+
+        public void DrawRailCurve(Rail rail)
+        {
+            var nodes = rail.Nodes;
+
+            if(nodes.Count < 3)
+            {
+                return;
+            }
+
+            Handles.color = Color.red;
+
+			var lastPos = nodes[0].Position;
+            var increaseAmount = 1f / (nodes.Count * 5);
+
+			for(var i = increaseAmount; i < 1f; i += increaseAmount)
+			{
+				Vector3 pos = RailUtilities.GetInterpolatedPointOnRail(rail, i);
+				Handles.DrawAAPolyLine(lastPos, pos);
+				lastPos = pos;
+			}
+
+			Handles.DrawLine(lastPos, nodes[nodes.Count - 1].Position);
         }
 
         public override void OnInspectorGUI()
@@ -349,8 +390,8 @@ namespace Railcam2D
                         ? nodes[i].Position - new Vector3(2f, 2f, 0f)
                             : (nodes[i].Position + nodes[i - 1].Position) * 0.5f;
 
-                    Undo.RecordObject(rail, "Insert rail node");
-                    GUIUtilities.InsertRailNode(rail, i, newNodePos);
+                    Undo.RecordObject(rail, "Add rail node");
+                    GUIUtilities.AddRailNode(rail, i, newNodePos);
                     _repaintScene = true;
                 }
 
@@ -369,8 +410,8 @@ namespace Railcam2D
                         ? nodes[i].Position + new Vector3(2f, 2f, 0f)
                             : (nodes[i].Position + nodes[i + 1].Position) * 0.5f;
 
-                    Undo.RecordObject(rail, "Insert rail node");
-                    GUIUtilities.InsertRailNode(rail, i + 1, newNodePos);
+                    Undo.RecordObject(rail, "Add rail node");
+                    GUIUtilities.AddRailNode(rail, i + 1, newNodePos);
                     _repaintScene = true;
                 }
 
@@ -381,15 +422,6 @@ namespace Railcam2D
                     _repaintScene = true;
                 }
 
-                // var newTrackingAxis = (TrackingAxis)EditorGUILayout.EnumPopup(node.TrackingAxis, GUILayout.Width(80f));
-                // if (node.TrackingAxis != newTrackingAxis)
-                // {
-                //     Undo.RecordObject(rail, "Change Node Tracking Axis");
-                //     node.TrackingAxis = newTrackingAxis;
-                // }
-
-                // Buttons for shifting, inserting, and removing nodes
-                // NodeEditorButtons(rail, i);
                 EditorGUILayout.EndHorizontal();
             }
         }
@@ -408,22 +440,28 @@ namespace Railcam2D
                 return;
             }
 
-            // Column Labels
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField("Node", GUILayout.Width(30f));
-            EditorGUILayout.LabelField("Join (unit)", GUILayout.MinWidth(90f));
-            EditorGUILayout.LabelField("Leave (unit)", GUILayout.MinWidth(90f));
+            EditorGUILayout.LabelField("Join", GUILayout.MinWidth(45f));
+            EditorGUILayout.LabelField("", GUILayout.Width(36f));
+            EditorGUILayout.LabelField("Leave", GUILayout.MinWidth(45f));
+            EditorGUILayout.LabelField("", GUILayout.Width(36f));
             EditorGUILayout.LabelField("Tracking Axis", GUILayout.MinWidth(60f));
             EditorGUILayout.EndHorizontal();
 
+            var units = new string[2]
+            {
+                "%",
+                "WU"
+            };
+
             List<RailNode> nodes = rail.Nodes;
 
-            for (int i = 0; i < nodes.Count; ++i)
+            for (int i = 0; i < nodes.Count - 1; ++i)
             {
                 var node = nodes[i];
                 EditorGUILayout.BeginHorizontal();
 
-                // Row Label
                 EditorGUILayout.LabelField(i.ToString(), GUILayout.Width(30f));
 
                 var newJoin = EditorGUILayout.FloatField(node.Join, GUILayout.MinWidth(45f));
@@ -433,7 +471,7 @@ namespace Railcam2D
                     node.Join = newJoin;
                 }
 
-                var newJoinUnit = (UnitOfMeasurement)EditorGUILayout.EnumPopup(node.JoinUnit, GUILayout.MinWidth(45f));
+                var newJoinUnit = (UnitOfMeasurement)EditorGUILayout.Popup((int)node.JoinUnit, units, GUILayout.Width(36f));
                 if (node.JoinUnit != newJoinUnit)
                 {
                     Undo.RecordObject(rail, "Change node join unit");
@@ -447,7 +485,7 @@ namespace Railcam2D
                     node.Leave = newLeave;
                 }
 
-                var newLeaveUnit = (UnitOfMeasurement)EditorGUILayout.EnumPopup(node.LeaveUnit, GUILayout.MinWidth(45f));
+                var newLeaveUnit = (UnitOfMeasurement)EditorGUILayout.Popup((int)node.LeaveUnit, units, GUILayout.Width(36f));
                 if (node.LeaveUnit != newLeaveUnit)
                 {
                     Undo.RecordObject(rail, "Change node leave unit");
@@ -461,8 +499,6 @@ namespace Railcam2D
                     node.TrackingAxis = newTrackingAxis;
                 }
 
-                // Buttons for shifting, inserting, and removing nodes
-                // NodeEditorButtons(rail, i);
                 EditorGUILayout.EndHorizontal();
             }
         }
