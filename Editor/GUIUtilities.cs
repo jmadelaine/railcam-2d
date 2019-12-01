@@ -320,9 +320,9 @@ namespace Railcam2D
             {
                 Position = position,
                 Join = 0,
-                JoinUnit = UnitOfMeasurement.Percent,
-                Leave = 1,
-                LeaveUnit = UnitOfMeasurement.Percent,
+                JoinUnit = UnitOfMeasurement.Relative,
+                Leave = 0,
+                LeaveUnit = UnitOfMeasurement.Relative,
                 TrackingAxis = TrackingAxis.XY
             };
         }

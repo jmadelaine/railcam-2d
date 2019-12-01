@@ -2019,23 +2019,29 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Nodes:
-  - Position: {x: 0, y: 0, z: 0}
+  - Position: {x: -7.794802, y: 0.5895219, z: -20}
     TrackingAxis: 0
     Join: 0
     JoinUnit: 0
     Leave: 0.5
     LeaveUnit: 0
-  - Position: {x: 20, y: 0, z: 0}
+  - Position: {x: 27.612473, y: 1.0271692, z: -20}
     TrackingAxis: 0
     Join: 0.5
+    JoinUnit: 0
+    Leave: 0.2
+    LeaveUnit: 0
+  - Position: {x: 35.38762, y: 4.9206123, z: -20}
+    TrackingAxis: 0
+    Join: 0.1
+    JoinUnit: 0
+    Leave: 0
+    LeaveUnit: 0
+  - Position: {x: 16.760015, y: 16.546343, z: -20}
+    TrackingAxis: 0
+    Join: 0
     JoinUnit: 0
     Leave: 1
-    LeaveUnit: 0
-  - Position: {x: 20, y: 10, z: 0}
-    TrackingAxis: 0
-    Join: 0.5
-    JoinUnit: 0
-    Leave: 0.5
     LeaveUnit: 0
 --- !u!1 &1826961735
 GameObject:
@@ -2250,7 +2256,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Active: 1
   UpdateMethod: 0
-  StartOnRail: {fileID: 0}
+  StartOnRail: {fileID: 1429763001}
   Target: {fileID: 1077912649}
   FollowX: 1
   FollowY: 1

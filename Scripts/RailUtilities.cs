@@ -17,6 +17,7 @@ namespace Railcam2D
             }
 
             var newCameraPosition = Vector3.zero;
+            RailNode nodeAffectingTargetPos = null;
             var railProximityToTarget = float.MaxValue;
 
             for(var i = 0; i < nodes.Count - 1; ++i)
@@ -45,6 +46,7 @@ namespace Railcam2D
                     else
                     {
                         newCameraPosition = proximalPoint;
+                        nodeAffectingTargetPos = currentNode;
                         railProximityToTarget = ((Vector2)proximalPoint - (Vector2)targetPosition).sqrMagnitude;
                         continue;
                     }
@@ -61,6 +63,7 @@ namespace Railcam2D
                         if(thisProximity <= railProximityToTarget)
                         {
                             newCameraPosition = proximalPoint;
+                            nodeAffectingTargetPos = currentNode;
                             railProximityToTarget = ((Vector2)proximalPoint - (Vector2)targetPosition).sqrMagnitude;
                         }
                     }
@@ -72,15 +75,49 @@ namespace Railcam2D
                 if (proximity <= railProximityToTarget)
                 {
                     newCameraPosition = proximalPoint;
+                    nodeAffectingTargetPos = currentNode;
                     railProximityToTarget = proximity;
                 }
             }
 
-            // var currentNode = nodes[0].Position;
-            // var nextNode = nodes[1].Position;
-            // var nextNextNode = nodes[2].Position;
+            // Find the three nodes surrounding current position
 
-            // return InterpolateVectors(currentNode, nextNode, nextNextNode, 0.75f);
+            var mainNodeIndex = nodes.IndexOf(nodeAffectingTargetPos);
+
+            var useNextNextNode =
+                (newCameraPosition - nodeAffectingTargetPos.Position).sqrMagnitude
+                >= (newCameraPosition - nodes[mainNodeIndex + 1].Position).sqrMagnitude;
+
+            RailNode n1 = null;
+            RailNode n2 = null;
+            RailNode n3 = null;
+
+            // TODO: check that newcameraposition is between n1.leave and n2.join, else return newcameraposition
+
+            if(useNextNextNode && mainNodeIndex < nodes.Count - 2)
+            {
+                n1 = nodeAffectingTargetPos;
+                n2 = nodes[mainNodeIndex + 1];
+                n3 = nodes[mainNodeIndex + 2];
+
+                // TODO: calculate lerp of newCameraPosition (t) between n1.leave and n2.join
+                // Remember, bezier curves may have 2 solutions on a given axis
+                var t = 0.5f;
+
+                newCameraPosition = GetInterpolatedPointOnRail(n1, n2, n3, t);
+            }
+            else if(!useNextNextNode && mainNodeIndex < nodes.Count - 1 && mainNodeIndex > 0)
+            {
+                n1 = nodes[mainNodeIndex - 1];
+                n2 = nodeAffectingTargetPos;
+                n3 = nodes[mainNodeIndex + 1];
+
+                // TODO: calculate lerp of newCameraPosition (t) between n1.leave and n2.join
+                // Remember, bezier curves may have 2 solutions on a given axis
+                var t = 0.5f;
+
+                newCameraPosition = GetInterpolatedPointOnRail(n1, n2, n3, t);
+            }
 
             return newCameraPosition;
         }
@@ -128,59 +165,18 @@ namespace Railcam2D
                 Mathf.Clamp(p.z, Mathf.Min(a.z, b.z), Mathf.Max(a.z, b.z)));
         }
 
-        public static Vector3 GetInterpolatedPointOnRail(Rail rail, float t)
+        public static Vector3 GetInterpolatedPointOnRail(RailNode n1, RailNode n2, RailNode n3, float t)
         {
-        //     var ab = Vector3.Lerp(a, b, interpolationValue);
-        //     var bc = Vector3.Lerp(b, c, interpolationValue);
-        //     var ac3 = Vector3.Lerp(ab, bc, interpolationValue);
+            var n1Pos = n1.Position;
+            var n2Pos = n2.Position;
+            var n3Pos = n3.Position;
 
-            var nodes = rail.Nodes;
+            var leavePoint = Vector3.Lerp(n1Pos, n2Pos, 1 - (n1.Leave / 2));
+            var joinPoint = Vector3.Lerp(n2Pos, n3Pos, n2.Join / 2);
 
-            if(t <= 0)
-            {
-                return nodes[0].Position;
-            }
-
-            if(t >= 1)
-            {
-                return nodes[nodes.Count - 1].Position;
-            }
-
-            var joinsAndLeaves = new List<Vector3>();
-
-            for(var i = 0; i < nodes.Count - 1; ++i)
-            {
-                joinsAndLeaves.Add(GetJoinPositionOfNode(nodes, i));
-                joinsAndLeaves.Add(GetLeavePositionOfNode(nodes, i));
-            }
-
-            // incorrect start index
-            // Just because I'm 33% along the rail, does not mean I have start index 1
-            var startIndex = (int)(t * (((nodes.Count - 1) * 2) - 1));
-            var endIndex = startIndex + 1;
-
-            var startPos = joinsAndLeaves[startIndex];
-            var endPos = endIndex == joinsAndLeaves.Count ? nodes[nodes.Count - 1].Position : joinsAndLeaves[endIndex];
-
-            var startControlPos = nodes[(startIndex + 1) / 2].Position; 
-            var endControlPos = nodes[(endIndex + 1) / 2].Position;
-
-         // I think we are considering that all join and leaves are evenly spaced.
-            // this is not the case!
-            var overflowT = (t * (((nodes.Count - 1) * 2) - 1)) - startIndex;
-
-            var localT = overflowT;
-            var inverseLocalT = 1 - localT;
-
-                // return Mathf.Pow(inverseLocalT, 3) * startPos
-                //     + 3 * Mathf.Pow(inverseLocalT, 2) * localT * startControlPos
-                //     + 3 * inverseLocalT * Mathf.Pow(localT, 2) * startControlPos
-                //     + Mathf.Pow(localT, 3) * endPos;
-
-                return Mathf.Pow(inverseLocalT, 2) * startPos
-                    + 2 * Mathf.Pow(inverseLocalT, 1) * localT * startControlPos
-                    + Mathf.Pow(localT, 2) * endPos;
-
+            var ab = Vector3.Lerp(leavePoint, n2Pos, t);
+            var bc = Vector3.Lerp(n2Pos, joinPoint, t);
+            return Vector3.Lerp(ab, bc, t);
         }
 
         public static Vector3 GetJoinPositionOfNode(List<RailNode> nodes, int i)

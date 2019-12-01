@@ -98,19 +98,29 @@ namespace Railcam2D
                 return;
             }
 
-            Handles.color = Color.red;
+            Handles.color = Color.blue;
 
-			var lastPos = nodes[0].Position;
-            var increaseAmount = 1f / (nodes.Count * 5);
-
-			for(var i = increaseAmount; i < 1f; i += increaseAmount)
+			for(var i = 0; i < nodes.Count - 2; ++i)
 			{
-				Vector3 pos = RailUtilities.GetInterpolatedPointOnRail(rail, i);
-				Handles.DrawAAPolyLine(lastPos, pos);
-				lastPos = pos;
-			}
+                var increment = 1f / (nodes.Count * 20);
+                var n1 = nodes[i];
+                var n2 = nodes[i + 1];
+                var n3 = nodes[i + 2];
 
-			Handles.DrawLine(lastPos, nodes[nodes.Count - 1].Position);
+                if(n1.Leave == 0 || n2.Join == 0)
+                {
+                    continue;
+                }
+
+                var lastPos = Vector3.Lerp(n1.Position, n2.Position, 1 - n1.Leave / 2);
+
+                for(var j = increment; j < 1f; j += increment)
+                {
+                    var pos = RailUtilities.GetInterpolatedPointOnRail(n1, n2, n3, j);
+                    Handles.DrawAAPolyLine(lastPos, pos);
+                    lastPos = pos;
+                }
+			}
         }
 
         public override void OnInspectorGUI()
