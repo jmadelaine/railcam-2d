@@ -2019,26 +2019,32 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Nodes:
-  - Position: {x: -7.794802, y: 0.5895219, z: -20}
-    TrackingAxis: 0
+  - Position: {x: 2.108162, y: 5.5447607, z: -20}
+    TrackingAxis: 1
     Join: 0
-    JoinUnit: 0
-    Leave: 0.5
-    LeaveUnit: 0
-  - Position: {x: 27.612473, y: 1.0271692, z: -20}
-    TrackingAxis: 0
-    Join: 0.5
-    JoinUnit: 0
-    Leave: 0.2
-    LeaveUnit: 0
-  - Position: {x: 35.38762, y: 4.9206123, z: -20}
-    TrackingAxis: 0
-    Join: 0.1
     JoinUnit: 0
     Leave: 0
     LeaveUnit: 0
-  - Position: {x: 16.760015, y: 16.546343, z: -20}
-    TrackingAxis: 0
+  - Position: {x: -7.327284, y: 10.634181, z: -20}
+    TrackingAxis: 2
+    Join: 0
+    JoinUnit: 0
+    Leave: 0
+    LeaveUnit: 0
+  - Position: {x: 4.507971, y: 22.304707, z: -20}
+    TrackingAxis: 2
+    Join: 0
+    JoinUnit: 0
+    Leave: 0
+    LeaveUnit: 0
+  - Position: {x: 37.85383, y: 14.3932905, z: -20}
+    TrackingAxis: 1
+    Join: 0
+    JoinUnit: 0
+    Leave: 0
+    LeaveUnit: 0
+  - Position: {x: 26.252642, y: 4.3660393, z: -20}
+    TrackingAxis: 1
     Join: 0
     JoinUnit: 0
     Leave: 1
@@ -2262,8 +2268,8 @@ MonoBehaviour:
   FollowY: 1
   OffsetX: 0
   OffsetY: 0
-  SmoothX: 1
-  SmoothY: 1
+  SmoothX: 0
+  SmoothY: 0
   BoundX: 0.67
   BoundY: 0.67
 --- !u!1 &1980997094

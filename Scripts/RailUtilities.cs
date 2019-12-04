@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 
 namespace Railcam2D
@@ -17,37 +18,130 @@ namespace Railcam2D
             }
 
             var newCameraPosition = Vector3.zero;
-            RailNode proximalNode = null;
-            var railProximityToTarget = float.MaxValue;
-
-            for(var i = 0; i < nodes.Count - 1; ++i)
-            {
-                var currentNode = nodes[i];
-                var nextNode = nodes[i + 1];
-
-                var proximalPoint = GetClosestPointOnLine(
-                    targetPosition,
-                    currentNode.Position,
-                    nextNode.Position);
-
-
-                var proximity = ((Vector2)proximalPoint - (Vector2)targetPosition).sqrMagnitude;
-
-                if (proximity <= railProximityToTarget)
-                {
-                    proximalNode = currentNode;
-                    railProximityToTarget = proximity;
-                    newCameraPosition = proximalPoint;
-                }
-            }
+            RailNode proximalNode = GetProximalNodeToPoint(targetPosition, nodes);
 
             if(proximalNode.TrackingAxis != TrackingAxis.XY)
             {
+                proximalNode = GetAdjustedProximalNodeToPoint(targetPosition, proximalNode, nodes);
+            }
+
+            var proximalNodeIndex = nodes.IndexOf(proximalNode);
+
+            newCameraPosition = GetProximalPointOnLineByTrackingAxis(
+                targetPosition,
+                proximalNode.Position,
+                nodes[proximalNodeIndex + 1].Position,
+                proximalNode.TrackingAxis);
+
+
+            var nextNode = nodes[proximalNodeIndex + 1];
+            var prevNode = proximalNodeIndex == 0 ? null : nodes[proximalNodeIndex - 1];
+
+            var midpointOfProximalSegment = Vector3.Lerp(proximalNode.Position, nextNode.Position, 0.5f);
+
+            var sqMagMidpointToEnd = (midpointOfProximalSegment - proximalNode.Position).sqrMagnitude;
+            var sqMagCameraToEnd = (newCameraPosition - nextNode.Position).sqrMagnitude;
+            var sqMagCameraToStart = (newCameraPosition - proximalNode.Position).sqrMagnitude;
+
+            // Find the three nodes surrounding current position
+
+            RailNode n1 = null;
+            RailNode n2 = null;
+            RailNode n3 = null;
+            var t = 0f;
+
+            if(sqMagCameraToStart >= sqMagCameraToEnd && proximalNodeIndex < nodes.Count - 2)
+            {
+                n1 = proximalNode;
+                n2 = nodes[proximalNodeIndex + 1];
+                n3 = nodes[proximalNodeIndex + 2];
+            }
+            else if(sqMagCameraToStart < sqMagCameraToEnd && prevNode != null)
+            {
+                n1 = nodes[proximalNodeIndex - 1];
+                n2 = proximalNode;
+                n3 = nodes[proximalNodeIndex + 1];
+            }
+
+            if(n1 == null || n2 == null || n3 == null)
+            {
+                return newCameraPosition;
+            }
+
+            // calculate vector that goes through leave and join point surrounding node
+            var leavePoint = Vector3.Lerp(n1.Position, n2.Position, 1 - (n1.Leave / 2));
+            var joinPoint = Vector3.Lerp(n2.Position, n3.Position, n2.Join / 2);
+            var leaveVector = leavePoint - n2.Position;
+            var joinVector = joinPoint - n2.Position;
+            var leaveJoin = leaveVector + joinVector;
+            var fourthPoint = n2.Position + leaveJoin;
+
+            var topJoin = fourthPoint + joinVector;
+            var topLeave = fourthPoint + leaveVector;
+            var bottomJoin = n2.Position + joinVector;
+            var bottomLeave = n2.Position + leaveVector;
+
+            if (PointIsToRightOfLine(targetPosition, bottomLeave, topLeave)
+                && !PointIsToRightOfLine(targetPosition, bottomJoin, topJoin))
+            {
+                var bottomPoint = GetProximalPointOnLine(targetPosition, bottomLeave, topLeave);
+                var topPoint = GetProximalPointOnLine(targetPosition, bottomJoin, topJoin);
+
+                var d = ((Vector2)topPoint - (Vector2)bottomPoint).sqrMagnitude;
+                var targetD = ((Vector2)targetPosition - (Vector2)bottomPoint).sqrMagnitude;
+
+                t = Mathf.InverseLerp(0, d, targetD);
+            }
+
+            newCameraPosition = GetInterpolatedPointOnRail(n1, n2, n3, t);
+
+            return newCameraPosition;
+        }
+
+        public static RailNode GetProximalNodeToPoint(Vector3 point, List<RailNode> nodes)
+        {
+            if(nodes.Count < 2)
+            {
+                return null;
+            }
+
+            RailNode proximalNode = null;
+            var lowestSqMag = float.MaxValue;
+
+            for(var i = 0; i < nodes.Count - 1; ++i)
+            {
+                var node = nodes[i];
+                var nextNode = nodes[i + 1];
+
+                var proximalPoint = GetProximalPointOnLineClamped(
+                    point,
+                    node.Position,
+                    nextNode.Position);
+
+                var sqMag = ((Vector2)proximalPoint - (Vector2)point).sqrMagnitude;
+
+                if (sqMag <= lowestSqMag)
+                {
+                    proximalNode = node;
+                    lowestSqMag = sqMag;
+                }
+            }
+
+            return proximalNode;
+        }
+
+        public static bool PointIsToRightOfLine(Vector2 p, Vector2 a, Vector2 b)
+        {
+            return (p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x) >= 0;
+        }
+
+        public static RailNode GetAdjustedProximalNodeToPoint(Vector3 point, RailNode proximalNode, List<RailNode> nodes)
+        {
                 var proximalNodeIndex = nodes.IndexOf(proximalNode);
                 var nextNode = nodes[proximalNodeIndex + 1];
 
-                var adjustedProximalPoint = GetClosestPointOnLineByTrackingAxis(
-                    targetPosition,
+                var adjustedProximalPoint = GetProximalPointOnLineByTrackingAxis(
+                    point,
                     proximalNode.Position,
                     nextNode.Position,
                     proximalNode.TrackingAxis);
@@ -62,15 +156,15 @@ namespace Railcam2D
                             var prevNode = nodes[i - 1];
 
                             if(TrackingAxisIsCompatible(prevNode.TrackingAxis, proximalNode.TrackingAxis)
-                            || GetClosestPointOnLine(
-                                targetPosition,
+                            || GetProximalPointOnLineClamped(
+                                point,
                                 prevNode.Position,
                                 proximalNode.Position) == proximalNode.Position)
                             {
                                 proximalNode = prevNode;
                                 nextNode = nodes[i];
-                                adjustedProximalPoint = GetClosestPointOnLineByTrackingAxis(
-                                    targetPosition,
+                                adjustedProximalPoint = GetProximalPointOnLineByTrackingAxis(
+                                    point,
                                     proximalNode.Position,
                                     nextNode.Position,
                                     proximalNode.TrackingAxis);
@@ -96,8 +190,8 @@ namespace Railcam2D
                             {
                                 proximalNode = nextNode;
                                 nextNode = nodes[i + 2];
-                                adjustedProximalPoint = GetClosestPointOnLineByTrackingAxis(
-                                    targetPosition,
+                                adjustedProximalPoint = GetProximalPointOnLineByTrackingAxis(
+                                    point,
                                     proximalNode.Position,
                                     nextNode.Position,
                                     proximalNode.TrackingAxis);
@@ -113,54 +207,24 @@ namespace Railcam2D
                         }
                     }
                 }
-                newCameraPosition = adjustedProximalPoint;
-            }
-
-            // now we've found proximal node, we check its tracking axis and loop forward or backward depending
-
-            // Find the three nodes surrounding current position
-
-            // var mainNodeIndex = nodes.IndexOf(nodeAffectingTargetPos);
-
-            // var useNextNextNode =
-            //     (newCameraPosition - nodeAffectingTargetPos.Position).sqrMagnitude
-            //     >= (newCameraPosition - nodes[mainNodeIndex + 1].Position).sqrMagnitude;
-
-            // RailNode n1 = null;
-            // RailNode n2 = null;
-            // RailNode n3 = null;
-
-            // // TODO: check that newcameraposition is between n1.leave and n2.join, else return newcameraposition
-
-            // if(useNextNextNode && mainNodeIndex < nodes.Count - 2)
-            // {
-            //     n1 = nodeAffectingTargetPos;
-            //     n2 = nodes[mainNodeIndex + 1];
-            //     n3 = nodes[mainNodeIndex + 2];
-
-            //     // TODO: calculate lerp of newCameraPosition (t) between n1.leave and n2.join
-            //     // Remember, bezier curves may have 2 solutions on a given axis
-            //     var t = 0.5f;
-
-            //     newCameraPosition = GetInterpolatedPointOnRail(n1, n2, n3, t);
-            // }
-            // else if(!useNextNextNode && mainNodeIndex < nodes.Count - 1 && mainNodeIndex > 0)
-            // {
-            //     n1 = nodes[mainNodeIndex - 1];
-            //     n2 = nodeAffectingTargetPos;
-            //     n3 = nodes[mainNodeIndex + 1];
-
-            //     // TODO: calculate lerp of newCameraPosition (t) between n1.leave and n2.join
-            //     // Remember, bezier curves may have 2 solutions on a given axis
-            //     var t = 0.5f;
-
-            //     newCameraPosition = GetInterpolatedPointOnRail(n1, n2, n3, t);
-            // }
-
-            return newCameraPosition;
+                return proximalNode;
         }
 
-        public static Vector3 GetClosestPointOnLine(Vector3 p, Vector3 a, Vector3 b)
+        public static Vector3 GetProximalPointOnLine(Vector3 p, Vector3 a, Vector3 b)
+        {
+            var aToBV3 = b - a;
+            var aToBV2 = (Vector2)b - (Vector2)a;
+            var distanceFromAToProximalPoint = Vector2.Dot((Vector2)p - (Vector2)a, aToBV2) / aToBV2.sqrMagnitude;
+
+            return 
+                new Vector3(
+                    a.x + aToBV3.x * distanceFromAToProximalPoint,
+                    a.y + aToBV3.y * distanceFromAToProximalPoint,
+                    a.z + aToBV3.z * distanceFromAToProximalPoint
+                );
+        }
+
+        public static Vector3 GetProximalPointOnLineClamped(Vector3 p, Vector3 a, Vector3 b)
         {
             var aToBV3 = b - a;
             var aToBV2 = (Vector2)b - (Vector2)a;
@@ -176,11 +240,11 @@ namespace Railcam2D
                 b);
         }
 
-        public static Vector3 GetClosestPointOnLineByTrackingAxis(Vector3 p, Vector3 a, Vector3 b, TrackingAxis axis)
+        public static Vector3 GetProximalPointOnLineByTrackingAxis(Vector3 p, Vector3 a, Vector3 b, TrackingAxis axis)
         {
             if(axis == TrackingAxis.XY)
             {
-                return GetClosestPointOnLine(p, a, b);
+                return GetProximalPointOnLineClamped(p, a, b);
             }
 
             var pClamped = ClampPoint(p, a, b);
