@@ -2019,14 +2019,36 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Nodes:
-  - Position: {x: -15.986294, y: 2.0165043, z: -20}
+  - Position: {x: 2.108162, y: 5.5447607, z: -20}
     TrackingAxis: 1
-  - Position: {x: 7.5115747, y: 2.6614456, z: -20}
+    Join: 0
+    JoinUnit: 0
+    Leave: 0
+    LeaveUnit: 0
+  - Position: {x: -7.327284, y: 10.634181, z: -20}
     TrackingAxis: 2
-  - Position: {x: 14.978872, y: 10.514978, z: -20}
+    Join: 0
+    JoinUnit: 0
+    Leave: 0
+    LeaveUnit: 0
+  - Position: {x: 4.507971, y: 22.304707, z: -20}
+    TrackingAxis: 2
+    Join: 0
+    JoinUnit: 0
+    Leave: 0
+    LeaveUnit: 0
+  - Position: {x: 37.85383, y: 14.3932905, z: -20}
     TrackingAxis: 1
-  - Position: {x: 41.243176, y: 7.0388184, z: -20}
+    Join: 0
+    JoinUnit: 0
+    Leave: 0
+    LeaveUnit: 0
+  - Position: {x: 26.252642, y: 4.3660393, z: -20}
     TrackingAxis: 1
+    Join: 0
+    JoinUnit: 0
+    Leave: 1
+    LeaveUnit: 0
 --- !u!1 &1826961735
 GameObject:
   m_ObjectHideFlags: 0
@@ -2246,8 +2268,8 @@ MonoBehaviour:
   FollowY: 1
   OffsetX: 0
   OffsetY: 0
-  SmoothX: 1
-  SmoothY: 1
+  SmoothX: 0
+  SmoothY: 0
   BoundX: 0.67
   BoundY: 0.67
 --- !u!1 &1980997094

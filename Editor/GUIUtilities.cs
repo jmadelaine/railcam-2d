@@ -319,6 +319,10 @@ namespace Railcam2D
             return new RailNode()
             {
                 Position = position,
+                Join = 0,
+                JoinUnit = UnitOfMeasurement.Relative,
+                Leave = 0,
+                LeaveUnit = UnitOfMeasurement.Relative,
                 TrackingAxis = TrackingAxis.XY
             };
         }

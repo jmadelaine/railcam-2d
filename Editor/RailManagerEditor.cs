@@ -79,6 +79,7 @@ namespace Railcam2D
                 if (rail.Nodes.Count < 2)
                     continue;
                 GUIUtilities.DrawRailOnScene(rail, handleSize, snapSize, snapActive, nodeRemovalActive, true);
+                DrawRailCurve(rail);
             }
 
             // Sync editor values with scene if rail is displayed in editor
@@ -86,6 +87,40 @@ namespace Railcam2D
             {
                 Repaint();
             }
+        }
+
+        public void DrawRailCurve(Rail rail)
+        {
+            var nodes = rail.Nodes;
+
+            if(nodes.Count < 3)
+            {
+                return;
+            }
+
+            Handles.color = Color.blue;
+
+			for(var i = 0; i < nodes.Count - 2; ++i)
+			{
+                var increment = 1f / (nodes.Count * 20);
+                var n1 = nodes[i];
+                var n2 = nodes[i + 1];
+                var n3 = nodes[i + 2];
+
+                if(n1.Leave == 0 || n2.Join == 0)
+                {
+                    continue;
+                }
+
+                var lastPos = Vector3.Lerp(n1.Position, n2.Position, 1 - n1.Leave / 2);
+
+                for(var j = increment; j < 1f; j += increment)
+                {
+                    var pos = RailUtilities.GetInterpolatedPointOnRail(n1, n2, n3, j);
+                    Handles.DrawAAPolyLine(lastPos, pos);
+                    lastPos = pos;
+                }
+			}
         }
 
         public override void OnInspectorGUI()
@@ -424,6 +459,12 @@ namespace Railcam2D
             EditorGUILayout.LabelField("Tracking Axis", GUILayout.MinWidth(60f));
             EditorGUILayout.EndHorizontal();
 
+            var units = new string[2]
+            {
+                "%",
+                "WU"
+            };
+
             List<RailNode> nodes = rail.Nodes;
 
             for (int i = 0; i < nodes.Count - 1; ++i)
@@ -433,33 +474,33 @@ namespace Railcam2D
 
                 EditorGUILayout.LabelField(i.ToString(), GUILayout.Width(30f));
 
-                // var newJoin = EditorGUILayout.FloatField(node.Join, GUILayout.MinWidth(45f));
-                // if (node.Join != newJoin)
-                // {
-                //     Undo.RecordObject(rail, "Change node join value");
-                //     node.Join = newJoin;
-                // }
+                var newJoin = EditorGUILayout.FloatField(node.Join, GUILayout.MinWidth(45f));
+                if (node.Join != newJoin)
+                {
+                    Undo.RecordObject(rail, "Change node join value");
+                    node.Join = newJoin;
+                }
 
-                // var newJoinUnit = (UnitOfMeasurement)EditorGUILayout.Popup((int)node.JoinUnit, units, GUILayout.Width(36f));
-                // if (node.JoinUnit != newJoinUnit)
-                // {
-                //     Undo.RecordObject(rail, "Change node join unit");
-                //     node.JoinUnit = newJoinUnit;
-                // }
+                var newJoinUnit = (UnitOfMeasurement)EditorGUILayout.Popup((int)node.JoinUnit, units, GUILayout.Width(36f));
+                if (node.JoinUnit != newJoinUnit)
+                {
+                    Undo.RecordObject(rail, "Change node join unit");
+                    node.JoinUnit = newJoinUnit;
+                }
 
-                // var newLeave = EditorGUILayout.FloatField(node.Leave, GUILayout.MinWidth(45f));
-                // if (node.Leave != newLeave)
-                // {
-                //     Undo.RecordObject(rail, "Change node leave value");
-                //     node.Leave = newLeave;
-                // }
+                var newLeave = EditorGUILayout.FloatField(node.Leave, GUILayout.MinWidth(45f));
+                if (node.Leave != newLeave)
+                {
+                    Undo.RecordObject(rail, "Change node leave value");
+                    node.Leave = newLeave;
+                }
 
-                // var newLeaveUnit = (UnitOfMeasurement)EditorGUILayout.Popup((int)node.LeaveUnit, units, GUILayout.Width(36f));
-                // if (node.LeaveUnit != newLeaveUnit)
-                // {
-                //     Undo.RecordObject(rail, "Change node leave unit");
-                //     node.LeaveUnit = newLeaveUnit;
-                // }
+                var newLeaveUnit = (UnitOfMeasurement)EditorGUILayout.Popup((int)node.LeaveUnit, units, GUILayout.Width(36f));
+                if (node.LeaveUnit != newLeaveUnit)
+                {
+                    Undo.RecordObject(rail, "Change node leave unit");
+                    node.LeaveUnit = newLeaveUnit;
+                }
 
                 var newTrackingAxis = (TrackingAxis)EditorGUILayout.EnumPopup(node.TrackingAxis, GUILayout.MinWidth(60f));
                 if (node.TrackingAxis != newTrackingAxis)
