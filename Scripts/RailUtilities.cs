@@ -91,10 +91,8 @@ namespace Railcam2D
             var joinPoint = Vector3.Lerp(c1.Position, n2.Position, c1.Join);
 
             var sw = new Stopwatch();
-            
             sw.Start();
             var res = CurveUtilities.GetClosestPointOnCurve(targetPosition, leavePoint, joinPoint, c1.Position);
-
             sw.Stop();
             UnityEngine.Debug.Log(sw.Elapsed.Ticks);
 
