@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Diagnostics;
 using UnityEditor;
 using UnityEngine;
 
@@ -49,7 +50,6 @@ namespace Railcam2D
             RailNode n1 = null;
             RailNode c1 = null;
             RailNode n2 = null;
-            var t = 0f;
 
             if(sqMagCameraToEnd <= sqMagCameraToStart)
             {
@@ -87,7 +87,18 @@ namespace Railcam2D
                 // calculate t point using closest position on curve.
             }
 
-            return newCameraPosition;
+            var leavePoint = Vector3.Lerp(n1.Position, c1.Position, 1 - (n1.Leave));
+            var joinPoint = Vector3.Lerp(c1.Position, n2.Position, c1.Join);
+
+            var sw = new Stopwatch();
+            
+            sw.Start();
+            var res = CurveUtilities.GetClosestPointOnCurve(targetPosition, leavePoint, joinPoint, c1.Position);
+
+            sw.Stop();
+            UnityEngine.Debug.Log(sw.Elapsed.Ticks);
+
+            return res;
         }
 
         public static RailNode GetProximalNodeToPoint(Vector3 point, List<RailNode> nodes)
