@@ -112,11 +112,11 @@ namespace Railcam2D
                     continue;
                 }
 
-                var lastPos = Vector3.Lerp(n1.Position, n2.Position, 1 - n1.Leave / 2);
+                var lastPos = Vector3.Lerp(n1.Position, n2.Position, 1 - n1.Leave);
 
                 for(var j = increment; j < 1f; j += increment)
                 {
-                    var pos = RailUtilities.GetInterpolatedPointOnRail(n1, n2, n3, j);
+                    var pos = RailUtilities.GetInterpolatedPointOnCurve(n1, n2, n3, j);
                     Handles.DrawAAPolyLine(lastPos, pos);
                     lastPos = pos;
                 }

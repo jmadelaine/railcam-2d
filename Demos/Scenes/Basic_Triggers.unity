@@ -2023,27 +2023,27 @@ MonoBehaviour:
     TrackingAxis: 1
     Join: 0
     JoinUnit: 0
-    Leave: 0
+    Leave: 0.5
     LeaveUnit: 0
   - Position: {x: -7.327284, y: 10.634181, z: -20}
     TrackingAxis: 2
-    Join: 0
+    Join: 0.5
     JoinUnit: 0
-    Leave: 0
+    Leave: 0.5
     LeaveUnit: 0
   - Position: {x: 4.507971, y: 22.304707, z: -20}
     TrackingAxis: 2
-    Join: 0
+    Join: 0.5
     JoinUnit: 0
-    Leave: 0
+    Leave: 0.5
     LeaveUnit: 0
   - Position: {x: 37.85383, y: 14.3932905, z: -20}
     TrackingAxis: 1
-    Join: 0
+    Join: 0.5
     JoinUnit: 0
     Leave: 0
     LeaveUnit: 0
-  - Position: {x: 26.252642, y: 4.3660393, z: -20}
+  - Position: {x: 22.312202, y: 2.7721558, z: -20}
     TrackingAxis: 1
     Join: 0
     JoinUnit: 0

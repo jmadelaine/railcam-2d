@@ -37,63 +37,55 @@ namespace Railcam2D
             var nextNode = nodes[proximalNodeIndex + 1];
             var prevNode = proximalNodeIndex == 0 ? null : nodes[proximalNodeIndex - 1];
 
-            var midpointOfProximalSegment = Vector3.Lerp(proximalNode.Position, nextNode.Position, 0.5f);
-
-            var sqMagMidpointToEnd = (midpointOfProximalSegment - proximalNode.Position).sqrMagnitude;
+            var sqMagSegmentLength = (nextNode.Position - proximalNode.Position).sqrMagnitude;
             var sqMagCameraToEnd = (newCameraPosition - nextNode.Position).sqrMagnitude;
-            var sqMagCameraToStart = (newCameraPosition - proximalNode.Position).sqrMagnitude;
+            var sqMagCameraToStart = sqMagSegmentLength - sqMagCameraToEnd;
 
-            // Find the three nodes surrounding current position
+            // TODO:
+            // at this point, calculate if camera position is within either join or leave area
+            // if not, return newcameraposition
+            // if it is, continue on
 
             RailNode n1 = null;
+            RailNode c1 = null;
             RailNode n2 = null;
-            RailNode n3 = null;
             var t = 0f;
 
-            if(sqMagCameraToStart >= sqMagCameraToEnd && proximalNodeIndex < nodes.Count - 2)
+            if(sqMagCameraToEnd <= sqMagCameraToStart)
             {
                 n1 = proximalNode;
-                n2 = nodes[proximalNodeIndex + 1];
-                n3 = nodes[proximalNodeIndex + 2];
+                c1 = nextNode;
+                n2 = proximalNodeIndex < nodes.Count - 2 ? nodes[proximalNodeIndex + 2] : null;
             }
-            else if(sqMagCameraToStart < sqMagCameraToEnd && prevNode != null)
+            else
             {
-                n1 = nodes[proximalNodeIndex - 1];
-                n2 = proximalNode;
-                n3 = nodes[proximalNodeIndex + 1];
+                n1 = prevNode;
+                c1 = proximalNode;
+                n2 = nextNode;
             }
 
-            if(n1 == null || n2 == null || n3 == null)
+            if(n1 == null || c1 == null || n2 == null)
             {
                 return newCameraPosition;
             }
 
-            // calculate vector that goes through leave and join point surrounding node
-            var leavePoint = Vector3.Lerp(n1.Position, n2.Position, 1 - (n1.Leave / 2));
-            var joinPoint = Vector3.Lerp(n2.Position, n3.Position, n2.Join / 2);
-            var leaveVector = leavePoint - n2.Position;
-            var joinVector = joinPoint - n2.Position;
-            var leaveJoin = leaveVector + joinVector;
-            var fourthPoint = n2.Position + leaveJoin;
+            // TODO: calculate sqmag join point and leave point
 
-            var topJoin = fourthPoint + joinVector;
-            var topLeave = fourthPoint + leaveVector;
-            var bottomJoin = n2.Position + joinVector;
-            var bottomLeave = n2.Position + leaveVector;
+            // TODO: determine point on curve.
 
-            if (PointIsToRightOfLine(targetPosition, bottomLeave, topLeave)
-                && !PointIsToRightOfLine(targetPosition, bottomJoin, topJoin))
+
+            // TODO: i think each segment should be a bezier curve, and each have control points.
+
+            if(n1.TrackingAxis == n2.TrackingAxis && n1.TrackingAxis != TrackingAxis.XY)
             {
-                var bottomPoint = GetProximalPointOnLine(targetPosition, bottomLeave, topLeave);
-                var topPoint = GetProximalPointOnLine(targetPosition, bottomJoin, topJoin);
-
-                var d = ((Vector2)topPoint - (Vector2)bottomPoint).sqrMagnitude;
-                var targetD = ((Vector2)targetPosition - (Vector2)bottomPoint).sqrMagnitude;
-
-                t = Mathf.InverseLerp(0, d, targetD);
+                // calculate t point on curve using either x or y exactly
+                // remember, some curves can have teo solutions for x or y pos
+                // use the closest of the two solutions.
             }
-
-            newCameraPosition = GetInterpolatedPointOnRail(n1, n2, n3, t);
+            else
+            {
+                // calculate t point using closest position on curve.
+            }
 
             return newCameraPosition;
         }
@@ -273,19 +265,18 @@ namespace Railcam2D
                 Mathf.Clamp(p.z, Mathf.Min(a.z, b.z), Mathf.Max(a.z, b.z)));
         }
 
-        public static Vector3 GetInterpolatedPointOnRail(RailNode n1, RailNode n2, RailNode n3, float t)
+        public static Vector3 GetInterpolatedPointOnCurve(RailNode n1, RailNode c1, RailNode n2, float t)
         {
             var n1Pos = n1.Position;
+            var c1Pos = c1.Position;
             var n2Pos = n2.Position;
-            var n3Pos = n3.Position;
 
-            var leavePoint = Vector3.Lerp(n1Pos, n2Pos, 1 - (n1.Leave / 2));
-            var joinPoint = Vector3.Lerp(n2Pos, n3Pos, n2.Join / 2);
+            var leavePoint = Vector3.Lerp(n1Pos, c1Pos, 1 - (n1.Leave));
+            var joinPoint = Vector3.Lerp(c1Pos, n2Pos, c1.Join);
 
-            var ab = Vector3.Lerp(leavePoint, n2Pos, t);
-            var bc = Vector3.Lerp(n2Pos, joinPoint, t);
+            var ab = Vector3.Lerp(leavePoint, c1Pos, t);
+            var bc = Vector3.Lerp(c1Pos, joinPoint, t);
             return Vector3.Lerp(ab, bc, t);
         }
-
     }
 }
