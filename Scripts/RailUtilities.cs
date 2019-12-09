@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -37,9 +38,8 @@ namespace Railcam2D
             var nextNode = nodes[proximalNodeIndex + 1];
             var prevNode = proximalNodeIndex == 0 ? null : nodes[proximalNodeIndex - 1];
 
-            var sqMagSegmentLength = (nextNode.Position - proximalNode.Position).sqrMagnitude;
             var sqMagCameraToEnd = (newCameraPosition - nextNode.Position).sqrMagnitude;
-            var sqMagCameraToStart = sqMagSegmentLength - sqMagCameraToEnd;
+            var sqMagCameraToStart = (newCameraPosition - proximalNode.Position).sqrMagnitude;
 
             // TODO:
             // at this point, calculate if camera position is within either join or leave area
@@ -75,27 +75,52 @@ namespace Railcam2D
 
             // TODO: i think each segment should be a bezier curve, and each have control points.
 
+            var leavePoint = Vector3.Lerp(n1.Position, c1.Position, 1 - (n1.Leave));
+            var joinPoint = Vector3.Lerp(c1.Position, n2.Position, c1.Join);
+
             if(n1.TrackingAxis == n2.TrackingAxis && n1.TrackingAxis != TrackingAxis.XY)
             {
                 // calculate t point on curve using either x or y exactly
                 // remember, some curves can have teo solutions for x or y pos
                 // use the closest of the two solutions.
+
+                if(n1.TrackingAxis == TrackingAxis.X)
+                {
+                    // TODO: find curve bounding box x
+                    // TODO: limit newcameraposition to bezier bounds
+
+                    var tValues = CurveUtilities.GetYOnBezier(leavePoint.x, c1.Position.x, c1.Position.x, joinPoint.x, newCameraPosition.x);
+
+                    // TODO: find t value that is closest to target position, not the lowest val
+
+                    if(tValues.Length > 0)
+                    {
+                        var min = Mathf.Min(tValues);
+                        newCameraPosition = CurveUtilities.GetInterpolatedPoint(leavePoint, joinPoint, c1.Position, min);
+                    }
+                }
+                else
+                {
+                    // TODO: find curve bounding box y
+                    // TODO: limit newcameraposition to bezier bounds
+
+                    var tValues = CurveUtilities.GetYOnBezier(leavePoint.y, c1.Position.y, c1.Position.y, joinPoint.y, newCameraPosition.y);
+
+                    // TODO: find t value that is closest to target position, not the lowest val
+                    
+                    if(tValues.Length > 0)
+                    {
+                        var min = Mathf.Min(tValues);
+                        newCameraPosition = CurveUtilities.GetInterpolatedPoint(leavePoint, joinPoint, c1.Position, min);
+                    }
+                }
             }
             else
             {
-                // calculate t point using closest position on curve.
+                newCameraPosition = CurveUtilities.GetClosestPointOnCurve(targetPosition, leavePoint, joinPoint, c1.Position);
             }
 
-            var leavePoint = Vector3.Lerp(n1.Position, c1.Position, 1 - (n1.Leave));
-            var joinPoint = Vector3.Lerp(c1.Position, n2.Position, c1.Join);
-
-            var sw = new Stopwatch();
-            sw.Start();
-            var res = CurveUtilities.GetClosestPointOnCurve(targetPosition, leavePoint, joinPoint, c1.Position);
-            sw.Stop();
-            UnityEngine.Debug.Log(sw.Elapsed.Ticks);
-
-            return res;
+            return newCameraPosition;
         }
 
         public static RailNode GetProximalNodeToPoint(Vector3 point, List<RailNode> nodes)

@@ -1,5 +1,4 @@
-using System.Diagnostics;
-using System.Linq;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Railcam2D
@@ -27,7 +26,7 @@ namespace Railcam2D
 
             if (solutions.Length > 0)
             {
-                var tMin = 0f;
+                var tMin = float.MaxValue;
                 var sqrMagMin = float.MaxValue;
                 var posMinX = 0f;
                 var posMinY = 0f;
@@ -49,7 +48,8 @@ namespace Railcam2D
                         }
                     }
                 }
-                if (tMin >= 0f && sqrMagMin < pToA0SqrMag && sqrMagMin < pToA1SqrMag) 
+
+                if (tMin >= 0 && tMin <= 1) 
                 {
                     return new Vector2(posMinX, posMinY);
                 }
@@ -70,60 +70,33 @@ namespace Railcam2D
             return a < 0 ? -Mathf.Pow(-a, 1f / 3) : Mathf.Pow(a, 1f / 3);
         }
 
-        // public static float[] SolveCubicEquationWithCardanoMethod(float a, float b, float c, float d)
-        // {
-        //     if(a == 0)
-        //     {
-        //         return new float[0];
-        //     }
+        public static float[] GetYOnBezier(float p0, float p1, float p2, float p3, float x)
+        {
+            p0 -= x;
+            p1 -= x;
+            p2 -= x;
+            p3 -= x;
 
-        //     var z = a;
-        //     a = b / z;
-        //     b = c / z;
-        //     c = d / z;
-        //     var p = -(a * a / 3) + b;
-        //     var q = (a * a * a * 2 / 27) - (a * b / 3) + c;
-        //     d = q * q / 4 + p * p * p / 27;
-            
-        //     if (d > 0)
-        //     {
-        //         var rootD = Mathf.Sqrt(d);
-        //         var u = RealCubeRoot(-q / 2 + rootD);
-        //         var v = RealCubeRoot(-q / 2 - rootD);
-        //         return new float[1] { u + v - a / 3 };
-        //     }
-        //     else if (d == 0)
-        //     {
-        //         var u = RealCubeRoot(-q / 2);
-        //         return new float[2]
-        //         {
-        //             u + u - a / 3,
-        //             -(u + u) / 2 - a / 3
-        //         };
-        //     }
-        //     else
-        //     {
-        //         var r = Mathf.Sqrt(-p * p * p / 27);
-        //         var arcTan = Mathf.Atan(Mathf.Sqrt(-d) / q * 2);
-                
-        //         if (q > 0)
-        //         {
-        //             arcTan = Mathf.PI + arcTan;
-        //         }
+            var roots = SolveCubicEquationWithCardanoMethod(
+                p3 - 3 * p2 + 3 * p1 - p0,
+                3 * p2 - 6 * p1 + 3 * p0,
+                3 * p1 - 3 * p0,
+                p0
+            );
 
-        //         var thirdOfA = a / 3;
-        //         var RCubeRoot = RealCubeRoot(r);
-        //         var pi2 = Mathf.PI * 2;
-        //         var pi4 = Mathf.PI * 4;
+            var result = new List<float>();
 
-        //         return new float[3]
-        //         {
-        //             RCubeRoot * (Mathf.Cos((6 * Mathf.PI - arcTan) / 3) + Mathf.Cos(arcTan / 3)) - thirdOfA,
-        //             RCubeRoot * (Mathf.Cos((pi2 + arcTan) / 3) + Mathf.Cos((pi4 - arcTan) / 3)) - thirdOfA,
-        //             RCubeRoot * (Mathf.Cos((pi4 + arcTan) / 3) + Mathf.Cos((pi2 - arcTan) / 3)) - thirdOfA
-        //         };
-        //     }
-        // }
+            for (var i = 0; i < roots.Length; i++)
+            {
+                var root = roots[i];
+                if (root >= 0 && root <= 1)
+                {
+                    result.Add(root);
+                }
+            }
+
+            return result.ToArray();
+        }
 
         public static float[] SolveCubicEquationWithCardanoMethod(float a, float b, float c, float d)
         {

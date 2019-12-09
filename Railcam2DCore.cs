@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Diagnostics;
 using UnityEngine;
 
 namespace Railcam2D
@@ -88,7 +89,7 @@ namespace Railcam2D
                         return;
                     }
                 }
-                Debug.LogError("The Rail you are trying to set is not a child of the Railcam2DCore game object");
+                UnityEngine.Debug.LogError("The Rail you are trying to set is not a child of the Railcam2DCore game object");
             }
         }
         private Rail _currentRail;
@@ -329,7 +330,12 @@ namespace Railcam2D
         {
             if (_currentRail != null)
             {
-                return RailUtilities.GetCameraPosition(_currentRail, transform.position, Target.position);
+                var sw = new Stopwatch();
+                sw.Start();
+                var p = RailUtilities.GetCameraPosition(_currentRail, transform.position, Target.position);
+                sw.Stop();
+                UnityEngine.Debug.Log(sw.Elapsed.Ticks);
+                return p;
             }
             else
             {
