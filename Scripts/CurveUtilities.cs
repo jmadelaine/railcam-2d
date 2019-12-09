@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Linq;
 using UnityEngine;
 
 namespace Railcam2D
@@ -17,8 +19,8 @@ namespace Railcam2D
             var b = 3 * (Ax * Bx + Ay * By);
             var c = 2 * (Ax * Ax + Ay * Ay) + Cx * Bx + Cy * By;
             var d = Cx * Ax + Cy * Ay;
-       
-            var solutions = SolveCardano(a, b, c, d);
+
+            var solutions = SolveCubicEquationWithCardanoMethod(a, b, c, d);
 
             var pToA0SqrMag = (p - a0).sqrMagnitude;
             var pToA1SqrMag = (p - a1).sqrMagnitude;
@@ -63,64 +65,123 @@ namespace Railcam2D
             }
         }
 
-        public static float XRoot(float a, float x)
+        public static float RealCubeRoot(float a)
         {
-            float i = a < 0 ? -1 : 1;
-            return (i * Mathf.Exp(Mathf.Log(a * i) / x));
+            return a < 0 ? -Mathf.Pow(-a, 1f / 3) : Mathf.Pow(a, 1f / 3);
         }
 
-        public static float[] SolveCardano(float a, float b, float c, float d)
-        {
-            if(a == 0)
-            {
-                return new float[0];
-            }
+        // public static float[] SolveCubicEquationWithCardanoMethod(float a, float b, float c, float d)
+        // {
+        //     if(a == 0)
+        //     {
+        //         return new float[0];
+        //     }
 
-            var z = a;
-            a = b / z;
-            b = c / z;
-            c = d / z;
-            var p = -(a * a / 3) + b;
-            var q = (a * a * a * 2 / 27) - (a * b / 3) + c;
-            d = q * q / 4 + p * p * p / 27;
+        //     var z = a;
+        //     a = b / z;
+        //     b = c / z;
+        //     c = d / z;
+        //     var p = -(a * a / 3) + b;
+        //     var q = (a * a * a * 2 / 27) - (a * b / 3) + c;
+        //     d = q * q / 4 + p * p * p / 27;
             
-            if (d > 0)
+        //     if (d > 0)
+        //     {
+        //         var rootD = Mathf.Sqrt(d);
+        //         var u = RealCubeRoot(-q / 2 + rootD);
+        //         var v = RealCubeRoot(-q / 2 - rootD);
+        //         return new float[1] { u + v - a / 3 };
+        //     }
+        //     else if (d == 0)
+        //     {
+        //         var u = RealCubeRoot(-q / 2);
+        //         return new float[2]
+        //         {
+        //             u + u - a / 3,
+        //             -(u + u) / 2 - a / 3
+        //         };
+        //     }
+        //     else
+        //     {
+        //         var r = Mathf.Sqrt(-p * p * p / 27);
+        //         var arcTan = Mathf.Atan(Mathf.Sqrt(-d) / q * 2);
+                
+        //         if (q > 0)
+        //         {
+        //             arcTan = Mathf.PI + arcTan;
+        //         }
+
+        //         var thirdOfA = a / 3;
+        //         var RCubeRoot = RealCubeRoot(r);
+        //         var pi2 = Mathf.PI * 2;
+        //         var pi4 = Mathf.PI * 4;
+
+        //         return new float[3]
+        //         {
+        //             RCubeRoot * (Mathf.Cos((6 * Mathf.PI - arcTan) / 3) + Mathf.Cos(arcTan / 3)) - thirdOfA,
+        //             RCubeRoot * (Mathf.Cos((pi2 + arcTan) / 3) + Mathf.Cos((pi4 - arcTan) / 3)) - thirdOfA,
+        //             RCubeRoot * (Mathf.Cos((pi4 + arcTan) / 3) + Mathf.Cos((pi2 - arcTan) / 3)) - thirdOfA
+        //         };
+        //     }
+        // }
+
+        public static float[] SolveCubicEquationWithCardanoMethod(float a, float b, float c, float d)
+        {
+            b /= a;
+            c /= a;
+            d /= a;
+
+            var p = (3 * c - b * b) / 3;
+            var q = (2 * b * b * b - 9 * b * c + 27 * d) / 27;
+
+            if (p == 0)
             {
-                var rootD = Mathf.Sqrt(d);
-                var u = XRoot(-q / 2 + rootD, 3);
-                var v = XRoot(-q / 2 - rootD, 3);
-                return new float[1] { u + v - a / 3 };
+                return new float[1]
+                {
+                    RealCubeRoot(-q)
+                };
             }
-            else if (d == 0)
+            else if (q == 0)
             {
-                var u = XRoot(-q / 2, 3);
                 return new float[2]
                 {
-                    u + u - a / 3,
-                    -(u + u) / 2 - a / 3
+                    Mathf.Sqrt(-p),
+                    -Mathf.Sqrt(-p)
                 };
             }
             else
             {
-                var r = Mathf.Sqrt(-p * p * p / 27);
-                var arcTan = Mathf.Atan(Mathf.Sqrt(-d) / q * 2);
-                
-                if (q > 0)
+                var discriminant =  q * q / 4 + p * p * p / 27;
+
+                if (discriminant == 0)
                 {
-                    arcTan = Mathf.PI + arcTan;
+                    return new float[1]
+                    {
+                        RealCubeRoot(q / 2) - b / 3
+                    };
                 }
-
-                var thirdOfA = a / 3;
-                var xRootR3 = XRoot(r, 3);
-                var pi2 = Mathf.PI * 2;
-                var pi4 = Mathf.PI * 4;
-
-                return new float[3]
+                else if (discriminant > 0)
                 {
-                    xRootR3 * (Mathf.Cos((6 * Mathf.PI - arcTan) / 3) + Mathf.Cos(arcTan / 3)) - thirdOfA,
-                    xRootR3 * (Mathf.Cos((pi2 + arcTan) / 3) + Mathf.Cos((pi4 - arcTan) / 3)) - thirdOfA,
-                    xRootR3 * (Mathf.Cos((pi4 + arcTan) / 3) + Mathf.Cos((pi2 - arcTan) / 3)) - thirdOfA
-                };
+                    return new float[1]
+                    {
+                        RealCubeRoot(-(q / 2) + Mathf.Sqrt(discriminant))
+                            - RealCubeRoot((q / 2) + Mathf.Sqrt(discriminant))
+                            - b / 3
+                    };
+                }
+                else
+                {
+                    var r = Mathf.Sqrt(Mathf.Pow(-(p / 3), 3));
+                    var phi = Mathf.Acos(-(q / (2 * r)));
+                    var s = 2 * RealCubeRoot(r);
+
+                    return new float[3]
+                    {
+                        s * Mathf.Cos(phi / 3) - b / 3,
+                        s * Mathf.Cos((phi + 2 * Mathf.PI) / 3) - b / 3,
+                        s * Mathf.Cos((phi + 4 * Mathf.PI) / 3) - b / 3
+                    };
+                }
             }
         }
 

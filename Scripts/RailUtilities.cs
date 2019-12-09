@@ -34,7 +34,6 @@ namespace Railcam2D
                 nodes[proximalNodeIndex + 1].Position,
                 proximalNode.TrackingAxis);
 
-
             var nextNode = nodes[proximalNodeIndex + 1];
             var prevNode = proximalNodeIndex == 0 ? null : nodes[proximalNodeIndex - 1];
 
