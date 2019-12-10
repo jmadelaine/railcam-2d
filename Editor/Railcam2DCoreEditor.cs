@@ -48,14 +48,22 @@ namespace Railcam2D
             {
                 _rails = Utilities.GetRailsFromChildren(railcam2DCore.gameObject, true);
 
+                var originalColor = Handles.color;
+                Handles.color = Color.blue;
+
                 for (int i = 0; i < _rails.Count; i++)
                 {
                     var rail = _rails[i];
                     if (rail.Nodes.Count < 2)
+                    {
                         continue;
+                    }
 
-                    GUIUtilities.DrawRailOnScene(rail, handleSize, snapSize);
+
+                    EditorRailUtilities.RenderRailPath(rail);
                 }
+
+                Handles.color = originalColor;
             }
 
             // If no Trigger Manager component on game object, draw uneditable triggers

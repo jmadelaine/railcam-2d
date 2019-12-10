@@ -22,8 +22,6 @@ namespace Railcam2D
 
         private bool _isAdvancedEditorVisible = false;
 
-        private LineRenderer _lineRenderer;
-
         public void OnEnable()
         {
             var railManager = (RailManager)target;
@@ -38,23 +36,15 @@ namespace Railcam2D
             {
                 _currentRailIndex = 0;
             }
-
-            // if(!_lineRenderer)
-            // {
-            //     var lr = GetComponent<LineRenderer>();
-            //     if(!lr)
-            //     {
-            //         var rail = this.AddComponent<Rail>();
-
-            //     }
-            // }
         }
 
         public void OnSceneGUI()
         {
             var railManager = (RailManager)target;
             if (target == null)
+            {
                 return;
+            }
 
             _rails = Utilities.GetRailsFromChildren(railManager.gameObject, true);
 
@@ -62,24 +52,38 @@ namespace Railcam2D
             var snapValue = EditorPrefs.GetFloat(EditorPreferences.SnapKey, EditorPreferences.SnapValue);
             var snapSize = new Vector3(snapValue, snapValue, snapValue);
 
-            // Allows node removal
-            var nodeRemovalActive = false;
-            if (Event.current.shift)
-                nodeRemovalActive = true;
+            // TODO: when clicking a create new button on scene, do we want to be changing z value??
+            // Should we always set z value to same as adjacent node, or should we snap to nearest rounded z?
 
-            // Allows new nodes to be snapped to grid when added
-            var snapActive = false;
-            if (Event.current.control)
-                snapActive = true;
+            var isNodeDeleteModeOn = Event.current.shift;
+            var isGridSnapOn = Event.current.control;
 
-            // Draw rails
             for (int i = 0; i < _rails.Count; i++)
             {
                 var rail = _rails[i];
-                if (rail.Nodes.Count < 2)
-                    continue;
-                GUIUtilities.DrawRailOnScene(rail, handleSize, snapSize, snapActive, nodeRemovalActive, true);
-                DrawRailCurve(rail);
+
+                var originalColor = Handles.color;
+                Handles.color = Color.blue;
+
+                EditorRailUtilities.RenderRailPath(rail);
+                RenderRailLabel(rail);
+                RenderNodeLabels(rail, handleSize);
+
+                if (isNodeDeleteModeOn && rail.Nodes.Count > 2)
+                {
+                    Handles.color = Color.red;
+                    RenderNodeDeleteButtons(rail, handleSize);
+                }
+                else
+                {
+                    RenderNodesPositionHandles(rail, handleSize, snapSize);
+                    Handles.color = Color.yellow;
+                    RenderNodesControlPointsPositionHandles(rail, handleSize, snapSize, isGridSnapOn);
+                    Handles.color = Color.blue;
+                    RenderNodeAddButtons(rail, handleSize, snapSize, isGridSnapOn);
+                }
+
+                Handles.color = originalColor;
             }
 
             // Sync editor values with scene if rail is displayed in editor
@@ -89,38 +93,269 @@ namespace Railcam2D
             }
         }
 
-        public void DrawRailCurve(Rail rail)
+        public void RenderRailLabel(Rail rail)
         {
             var nodes = rail.Nodes;
 
-            if(nodes.Count < 3)
+            if(nodes.Count < 1)
             {
                 return;
             }
+            
+            GUIUtilities.DrawTextAtPosition(rail.gameObject.name, nodes[0].Position, Handles.color, true);
+        }
 
-            Handles.color = Color.blue;
+        public void RenderNodeLabels(Rail rail, float size)
+        {
+            var nodes = rail.Nodes;
+            var nodeIndexLabelOffset = new Vector3(-size * 0.2f, size * 1.2f);
 
-			for(var i = 0; i < nodes.Count - 2; ++i)
-			{
-                var increment = 1f / (nodes.Count * 20);
-                var n1 = nodes[i];
-                var n2 = nodes[i + 1];
-                var n3 = nodes[i + 2];
+            for (int i = 0; i < nodes.Count; ++i)
+            {
+                GUIUtilities.DrawTextAtPosition(i.ToString(), nodes[i].Position + nodeIndexLabelOffset, Handles.color, false);
+            }
+        }
 
-                if(n1.Leave == 0 || n2.Join == 0)
+        public void RenderNodeDeleteButtons(Rail rail, float size)
+        {
+            var nodes = rail.Nodes;
+            var buttonSize = 0.5f * size;
+            
+            for (int i = 0; i < nodes.Count; ++i)
+            {
+                if (Handles.Button(nodes[i].Position, Quaternion.identity, buttonSize, buttonSize, Handles.DotHandleCap))
                 {
-                    continue;
+                    RemoveRailNode(rail, i);
+                }
+            }
+        }
+
+        public void RenderNodeAddButtons(Rail rail, float size, Vector3 snapSize, bool isGridSnapOn)
+        {
+            // TODO: make first and last buttons appear past end of rail, dependent on direction,
+            // not just at "buttonOffset"
+
+            // TODO: when clicking button that is between 2 nodes, the new node should inherit
+            // the curve type of the previous node, and should set its final control point to the same value
+            // as the prev nodes final control point, the first control point should be
+            // calculated from the prev nodes control point too
+            // also, the prev node's final control point should be moved halfway back
+            // i.e. if a large U shape line had the button clicked to add a node inbetween it,
+            // it should turn into a W shaped line.
+
+            // This also applies when creating nodes in the editor.
+
+            // Also, when a new node is created and changed to cubic or quadratic curve, set sensible initial values
+            // for control point positions.
+
+            var buttonSize = 0.25f * size;
+            var nodes = rail.Nodes;
+            var buttonOffset = isGridSnapOn
+                ? new Vector3 (
+                    Mathf.Max(size * 1.5f,  Mathf.Round(size * 1.5f / snapSize.x) * snapSize.x),
+                    Mathf.Max(size * 1.5f,  Mathf.Round(size * 1.5f / snapSize.y) * snapSize.y),
+                    Mathf.Max(size * 1.5f,  Mathf.Round(size * 1.5f / snapSize.z) * snapSize.z))
+                    : new Vector3 (size * 1.5f, size * 1.5f, size * 1.5f);
+
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                if(i == 0)
+                {
+                    var pos = nodes[i].Position - new Vector3(buttonOffset.x, buttonOffset.y, 0);
+                    if (Handles.Button(pos, Quaternion.identity, buttonSize, buttonSize, Handles.RectangleHandleCap))
+                    {
+                        AddRailNode(rail, 0, pos);
+                    }
                 }
 
-                var lastPos = Vector3.Lerp(n1.Position, n2.Position, 1 - n1.Leave);
-
-                for(var j = increment; j < 1f; j += increment)
+                if (i < nodes.Count - 1)
                 {
-                    var pos = RailUtilities.GetInterpolatedPointOnCurve(n1, n2, n3, j);
-                    Handles.DrawAAPolyLine(lastPos, pos);
-                    lastPos = pos;
+                    var pos = (nodes[i].Position + nodes[i + 1].Position) / 2;
+
+                    if (isGridSnapOn)
+                    {
+                        pos.x = Mathf.Round(pos.x / snapSize.x) * snapSize.x;
+                        pos.y = Mathf.Round(pos.y / snapSize.y) * snapSize.y;
+                        pos.z = Mathf.Round(pos.z / snapSize.z) * snapSize.z;
+                    }
+
+                    if (Handles.Button(pos, Quaternion.identity, buttonSize, buttonSize, Handles.RectangleHandleCap))
+                    {
+                        AddRailNode(rail, i + 1, pos);
+                    }
                 }
-			}
+
+                if (i == nodes.Count - 1)
+                {
+                    var pos = nodes[i].Position + new Vector3(buttonOffset.x, buttonOffset.y, 0);
+                    if (Handles.Button(pos, Quaternion.identity, buttonSize, buttonSize, Handles.RectangleHandleCap))
+                    {
+                        AddRailNode(rail, nodes.Count, pos);
+                    }
+                }
+            }
+        }
+
+        public void RenderNodesControlPointsPositionHandles(Rail rail, float size, Vector3 snapSize, bool isGridSnapOn)
+        {
+            var nodes = rail.Nodes;
+            var moveHandleSize = 0.5f * size;
+
+            for(int i = 0; i < nodes.Count - 1; ++i)
+            {
+                var node = nodes[i];
+                var nextNode = nodes[i + 1];
+
+                if(node.ControlPoints.Length == 1)
+                {
+                    var newControlPoint0 = Handles.FreeMoveHandle(node.ControlPoints[0], Quaternion.identity, moveHandleSize, snapSize, Handles.RectangleHandleCap);
+                    if (node.ControlPoints[0] != newControlPoint0)
+                    {
+                        Undo.RecordObject(rail, "Move control point");
+                        node.ControlPoints[0] = newControlPoint0;
+                    }
+
+                    Handles.DrawLine(node.Position, node.ControlPoints[0]);
+                    Handles.DrawLine(nextNode.Position, node.ControlPoints[0]);
+                }
+                else if(node.ControlPoints.Length > 1)
+                {
+                    var newControlPoint0 = Handles.FreeMoveHandle(node.ControlPoints[0], Quaternion.identity, moveHandleSize, snapSize, Handles.RectangleHandleCap);
+                    if (node.ControlPoints[0] != newControlPoint0)
+                    {
+                        Undo.RecordObject(rail, "Move control point");
+                        node.ControlPoints[0] = newControlPoint0;
+                    }
+
+                    Handles.DrawLine(node.Position, node.ControlPoints[0]);
+
+                    var newControlPoint1 = Handles.FreeMoveHandle(node.ControlPoints[1], Quaternion.identity, moveHandleSize, snapSize, Handles.RectangleHandleCap);
+                    if (node.ControlPoints[1] != newControlPoint1)
+                    {
+                        Undo.RecordObject(rail, "Move control point");
+                        node.ControlPoints[1] = newControlPoint1;
+                    }
+
+                    Handles.DrawLine(nextNode.Position, node.ControlPoints[1]);
+                }
+            }
+        }
+
+        public void RenderNodesPositionHandles(Rail rail, float size, Vector3 snapSize)
+        {
+            var nodes = rail.Nodes;
+            var moveHandleSize = 0.5f * size;
+
+            for(int i = 0; i < nodes.Count; ++i)
+            {
+                Vector3 newNodePosition = Handles.FreeMoveHandle(nodes[i].Position, Quaternion.identity, moveHandleSize, snapSize, Handles.RectangleHandleCap);
+                if (nodes[i].Position != newNodePosition)
+                {
+                    Undo.RecordObject(rail, "Move node");
+                    nodes[i].Position = newNodePosition;
+                }
+            }
+        }
+
+        public void AddRailObjectAsChild(GameObject parentObject, int newIndex)
+        {
+            var obj = new GameObject();
+            obj.transform.parent = parentObject.transform;
+            obj.transform.position = parentObject.transform.position;
+            obj.name = "Rail " + newIndex.ToString();
+
+            var rail = obj.AddComponent<Rail>();
+            Vector3 node1Pos = GUIUtilities.GetRoundedScenePivot();
+
+            rail.Nodes.Add(CreateRailNode(node1Pos));
+            rail.Nodes.Add(CreateRailNode(node1Pos + new Vector3(10f, 0f, 0f)));
+
+            Undo.RegisterCreatedObjectUndo(obj, "Add Rail Object");
+        }
+
+        public void AddRailNode(Rail rail, int nodeIndex, Vector3 nodePosition)
+        {
+            Undo.RecordObject(rail, "Add rail node");
+            var nodes = rail.Nodes;
+            var node = CreateRailNode(nodePosition);
+            if(nodeIndex == nodes.Count)
+            {
+                nodes.Add(node);
+            }
+            else
+            {
+                nodes.Insert(nodeIndex, node);
+            }
+        }
+
+        public void RemoveRailNode(Rail rail, int i)
+        {
+            Undo.RecordObject(rail, "Delete rail node");
+            rail.Nodes.RemoveAt(i);
+        }
+
+        public void UpdateRailNodeCurve(RailNode node, CurveType curveType)
+        {
+            var currentControlPoints = node.ControlPoints;
+
+            if(curveType == CurveType.Linear)
+            {
+                node.ControlPoints = new Vector3[0];
+            }
+            else if (curveType == CurveType.Quadratic)
+            {
+                if(node.ControlPoints.Length > 0)
+                {
+                    node.ControlPoints = new Vector3[] {
+                        node.ControlPoints[0]
+                    };
+                }
+                else
+                {
+                    // TODO: create new control point at appropriate position
+                    node.ControlPoints = new Vector3[] {
+                        Vector3.zero
+                    };
+                }
+            }
+            else
+            {
+                if(node.ControlPoints.Length > 1)
+                {
+                    node.ControlPoints = new Vector3[] {
+                        node.ControlPoints[0],
+                        node.ControlPoints[1]
+                    };
+                }
+                else if(node.ControlPoints.Length > 0)
+                {
+                    node.ControlPoints = new Vector3[] {
+                        node.ControlPoints[0],
+                        Vector3.zero
+                    };
+                }
+                else
+                {
+                    // TODO: create new control point at appropriate position
+                    node.ControlPoints = new Vector3[] {
+                        Vector3.zero,
+                        Vector3.zero,
+                    };
+                }
+            }
+        }
+
+        private RailNode CreateRailNode(Vector3 position)
+        {
+            // TODO: allow custom config whene creating nodes
+            // options for default tracking axis and curve type (control points count)
+
+            return new RailNode()
+            {
+                Position = position,
+                TrackingAxis = TrackingAxis.XY,
+                ControlPoints = new Vector3[0]
+            };
         }
 
         public override void OnInspectorGUI()
@@ -244,7 +479,7 @@ namespace Railcam2D
 
                 var index = nameIndexes.Length < 1 ? 0 : nameIndexes.Max() + 1;
 
-                GUIUtilities.AddRailObjectAsChild(railManager.gameObject, index);
+                AddRailObjectAsChild(railManager.gameObject, index);
 
                 // TODO: switch to new rail on update
                 // _currentRailIndex = _rails.Count - 1;
@@ -382,6 +617,7 @@ namespace Railcam2D
             EditorGUILayout.LabelField("", GUILayout.Width(18f));
             EditorGUILayout.LabelField("Position", GUILayout.MinWidth(120f));
             EditorGUILayout.LabelField("", GUILayout.Width(36f));
+            EditorGUILayout.LabelField("Tracking", GUILayout.Width(60f));
             EditorGUILayout.EndHorizontal();
 
             List<RailNode> nodes = rail.Nodes;
@@ -401,7 +637,7 @@ namespace Railcam2D
                             : (nodes[i].Position + nodes[i - 1].Position) * 0.5f;
 
                     Undo.RecordObject(rail, "Add rail node");
-                    GUIUtilities.AddRailNode(rail, i, newNodePos);
+                    AddRailNode(rail, i, newNodePos);
                     _repaintScene = true;
                 }
 
@@ -421,16 +657,31 @@ namespace Railcam2D
                             : (nodes[i].Position + nodes[i + 1].Position) * 0.5f;
 
                     Undo.RecordObject(rail, "Add rail node");
-                    GUIUtilities.AddRailNode(rail, i + 1, newNodePos);
+                    AddRailNode(rail, i + 1, newNodePos);
                     _repaintScene = true;
                 }
 
                 if (nodes.Count > 2 && GUILayout.Button(new GUIContent("\u2212", "Delete node"), EditorStyles.miniButton, GUILayout.Width(18f)))
                 {
-                    Undo.RecordObject(rail, "Delete rail node");
-                    GUIUtilities.RemoveRailNode(rail, i);
+                    RemoveRailNode(rail, i);
                     _repaintScene = true;
                 }
+
+                var oldGUIColor = GUI.color;
+                GUI.color = node.TrackingAxis == TrackingAxis.XY
+                    ? new Color32(125, 110, 201, 255)
+                    : node.TrackingAxis == TrackingAxis.X
+                        ? new Color32(134, 227, 110, 255)
+                        : new Color32(255, 229, 123, 255);
+
+                var newTrackingAxis = (TrackingAxis)EditorGUILayout.EnumPopup(node.TrackingAxis, GUILayout.Width(60f));
+                if (node.TrackingAxis != newTrackingAxis)
+                {
+                    Undo.RecordObject(rail, "Change node tracking axis");
+                    node.TrackingAxis = newTrackingAxis;
+                }
+
+                GUI.color = oldGUIColor;
 
                 EditorGUILayout.EndHorizontal();
             }
@@ -452,18 +703,13 @@ namespace Railcam2D
 
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField("Node", GUILayout.Width(30f));
-            EditorGUILayout.LabelField("Join", GUILayout.MinWidth(45f));
-            EditorGUILayout.LabelField("", GUILayout.Width(36f));
-            EditorGUILayout.LabelField("Leave", GUILayout.MinWidth(45f));
-            EditorGUILayout.LabelField("", GUILayout.Width(36f));
-            EditorGUILayout.LabelField("Tracking Axis", GUILayout.MinWidth(60f));
+            EditorGUILayout.LabelField("Curve", GUILayout.Width(75f));
             EditorGUILayout.EndHorizontal();
 
-            var units = new string[2]
-            {
-                "%",
-                "WU"
-            };
+            var curveTypes = CurveType.GetValues(typeof(CurveType))
+                .Cast<int>()
+                .Select(x => ((CurveType)x).ToString())
+                .ToArray();
 
             List<RailNode> nodes = rail.Nodes;
 
@@ -474,39 +720,55 @@ namespace Railcam2D
 
                 EditorGUILayout.LabelField(i.ToString(), GUILayout.Width(30f));
 
-                var newJoin = EditorGUILayout.FloatField(node.Join, GUILayout.MinWidth(45f));
-                if (node.Join != newJoin)
+                var controlPointClampedLength = Mathf.Clamp(node.ControlPoints.Length, 0, 2);
+
+                var newCurveType = (int)EditorGUILayout.Popup(controlPointClampedLength, curveTypes,GUILayout.Width(75f));
+                if (node.ControlPoints.Length != newCurveType)
                 {
-                    Undo.RecordObject(rail, "Change node join value");
-                    node.Join = newJoin;
+                    Undo.RecordObject(rail, "Change node curve type");
+                    UpdateRailNodeCurve(node, (CurveType)newCurveType);
+                    _repaintScene = true;
                 }
 
-                var newJoinUnit = (UnitOfMeasurement)EditorGUILayout.Popup((int)node.JoinUnit, units, GUILayout.Width(36f));
-                if (node.JoinUnit != newJoinUnit)
+                var bodyStyle = new GUIStyle("Label")
                 {
-                    Undo.RecordObject(rail, "Change node join unit");
-                    node.JoinUnit = newJoinUnit;
-                }
+                    fontSize = 11,
+                    alignment = TextAnchor.MiddleCenter
+                };
 
-                var newLeave = EditorGUILayout.FloatField(node.Leave, GUILayout.MinWidth(45f));
-                if (node.Leave != newLeave)
+                if(node.ControlPoints.Length < 1)
                 {
-                    Undo.RecordObject(rail, "Change node leave value");
-                    node.Leave = newLeave;
+                    GUILayout.Label("No control points", bodyStyle);
                 }
-
-                var newLeaveUnit = (UnitOfMeasurement)EditorGUILayout.Popup((int)node.LeaveUnit, units, GUILayout.Width(36f));
-                if (node.LeaveUnit != newLeaveUnit)
+                else if(node.ControlPoints.Length == 1)
                 {
-                    Undo.RecordObject(rail, "Change node leave unit");
-                    node.LeaveUnit = newLeaveUnit;
+                    var newControlPoint0 = EditorGUILayout.Vector3Field(GUIContent.none, node.ControlPoints[0], GUILayout.MinWidth(120f));
+                    if (node.ControlPoints[0] != newControlPoint0)
+                    {
+                        Undo.RecordObject(rail, "Move control point");
+                        node.ControlPoints[0] = newControlPoint0;
+                        _repaintScene = true;
+                    }
+
+                    GUILayout.Label("No second control point", bodyStyle);
                 }
-
-                var newTrackingAxis = (TrackingAxis)EditorGUILayout.EnumPopup(node.TrackingAxis, GUILayout.MinWidth(60f));
-                if (node.TrackingAxis != newTrackingAxis)
+                else
                 {
-                    Undo.RecordObject(rail, "Change node tracking axis");
-                    node.TrackingAxis = newTrackingAxis;
+                    var newControlPoint0 = EditorGUILayout.Vector3Field(GUIContent.none, node.ControlPoints[0], GUILayout.MinWidth(120f));
+                    if (node.ControlPoints[0] != newControlPoint0)
+                    {
+                        Undo.RecordObject(rail, "Move control point");
+                        node.ControlPoints[0] = newControlPoint0;
+                        _repaintScene = true;
+                    }
+
+                    var newControlPoint1 = EditorGUILayout.Vector3Field(GUIContent.none, node.ControlPoints[1], GUILayout.MinWidth(120f));
+                    if (node.ControlPoints[1] != newControlPoint1)
+                    {
+                        Undo.RecordObject(rail, "Move control point");
+                        node.ControlPoints[1] = newControlPoint1;
+                        _repaintScene = true;
+                    }
                 }
 
                 EditorGUILayout.EndHorizontal();
