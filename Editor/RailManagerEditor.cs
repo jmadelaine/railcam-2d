@@ -22,6 +22,8 @@ namespace Railcam2D
 
         private bool _isAdvancedEditorVisible = false;
 
+        private SerializedObject _settings;
+
         public void OnEnable()
         {
             var railManager = (RailManager)target;
@@ -29,6 +31,8 @@ namespace Railcam2D
             {
                 return;
             }
+
+            _settings = Railcam2DSettings.GetSerializedSettings();
 
             _rails = Utilities.GetRailsFromChildren(railManager.gameObject, true);
 
@@ -63,7 +67,8 @@ namespace Railcam2D
                 var rail = _rails[i];
 
                 var originalColor = Handles.color;
-                Handles.color = Color.blue;
+
+                Handles.color =  _settings.FindProperty("railColor").colorValue;
 
                 EditorRailUtilities.RenderRailPath(rail);
                 RenderRailLabel(rail);
@@ -77,9 +82,9 @@ namespace Railcam2D
                 else
                 {
                     RenderNodesPositionHandles(rail, handleSize, snapSize);
-                    Handles.color = Color.yellow;
+                    Handles.color =  _settings.FindProperty("controlPointColor").colorValue;
                     RenderNodesControlPointsPositionHandles(rail, handleSize, snapSize, isGridSnapOn);
-                    Handles.color = Color.blue;
+                    Handles.color =  _settings.FindProperty("railColor").colorValue;
                     RenderNodeAddButtons(rail, handleSize, snapSize, isGridSnapOn);
                 }
 
@@ -201,6 +206,10 @@ namespace Railcam2D
             var nodes = rail.Nodes;
             var moveHandleSize = 0.5f * size;
 
+            var width = 4f;
+            var lineTex = new Texture2D(1, 3);
+            lineTex.SetPixels(new Color[] { new Color(1, 1, 1, 0), new Color(0.75f, 0.75f, 0.75f, 1), new Color(1, 1, 1, 1)}, 0);
+
             for(int i = 0; i < nodes.Count - 1; ++i)
             {
                 var node = nodes[i];
@@ -215,8 +224,8 @@ namespace Railcam2D
                         node.ControlPoints[0] = newControlPoint0;
                     }
 
-                    Handles.DrawLine(node.Position, node.ControlPoints[0]);
-                    Handles.DrawLine(nextNode.Position, node.ControlPoints[0]);
+                    Handles.DrawAAPolyLine(lineTex, width, node.Position, node.ControlPoints[0]);
+                    Handles.DrawAAPolyLine(lineTex, width, nextNode.Position, node.ControlPoints[0]);
                 }
                 else if(node.ControlPoints.Length > 1)
                 {
@@ -227,7 +236,7 @@ namespace Railcam2D
                         node.ControlPoints[0] = newControlPoint0;
                     }
 
-                    Handles.DrawLine(node.Position, node.ControlPoints[0]);
+                    Handles.DrawAAPolyLine(lineTex, width, node.Position, node.ControlPoints[0]);
 
                     var newControlPoint1 = Handles.FreeMoveHandle(node.ControlPoints[1], Quaternion.identity, moveHandleSize, snapSize, Handles.RectangleHandleCap);
                     if (node.ControlPoints[1] != newControlPoint1)
@@ -236,7 +245,7 @@ namespace Railcam2D
                         node.ControlPoints[1] = newControlPoint1;
                     }
 
-                    Handles.DrawLine(nextNode.Position, node.ControlPoints[1]);
+                    Handles.DrawAAPolyLine(lineTex, width, nextNode.Position, node.ControlPoints[1]);
                 }
             }
         }

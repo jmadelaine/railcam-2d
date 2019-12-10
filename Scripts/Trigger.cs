@@ -176,9 +176,6 @@ namespace Railcam2D
 
         private void OnDrawGizmosSelected()
         {
-            Gizmos.color = EditorPreferences.GetColor32(EditorPreferences.TriggerColorKey, EditorPreferences.TriggerColorValue);
-
-            // Trigger Shape
             if (Shape == TriggerShape.Circle)
                 Utilities.GizmosDrawWireDisc(Position, Radius);
             else

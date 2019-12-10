@@ -436,8 +436,6 @@ namespace Railcam2D
             var camera = GetComponent<Camera>();
             var gizmoZPos = transform.position.z + Mathf.Abs(transform.position.z) * transform.forward.z;
 
-            Gizmos.color = EditorPreferences.GetColor32(EditorPreferences.CameraTargetColorKey, EditorPreferences.CameraTargetColorValue);
-
             // Current camera position
             var screenSizeY = Utilities.GetScreenSizeInWorldUnits(camera, Mathf.Abs(transform.position.z)).y;
             var cameraPos = new Vector3(transform.position.x, transform.position.y, gizmoZPos);
@@ -464,8 +462,6 @@ namespace Railcam2D
             // Smoothing Bounds
             if(SmoothX > 0f && BoundX > 0f)
             {
-                Gizmos.color = EditorPreferences.GetColor32(EditorPreferences.CameraBoundColorKey, EditorPreferences.CameraBoundColorValue);
-
                 if (SmoothX > 0f && BoundY > 0f)
                     Gizmos.DrawWireCube(cameraPos, new Vector3(BoundX * _screenSizeInWorldUnits.x, BoundY * _screenSizeInWorldUnits.y, 0f));
                 else
@@ -478,8 +474,6 @@ namespace Railcam2D
             }
             else if(SmoothY > 0f && BoundY > 0f)
             {
-                Gizmos.color = EditorPreferences.GetColor32(EditorPreferences.CameraBoundColorKey, EditorPreferences.CameraBoundColorValue);
-
                 var bottomLeft = cameraPos - new Vector3(_screenSizeInWorldUnits.x * 0.5f, _screenSizeInWorldUnits.y * 0.5f * BoundY, 0f);
                 var topLeft = cameraPos - new Vector3(_screenSizeInWorldUnits.x * 0.5f, -_screenSizeInWorldUnits.y * 0.5f * BoundY, 0f);
                 Gizmos.DrawRay(bottomLeft, new Vector3(_screenSizeInWorldUnits.x, 0f, 0f));

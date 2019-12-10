@@ -19,6 +19,9 @@ namespace Railcam2D
 
         // Used to display the StartOnRail value in a Popup
         private int _currentStartOnRailDropDownIndex = 0;
+
+        private SerializedObject _settings;
+
         #endregion
 
         #region Enable
@@ -27,6 +30,8 @@ namespace Railcam2D
             var railcam2DCore = (Railcam2DCore)target;
             if (target == null)
                 return;
+
+            _settings = Railcam2DSettings.GetSerializedSettings();
 
             _rails = Utilities.GetRailsFromChildren(railcam2DCore.gameObject, true);
         }
@@ -49,7 +54,7 @@ namespace Railcam2D
                 _rails = Utilities.GetRailsFromChildren(railcam2DCore.gameObject, true);
 
                 var originalColor = Handles.color;
-                Handles.color = Color.blue;
+                Handles.color =  _settings.FindProperty("railColor").colorValue;
 
                 for (int i = 0; i < _rails.Count; i++)
                 {

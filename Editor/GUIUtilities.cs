@@ -7,8 +7,6 @@ namespace Railcam2D
 {
     public static class GUIUtilities
     {
-        #region Misc GUI
-        // Used by RemoveChildObject
         private static EditorApplication.CallbackFunction callbackRemoveObject = new EditorApplication.CallbackFunction(Remove);
         private static GameObject childObjectToDelete;
 
@@ -20,8 +18,6 @@ namespace Railcam2D
             EditorApplication.delayCall -= callbackRemoveObject;
         }
 
-        /// <summary>Removes an object and allows the process to be undone</summary>
-        /// <param name="objectToRemove">The object to remove</param>
         public static void RemoveChildObject(GameObject objectToRemove)
         {
             childObjectToDelete = objectToRemove;
@@ -29,9 +25,6 @@ namespace Railcam2D
             GUIUtility.ExitGUI();
         }
 
-        /// <summary>Displays a HelpBox on a Rail or Trigger component</summary>
-        /// <param name="component">The component to display the HelpBox on</param>
-        /// <param name="text">The text to display if the component has a parent object with a Railcam2D component</param>
         public static void ComponentHelpBox(Component component, string text)
         {
             string message = "";
@@ -60,8 +53,6 @@ namespace Railcam2D
             EditorGUILayout.Space();
         }
 
-        /// <summary>Creates a header box label</summary>
-        /// <param name="text">The header text</param>
         public static void EditorHeader(string text)
         {
             var style = new GUIStyle("Label");
@@ -70,10 +61,6 @@ namespace Railcam2D
             GUILayout.Label(text, style);
         }
 
-        /// <summary>Draws a Label at the specified position with the specified text</summary>
-        /// <param name="text">The text to draw</param>
-        /// <param name="position">The position of the Label</param>
-        /// <param name="color">The color of the text</param>
         public static void DrawTextAtPosition(string text, Vector2 position, Color color, bool backgroundVisible)
         {
             GUIStyle style = new GUIStyle("Label");
@@ -91,7 +78,6 @@ namespace Railcam2D
             Handles.Label(position, text, style);
         }
 
-        /// <summary>Returns the position of the scene view pivot rounded to an integer</summary>
         public static Vector3 GetRoundedScenePivot()
         {
             var pivot = Vector3.zero;
@@ -107,18 +93,9 @@ namespace Railcam2D
             return new Vector3(roundX, roundY, roundZ);
         }
 
-        #endregion
-
         #region Trigger GUI
-        /// <summary>The primary method for drawing a Trigger component on the scene view</summary>
-        /// <param name="trigger">The trigger to draw</param>
-        /// <param name="handleSize">Handle size</param>
-        /// <param name="snapSize">Snap Size</param>
-        /// <param name="drawEditorHandles">Indicates whether interactive handles should be drawn</param>
         public static void DrawTriggerOnScene(Trigger trigger, float handleSize, Vector3 snapSize, bool drawEditorHandles = false)
         {
-            Handles.color = EditorPreferences.GetColor32(EditorPreferences.TriggerColorKey, EditorPreferences.TriggerColorValue);
-
             if (drawEditorHandles)
                 DrawTriggerFreeMoveHandles(trigger, handleSize, snapSize);
             else
@@ -148,8 +125,6 @@ namespace Railcam2D
             DrawTextAtPosition(triggerText, trigger.Position, Handles.color, true);
         }
 
-        /// <summary>Returns a string detailing the trigger's events</summary>
-        /// <param name="trigger">The trigger whose event to draw</param>
         public static string GetTriggerEventText(Trigger trigger)
         {
             string triggerEventText = "";
@@ -177,13 +152,8 @@ namespace Railcam2D
             return triggerEventText;
         }
 
-        /// <summary>Draws Free Move Handles for the specified trigger</summary>
-        /// <param name="trigger">The trigger to draw handles for</param>
-        /// <param name="handleSize">Handle size</param>
-        /// <param name="snapSize">Snap size</param>
         public static void DrawTriggerFreeMoveHandles(Trigger trigger, float handleSize, Vector3 snapSize)
         {
-            Handles.color = EditorPreferences.GetColor32(EditorPreferences.TriggerColorKey, EditorPreferences.TriggerColorValue);
             var moveHandleSize = 0.5f * handleSize;
             Vector2 newPosition = Handles.FreeMoveHandle(trigger.Position,
                 Quaternion.identity,moveHandleSize, snapSize, Handles.RectangleHandleCap);
@@ -194,12 +164,8 @@ namespace Railcam2D
             }
         }
 
-        /// <summary>Draws a rectangle with interactive handles for size</summary>
-        /// <param name="trigger">The trigger to draw as a rectangle</param>
-        /// <param name="handleSize">Handle size</param>
         public static void DrawDynamicRectangleTrigger(Trigger trigger, float handleSize, Vector3 snapSize)
         {
-            Handles.color = EditorPreferences.GetColor32(EditorPreferences.TriggerColorKey, EditorPreferences.TriggerColorValue);
             Handles.DrawLine(trigger.Position + new Vector2(0.5f * handleSize, 0f),
                 trigger.Position + new Vector2(trigger.Size.x * 0.5f, 0f));
             Handles.DrawLine(trigger.Position + new Vector2(0f, 0.5f * handleSize),
@@ -230,12 +196,8 @@ namespace Railcam2D
             }
         }
 
-        /// <summary>Draws a circle with interactive handles for radius</summary>
-        /// <param name="trigger">The trigger to draw as a circle</param>
-        /// <param name="handleSize">Handle size</param>
         public static void DrawDynamicCircleTrigger(Trigger trigger, float handleSize, Vector3 snapSize)
         {
-            Handles.color = EditorPreferences.GetColor32(EditorPreferences.TriggerColorKey, EditorPreferences.TriggerColorValue);
             Handles.DrawLine(trigger.Position + new Vector2(0.5f * handleSize, 0f),
                 trigger.Position + new Vector2(trigger.Radius, 0f));
             float newRadius = Handles.FreeMoveHandle((trigger.Position + new Vector2(trigger.Radius, 0f)),
