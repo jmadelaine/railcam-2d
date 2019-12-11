@@ -1,9 +1,7 @@
-namespace Railcam2D
-{
-    public enum CurveType
-    {
+namespace Railcam2D {
+    public enum CurveType {
         Linear,
         Quadratic,
         Cubic
-    };
+    }
 }

@@ -111,4 +111,4 @@ Triggers provide a way to connect and disconnect the camera from Rails at specif
 
 1.0.0 -- 01 Nov 2017
 
--   First release
+- First release

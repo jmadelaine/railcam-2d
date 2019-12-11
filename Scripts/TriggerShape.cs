@@ -1,8 +1,6 @@
-﻿namespace Railcam2D
-{
-    public enum TriggerShape
-    {
+﻿namespace Railcam2D {
+    public enum TriggerShape {
         Circle,
         Rectangle
-    };
+    }
 }

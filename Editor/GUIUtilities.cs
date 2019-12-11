@@ -1,47 +1,37 @@
 ﻿using System.Collections.Generic;
-using UnityEngine;
-using UnityEditor;
 using System.Text.RegularExpressions;
+using UnityEditor;
+using UnityEngine;
 
-namespace Railcam2D
-{
-    public static class GUIUtilities
-    {
+namespace Railcam2D {
+    public static class GUIUtilities {
         private static EditorApplication.CallbackFunction callbackRemoveObject = new EditorApplication.CallbackFunction(Remove);
         private static GameObject childObjectToDelete;
 
         public static Regex RailNameRegex = new Regex(@"^Rail [\d]+$");
 
-        private static void Remove()
-        {
+        private static void Remove() {
             Undo.DestroyObjectImmediate(childObjectToDelete);
             EditorApplication.delayCall -= callbackRemoveObject;
         }
 
-        public static void RemoveChildObject(GameObject objectToRemove)
-        {
+        public static void RemoveChildObject(GameObject objectToRemove) {
             childObjectToDelete = objectToRemove;
             EditorApplication.delayCall += callbackRemoveObject;
             GUIUtility.ExitGUI();
         }
 
-        public static void ComponentHelpBox(Component component, string text)
-        {
+        public static void ComponentHelpBox(Component component, string text) {
             string message = "";
             MessageType messageType = MessageType.None;
 
-            if (component.transform.parent == null)
-            {
+            if (component.transform.parent == null) {
                 message = "This component requires a parent object with a Railcam2D component attached.";
                 messageType = MessageType.Error;
-            }
-            else if (component.transform.parent.GetComponent<Railcam2DCore>() == null)
-            {
+            } else if (component.transform.parent.GetComponent<Railcam2DCore>() == null) {
                 message = "Railcam2D component not found on the parent object.";
                 messageType = MessageType.Error;
-            }
-            else
-            {
+            } else {
                 message = text;
                 messageType = MessageType.Info;
             }
@@ -53,37 +43,17 @@ namespace Railcam2D
             EditorGUILayout.Space();
         }
 
-        public static void EditorHeader(string text)
-        {
+        public static void EditorHeader(string text) {
             var style = new GUIStyle("Label");
             style.fontSize = 18;
             style.alignment = TextAnchor.MiddleCenter;
             GUILayout.Label(text, style);
         }
 
-        public static void DrawTextAtPosition(string text, Vector2 position, Color color, bool backgroundVisible)
-        {
-            GUIStyle style = new GUIStyle("Label");
-            style.normal.textColor = color;
-
-            if(backgroundVisible)
-            {
-                var background = new Texture2D(1, 1);
-                background.SetPixels(new Color[] { new Color32(0, 0, 0, 64) });
-                style.normal.background = background;
-            }
-
-            int fontSize = 10;
-            style.fontSize = fontSize;
-            Handles.Label(position, text, style);
-        }
-
-        public static Vector3 GetRoundedScenePivot()
-        {
+        public static Vector3 GetRoundedScenePivot() {
             var pivot = Vector3.zero;
 
-            if(SceneView.lastActiveSceneView != null)
-            {
+            if (SceneView.lastActiveSceneView != null) {
                 pivot = SceneView.lastActiveSceneView.pivot;
             }
 
@@ -94,24 +64,20 @@ namespace Railcam2D
         }
 
         #region Trigger GUI
-        public static void DrawTriggerOnScene(Trigger trigger, float handleSize, Vector3 snapSize, bool drawEditorHandles = false)
-        {
+        public static void DrawTriggerOnScene(Trigger trigger, float handleSize, Vector3 snapSize, bool drawEditorHandles = false) {
             if (drawEditorHandles)
                 DrawTriggerFreeMoveHandles(trigger, handleSize, snapSize);
             else
                 Handles.DrawWireCube(trigger.Position, new Vector3(handleSize * 0.25f, handleSize * 0.25f, 0));
 
             // Trigger Shape
-            if (trigger.Shape == TriggerShape.Rectangle)
-            {
+            if (trigger.Shape == TriggerShape.Rectangle) {
                 // Draw Rectangle Editor Handles
-                if(drawEditorHandles)
+                if (drawEditorHandles)
                     DrawDynamicRectangleTrigger(trigger, handleSize, snapSize);
-            }
-            else if(trigger.Shape == TriggerShape.Circle)
-            {
+            } else if (trigger.Shape == TriggerShape.Circle) {
                 // Draw Circle Editor Handles
-                if(drawEditorHandles)
+                if (drawEditorHandles)
                     DrawDynamicCircleTrigger(trigger, handleSize, snapSize);
             }
 
@@ -122,15 +88,13 @@ namespace Railcam2D
             if (drawEditorHandles)
                 triggerText += GetTriggerEventText(trigger);
 
-            DrawTextAtPosition(triggerText, trigger.Position, Handles.color, true);
+            // DrawTextAtPosition(triggerText, trigger.Position, Handles.color, true);
         }
 
-        public static string GetTriggerEventText(Trigger trigger)
-        {
+        public static string GetTriggerEventText(Trigger trigger) {
             string triggerEventText = "";
 
-            switch (trigger.Event)
-            {
+            switch (trigger.Event) {
                 case TriggerEvent.ConnectToSelectedRail:
                     if (trigger.SelectedRail != null)
                         triggerEventText = "\nConnect: " + trigger.SelectedRail.name;
@@ -152,43 +116,38 @@ namespace Railcam2D
             return triggerEventText;
         }
 
-        public static void DrawTriggerFreeMoveHandles(Trigger trigger, float handleSize, Vector3 snapSize)
-        {
+        public static void DrawTriggerFreeMoveHandles(Trigger trigger, float handleSize, Vector3 snapSize) {
             var moveHandleSize = 0.5f * handleSize;
             Vector2 newPosition = Handles.FreeMoveHandle(trigger.Position,
-                Quaternion.identity,moveHandleSize, snapSize, Handles.RectangleHandleCap);
-            if (trigger.Position != newPosition)
-            {
+                Quaternion.identity, moveHandleSize, snapSize, Handles.RectangleHandleCap);
+            if (trigger.Position != newPosition) {
                 Undo.RecordObject(trigger, "Move Trigger");
                 trigger.Position = newPosition;
             }
         }
 
-        public static void DrawDynamicRectangleTrigger(Trigger trigger, float handleSize, Vector3 snapSize)
-        {
+        public static void DrawDynamicRectangleTrigger(Trigger trigger, float handleSize, Vector3 snapSize) {
             Handles.DrawLine(trigger.Position + new Vector2(0.5f * handleSize, 0f),
                 trigger.Position + new Vector2(trigger.Size.x * 0.5f, 0f));
             Handles.DrawLine(trigger.Position + new Vector2(0f, 0.5f * handleSize),
                 trigger.Position + new Vector2(0f, trigger.Size.y * 0.5f));
 
-            float newSizeX = 2f *
-                (Handles.FreeMoveHandle((trigger.Position + new Vector2(trigger.Size.x * 0.5f, 0f)),
-                Quaternion.identity, 0.25f * handleSize, snapSize,
-                Handles.RectangleHandleCap).x - trigger.Position.x);
-            if (trigger.Size.x != newSizeX)
-            {
+            float newSizeX = 2f
+                * (Handles.FreeMoveHandle((trigger.Position + new Vector2(trigger.Size.x * 0.5f, 0f)),
+                    Quaternion.identity, 0.25f * handleSize, snapSize,
+                    Handles.RectangleHandleCap).x - trigger.Position.x);
+            if (trigger.Size.x != newSizeX) {
                 Undo.RecordObject(trigger, "Change Trigger Size");
                 if (newSizeX < 0f)
                     newSizeX = 0f;
                 trigger.Size.x = newSizeX;
             }
 
-            float newSizeY = 2f *
-                (Handles.FreeMoveHandle((trigger.Position + new Vector2(0f, trigger.Size.y * 0.5f)),
-                Quaternion.identity, 0.25f * handleSize, snapSize,
-                Handles.RectangleHandleCap).y - trigger.Position.y);
-            if (trigger.Size.y != newSizeY)
-            {
+            float newSizeY = 2f
+                * (Handles.FreeMoveHandle((trigger.Position + new Vector2(0f, trigger.Size.y * 0.5f)),
+                    Quaternion.identity, 0.25f * handleSize, snapSize,
+                    Handles.RectangleHandleCap).y - trigger.Position.y);
+            if (trigger.Size.y != newSizeY) {
                 Undo.RecordObject(trigger, "Change Trigger Size");
                 if (newSizeY < 0f)
                     newSizeY = 0f;
@@ -196,15 +155,13 @@ namespace Railcam2D
             }
         }
 
-        public static void DrawDynamicCircleTrigger(Trigger trigger, float handleSize, Vector3 snapSize)
-        {
+        public static void DrawDynamicCircleTrigger(Trigger trigger, float handleSize, Vector3 snapSize) {
             Handles.DrawLine(trigger.Position + new Vector2(0.5f * handleSize, 0f),
                 trigger.Position + new Vector2(trigger.Radius, 0f));
             float newRadius = Handles.FreeMoveHandle((trigger.Position + new Vector2(trigger.Radius, 0f)),
                 Quaternion.identity, 0.25f * handleSize, snapSize,
                 Handles.RectangleHandleCap).x - trigger.Position.x;
-            if (trigger.Radius != newRadius)
-            {
+            if (trigger.Radius != newRadius) {
                 Undo.RecordObject(trigger, "Change Trigger Radius");
                 if (newRadius < 0f)
                     newRadius = 0f;
@@ -215,8 +172,7 @@ namespace Railcam2D
         /// <summary>Creates a game object with a Trigger component as a child of the specified object</summary>
         /// <param name="parentObject">The game object to add a child with a Trigger component to</param>
         /// <param name="newIndex">The index to append to the child object's name</param>
-        public static void AddTriggerObjectAsChild(GameObject parentObject, int newIndex)
-        {
+        public static void AddTriggerObjectAsChild(GameObject parentObject, int newIndex) {
             var triggerObj = new GameObject();
             triggerObj.transform.parent = parentObject.transform;
             triggerObj.transform.position = parentObject.transform.position;

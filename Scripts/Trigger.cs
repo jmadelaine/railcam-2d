@@ -1,11 +1,9 @@
 ﻿using System.Collections;
 using UnityEngine;
 
-namespace Railcam2D
-{
+namespace Railcam2D {
     [DisallowMultipleComponent]
-    public class Trigger : MonoBehaviour
-    {
+    public class Trigger : MonoBehaviour {
         #region Public Variables
 
         /// <summary>The Target the Trigger detects.</summary>
@@ -44,11 +42,9 @@ namespace Railcam2D
         private bool _active;
 
         /// <summary>Indicates whether the Target is within the Trigger area.</summary>
-        public bool TargetDetected
-        {
+        public bool TargetDetected {
             get { return _targetDetected; }
-            set
-            {
+            set {
                 if (_targetDetected && value == false)
                     _targetDetected = value;
             }
@@ -65,22 +61,19 @@ namespace Railcam2D
 
         #region MonoBehaviour
 
-        void Awake()
-        {
-            if (_core == null)
-            {
+        void Awake () {
+            if (_core == null) {
                 if (transform.parent == null)
-                    Debug.LogError("The game object " + gameObject.name + " has no parent. An object with a Trigger component requires a parent with a Railcam2DCore component");
-                else
-                {
-                    _core = GetComponentInParent<Railcam2DCore>();
+                    Debug.LogError ("The game object " + gameObject.name + " has no parent. An object with a Trigger component requires a parent with a Railcam2DCore component");
+                else {
+                    _core = GetComponentInParent<Railcam2DCore> ();
                     if (_core == null)
-                        Debug.LogError("Railcam2DCore component not found on the parent of the game object " + gameObject.name);
+                        Debug.LogError ("Railcam2DCore component not found on the parent of the game object " + gameObject.name);
                 }
             }
 
             if (StartActive)
-                Activate();
+                Activate ();
         }
 
         #endregion
@@ -88,28 +81,23 @@ namespace Railcam2D
         #region Public Methods
 
         /// <summary>Starts the Trigger component scanning for its target.</summary>
-        public void Activate()
-        {
-            if (!_active)
-            {
-                StartCoroutine(ScanForTargetCoroutine());
+        public void Activate () {
+            if (!_active) {
+                StartCoroutine (ScanForTargetCoroutine ());
                 _active = true;
             }
         }
 
         /// <summary>Stops the Trigger component scanning for its target.</summary>
-        public void Deactivate()
-        {
-            if (_active)
-            {
-                StopCoroutine(ScanForTargetCoroutine());
+        public void Deactivate () {
+            if (_active) {
+                StopCoroutine (ScanForTargetCoroutine ());
                 _active = false;
             }
         }
 
         /// <summary>Initiates a scan to see if the target's position is within the Trigger component's area, then sets TargetDetected to true if it is.</summary>
-        public void ScanForTarget()
-        {
+        public void ScanForTarget () {
             if (_core == null || (_core.Target == null && Target == null))
                 return;
 
@@ -121,28 +109,19 @@ namespace Railcam2D
                 targetPosition = Target.position;
 
             // Set TargetDetected to true if targetPosition is within trigger shape
-            if (Shape == TriggerShape.Rectangle)
-            {
-                if (Utilities.RectangleContains(targetPosition, Position, Size.x, Size.y))
-                {
+            if (Shape == TriggerShape.Rectangle) {
+                if (Utilities.RectangleContains (targetPosition, Position, Size.x, Size.y)) {
                     if (!TargetDetected)
                         _targetDetected = true;
-                }
-                else
-                {
+                } else {
                     if (TargetDetected)
                         _targetDetected = false;
                 }
-            }
-            else if (Shape == TriggerShape.Circle)
-            {
-                if (Utilities.CircleContains(targetPosition, Position, Radius))
-                {
+            } else if (Shape == TriggerShape.Circle) {
+                if (Utilities.CircleContains (targetPosition, Position, Radius)) {
                     if (!TargetDetected)
                         _targetDetected = true;
-                }
-                else
-                {
+                } else {
                     if (TargetDetected)
                         _targetDetected = false;
                 }
@@ -154,34 +133,31 @@ namespace Railcam2D
         #region Private Coroutines
 
         /// <summary>Coroutine that initiates a scan for the target.</summary>
-        private IEnumerator ScanForTargetCoroutine()
-        {
+        private IEnumerator ScanForTargetCoroutine () {
             // WaitForEndOfFrame() allows rendering to finish.
-            yield return new WaitForEndOfFrame();
-            var waitForScanInterval = new WaitForSeconds(ScanInterval);
+            yield return new WaitForEndOfFrame ();
+            var waitForScanInterval = new WaitForSeconds (ScanInterval);
 
             // Random.Range allows target checking for multiple triggers to be
             // spread across different frames, reducing load.
-            yield return new WaitForSeconds(UnityEngine.Random.Range(0f, 0.05f));
-            while (true)
-            {
-                ScanForTarget();
+            yield return new WaitForSeconds (UnityEngine.Random.Range (0f, 0.05f));
+            while (true) {
+                ScanForTarget ();
                 yield return waitForScanInterval;
             }
         }
 
         #endregion
 
-        #if UNITY_EDITOR
+#if UNITY_EDITOR
 
-        private void OnDrawGizmosSelected()
-        {
+        private void OnDrawGizmosSelected () {
             if (Shape == TriggerShape.Circle)
-                Utilities.GizmosDrawWireDisc(Position, Radius);
+                Utilities.GizmosDrawWireDisc (Position, Radius);
             else
-                Gizmos.DrawWireCube(Position, Size);
+                Gizmos.DrawWireCube (Position, Size);
         }
 
-        #endif
+#endif
     }
 }

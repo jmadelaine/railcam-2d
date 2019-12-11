@@ -1,8 +1,6 @@
-namespace Railcam2D
-{
-    public enum UnitOfMeasurement
-    {
+namespace Railcam2D {
+    public enum UnitOfMeasurement {
         Relative,
         Absolute
-    };
+    }
 }

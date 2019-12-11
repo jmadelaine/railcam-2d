@@ -2019,18 +2019,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Nodes:
-  - Position: {x: 0, y: 13, z: -15}
+  - Position: {x: -5, y: 15, z: -15}
     TrackingAxis: 0
     ControlPoints: []
-  - Position: {x: 5.4915686, y: 16.08595, z: -15}
+  - Position: {x: 0.6981964, y: 9.074018, z: -15}
     TrackingAxis: 0
     ControlPoints:
-    - {x: 8.759586, y: 18.581575, z: 0}
-    - {x: 10.36017, y: 16.489513, z: 0}
-  - Position: {x: 13.758944, y: 14.4597845, z: -15}
+    - {x: 4.7242575, y: 6.097588, z: 0}
+    - {x: 6.9765196, y: 10.492249, z: 0}
+  - Position: {x: 12.299324, y: 9.9596195, z: -15}
     TrackingAxis: 0
     ControlPoints: []
-  - Position: {x: 20.887089, y: 10.237113, z: -15}
+  - Position: {x: 31.427248, y: 8.928677, z: -15}
+    TrackingAxis: 0
+    ControlPoints: []
+  - Position: {x: 45.45797, y: 12.299696, z: -15}
     TrackingAxis: 0
     ControlPoints: []
 --- !u!1 &1826961735
@@ -2244,9 +2247,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0206343e0bce7f34bb59eae5bc81e35f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  Active: 0
+  Active: 1
   UpdateMethod: 0
-  StartOnRail: {fileID: 0}
+  StartOnRail: {fileID: 1797785028}
   Target: {fileID: 1077912649}
   FollowX: 1
   FollowY: 1

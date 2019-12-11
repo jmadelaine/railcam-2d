@@ -1,27 +1,21 @@
-﻿using UnityEngine;
-using UnityEditor;
+﻿using UnityEditor;
+using UnityEngine;
 
-namespace Railcam2D
-{
+namespace Railcam2D {
     [CustomEditor(typeof(Rail))]
-    public class RailEditor : Editor
-    {
-        public void OnSceneGUI()
-        {
+    public class RailEditor : Editor {
+        public void OnSceneGUI() {
             var rail = (Rail)target;
-            if (target == null)
-            {
+            if (target == null) {
                 return;
             }
 
-            EditorRailUtilities.RenderRailPath(rail);
+            // EditorRailUtilities.RenderRailPath (rail);
         }
 
-        public override void OnInspectorGUI()
-        {
+        public override void OnInspectorGUI() {
             var rail = (Rail)target;
-            if (target == null)
-            {
+            if (target == null) {
                 return;
             }
 
@@ -29,4 +23,3 @@ namespace Railcam2D
         }
     }
 }
-

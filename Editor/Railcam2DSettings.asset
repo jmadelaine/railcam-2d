@@ -9,13 +9,34 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: d9064a5e817360743bb697a1376c9d1d, type: 3}
   m_Name: Railcam2DSettings
-  m_EditorClassIdentifier: Assembly-CSharp-Editor:Railcam2D:Railcam2DSettings
-  defaultCurveType: 0
-  defaultTrackingAxis: 0
-  gridSnapSize: 10
-  railWidth: 0
-  railColor: {r: 0.8666667, g: 0.6864388, b: 0.07843137, a: 1}
-  controlPointColor: {r: 1, g: 0, b: 0, a: 1}
-  controlPointHandleWidth: 0
+  m_EditorClassIdentifier: 
+  rail_width: 6
+  rail_node_handle_size: 0.1
+  rail_node_create_button_size: 0.05
+  control_point_line_width: 2
+  control_point_handle_size: 0.1
+  rail_node_tracking_xy_color: {r: 1, g: 0.8, b: 0, a: 1}
+  rail_node_tracking_x_color: {r: 0, g: 1, b: 0.7851589, a: 1}
+  rail_node_tracking_y_color: {r: 0, g: 0.6190567, b: 1, a: 1}
+  rail_node_create_button_color: {r: 1, g: 1, b: 1, a: 1}
+  rail_node_handle_color: {r: 1, g: 0.8, b: 0, a: 1}
+  rail_node_delete_button_color: {r: 1, g: 0, b: 0, a: 1}
+  quadratic_control_point_handle_color: {r: 0.8, g: 0, b: 0.5019608, a: 1}
+  cubic_control_point_1_handle_color: {r: 0.8, g: 0, b: 0.5019608, a: 1}
+  cubic_control_point_2_handle_color: {r: 0.8, g: 1, b: 0, a: 1}
+  control_point_1_line_color: {r: 0.8, g: 0, b: 0.5, a: 1}
+  control_point_2_line_color: {r: 0.8, g: 1, b: 0, a: 1}
+  rail_name_text_color: {r: 1, g: 1, b: 1, a: 1}
+  rail_name_text_size: 11
+  rail_name_text_background_color: {r: 0, g: 0, b: 0, a: 0.2509804}
+  rail_node_index_text_color: {r: 1, g: 1, b: 1, a: 1}
+  rail_node_index_text_size: 11
+  rail_node_index_text_background_color: {r: 0, g: 0, b: 0, a: 0}
+  grid_snap_size: {x: 1, y: 1, z: 1}
+  rail_node_default_curve_type: 0
+  rail_node_default_tracking_axis: 0
+  on_create_rail_node_inherit_curve_type: 1
+  on_create_rail_node_inherit_tracking_axis: 1
+  is_antialiasing_enabled: 1
