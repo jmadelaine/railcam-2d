@@ -5,6 +5,13 @@ using UnityEditor;
 using UnityEngine;
 
 namespace Railcam2D {
+
+    public enum ViewType {
+        Position,
+        Curve,
+        Advanced,
+    }
+
     [CustomEditor(typeof(RailManager))]
     public class RailManagerEditor : Editor {
         public static Regex RailNameRegex = new Regex(@"^Rail [\d]+$");
@@ -22,6 +29,8 @@ namespace Railcam2D {
         private bool _repaintScene;
 
         private bool _isAdvancedEditorVisible = false;
+
+        private ViewType _viewType = ViewType.Position;
 
         private SerializedObject _settings;
 
@@ -215,7 +224,7 @@ namespace Railcam2D {
                 if (i == 0) {
                     var pos = nodes[i].Position - new Vector3(buttonOffset.x, buttonOffset.y, 0);
                     if (Handles.Button(pos, Quaternion.identity, size, size, Handles.RectangleHandleCap)) {
-                        AddRailNode(rail, 0, pos);
+                        InsertRailNode(rail, 0, pos);
                     }
                 }
 
@@ -233,14 +242,14 @@ namespace Railcam2D {
                     }
 
                     if (Handles.Button(pos, Quaternion.identity, size, size, Handles.RectangleHandleCap)) {
-                        AddRailNode(rail, i + 1, pos);
+                        InsertRailNode(rail, i + 1, pos);
                     }
                 }
 
                 if (i == nodes.Count - 1) {
                     var pos = nodes[i].Position + new Vector3(buttonOffset.x, buttonOffset.y, 0);
                     if (Handles.Button(pos, Quaternion.identity, size, size, Handles.RectangleHandleCap)) {
-                        AddRailNode(rail, nodes.Count, pos);
+                        InsertRailNode(rail, nodes.Count, pos);
                     }
                 }
             }
@@ -349,20 +358,61 @@ namespace Railcam2D {
             var rail = obj.AddComponent<Rail>();
             Vector3 node1Pos = GUIUtilities.GetRoundedScenePivot();
 
-            rail.Nodes.Add(CreateRailNode(node1Pos));
-            rail.Nodes.Add(CreateRailNode(node1Pos + new Vector3(10f, 0f, 0f)));
+            InsertRailNode(rail, 0, node1Pos);
+            InsertRailNode(rail, 1, node1Pos + new Vector3(10f, 0f, 0f));
 
             Undo.RegisterCreatedObjectUndo(obj, "Add Rail Object");
         }
 
-        public void AddRailNode(Rail rail, int nodeIndex, Vector3 nodePosition) {
-            Undo.RecordObject(rail, "Add rail node");
+        public void InsertRailNode(Rail rail, int index, Vector3 position) {
             var nodes = rail.Nodes;
-            var node = CreateRailNode(nodePosition);
-            if (nodeIndex == nodes.Count) {
-                nodes.Add(node);
+
+            var defaultTrackingAxis = (TrackingAxis)_settings.FindProperty("rail_node_default_tracking_axis").enumValueIndex;
+            var shouldInheritTrackingAxis = _settings.FindProperty("on_create_rail_node_inherit_tracking_axis").boolValue;
+            var defaultCurveType = (CurveType)_settings.FindProperty("rail_node_default_curve_type").enumValueIndex;
+            var shouldInheritCurveType = _settings.FindProperty("on_create_rail_node_inherit_curve_type").boolValue;
+
+            var newNode = new RailNode() {
+                Position = position
+            };
+
+            Undo.RecordObject(rail, "Insert rail node");
+
+            if (nodes.Count > 0) {
+                if (index == nodes.Count) {
+                    nodes[index - 1].ControlPoints = CreateControlPoints(nodes[nodes.Count - 1].Position, position, shouldInheritCurveType && nodes.Count > 1 ? nodes[index - 2].CurveType : defaultCurveType);
+                    nodes[index - 1].TrackingAxis = shouldInheritTrackingAxis && nodes.Count > 1 ? nodes[index - 2].TrackingAxis : defaultTrackingAxis;
+                } else if (index == 0) {
+                    newNode.ControlPoints = CreateControlPoints(position, nodes[index].Position, shouldInheritCurveType ? nodes[0].CurveType : defaultCurveType);
+                    newNode.TrackingAxis = shouldInheritTrackingAxis ? nodes[0].TrackingAxis : defaultTrackingAxis;
+                } else {
+                    newNode.ControlPoints = CreateControlPoints(position, nodes[index].Position, shouldInheritCurveType ? nodes[index - 1].CurveType : defaultCurveType);
+                    newNode.TrackingAxis = shouldInheritTrackingAxis ? nodes[index - 1].TrackingAxis : defaultTrackingAxis;
+                }
             } else {
-                nodes.Insert(nodeIndex, node);
+                newNode.ControlPoints = CreateControlPoints(position, position + new Vector3(10f, 0f, 0f), defaultCurveType);
+                newNode.TrackingAxis = defaultTrackingAxis;
+            }
+
+            if (index == nodes.Count) {
+                nodes.Add(newNode);
+            } else {
+                nodes.Insert(index, newNode);
+            }
+        }
+
+        public Vector3[] CreateControlPoints(Vector3 a0, Vector3 a1, CurveType curveType) {
+            if (curveType == CurveType.Linear) {
+                return new Vector3[0];
+            } else if (curveType == CurveType.Quadratic) {
+                return new Vector3[1] {
+                ((a0 + a1) / 2) + (Vector3.Cross(a0, a1).normalized * 2)
+                };
+            } else {
+                return new Vector3[2] {
+                    ((a0 + a1) * 0.25f) + (Vector3.Cross(a0, a1) / 2),
+                    ((a0 + a1) * 0.75f) + (Vector3.Cross(a0, a1) / 2)
+                };
             }
         }
 
@@ -408,17 +458,6 @@ namespace Railcam2D {
             }
         }
 
-        private RailNode CreateRailNode(Vector3 position) {
-            // TODO: allow custom config whene creating nodes
-            // options for default tracking axis and curve type (control points count)
-
-            return new RailNode() {
-                Position = position,
-                    TrackingAxis = TrackingAxis.XY,
-                    ControlPoints = new Vector3[0]
-            };
-        }
-
         public override void OnInspectorGUI() {
             var railManager = (RailManager)target;
             if (railManager == null) {
@@ -435,6 +474,10 @@ namespace Railcam2D {
 
             if (_currentRailIndex == -1 && _rails.Count > 0) {
                 _currentRailIndex = 0;
+            }
+
+            if (_rails.Count < 1) {
+                _viewType = ViewType.Position;
             }
 
             // Occurs when values have been changed that are represented visually on the Scene View
@@ -467,14 +510,16 @@ namespace Railcam2D {
             if (_rails.Count > 0 && _currentRailIndex > -1) {
                 EditorGUILayout.Space();
                 EditorGUILayout.BeginHorizontal();
-                RenderBasicAdvancedToggle();
+                RenderTabs();
                 EditorGUILayout.EndHorizontal();
                 EditorGUILayout.Space();
 
-                if (_isAdvancedEditorVisible) {
-                    RenderAdvancedRailInterface();
+                if (_viewType == ViewType.Advanced) {
+                    RenderAdvancedTab();
+                } else if (_viewType == ViewType.Curve) {
+                    RenderCurveTab();
                 } else {
-                    RenderBasicRailInterface();
+                    RenderPositionTab();
                 }
             }
 
@@ -591,31 +636,42 @@ namespace Railcam2D {
             }
         }
 
-        private void RenderBasicAdvancedToggle() {
+        private void RenderTabs() {
             var oldGUIColor = GUI.color;
+            var activeColor = new Color32(154, 181, 217, 255);
 
-            if (!_isAdvancedEditorVisible) {
-                GUI.color = new Color32(154, 181, 217, 255);
+            if (_viewType == ViewType.Position) {
+                GUI.color = activeColor;
             }
 
-            if (GUILayout.Button(new GUIContent("Basic", "Show basic editor"), EditorStyles.miniButtonLeft, GUILayout.Height(18f))) {
-                _isAdvancedEditorVisible = false;
+            if (GUILayout.Button(new GUIContent("Position", "Show position editor"), EditorStyles.miniButtonLeft, GUILayout.Height(18f))) {
+                _viewType = ViewType.Position;
             }
 
-            GUI.color = GUI.color != oldGUIColor
-                ? GUI.color = oldGUIColor
-                : GUI.color = new Color32(154, 181, 217, 255);
-
-            if (GUILayout.Button(new GUIContent("Advanced", "Show advanced editor"), EditorStyles.miniButtonRight, GUILayout.Height(18f))) {
-                _isAdvancedEditorVisible = true;
-            }
-
-            if (GUI.color != oldGUIColor) {
+            if (_viewType == ViewType.Curve) {
+                GUI.color = activeColor;
+            } else {
                 GUI.color = oldGUIColor;
             }
+
+            if (GUILayout.Button(new GUIContent("Curve", "Show curve editor"), EditorStyles.miniButtonMid, GUILayout.Height(18f))) {
+                _viewType = ViewType.Curve;
+            }
+
+            if (_viewType == ViewType.Advanced) {
+                GUI.color = activeColor;
+            } else {
+                GUI.color = oldGUIColor;
+            }
+
+            if (GUILayout.Button(new GUIContent("Advanced", "Show advanced editor"), EditorStyles.miniButtonRight, GUILayout.Height(18f))) {
+                _viewType = ViewType.Advanced;
+            }
+
+            GUI.color = oldGUIColor;
         }
 
-        private void RenderBasicRailInterface() {
+        private void RenderPositionTab() {
             if (_currentRailIndex < 0) {
                 return;
             }
@@ -632,10 +688,9 @@ namespace Railcam2D {
             EditorGUILayout.LabelField("", GUILayout.Width(18f));
             EditorGUILayout.LabelField("Position", GUILayout.MinWidth(120f));
             EditorGUILayout.LabelField("", GUILayout.Width(36f));
-            EditorGUILayout.LabelField("Tracking", GUILayout.Width(60f));
             EditorGUILayout.EndHorizontal();
 
-            List<RailNode> nodes = rail.Nodes;
+            var nodes = rail.Nodes;
 
             for (int i = 0; i < nodes.Count; ++i) {
                 var node = nodes[i];
@@ -650,7 +705,7 @@ namespace Railcam2D {
                         : (nodes[i].Position + nodes[i - 1].Position) * 0.5f;
 
                     Undo.RecordObject(rail, "Add rail node");
-                    AddRailNode(rail, i, newNodePos);
+                    InsertRailNode(rail, i, newNodePos);
                     _repaintScene = true;
                 }
 
@@ -662,28 +717,13 @@ namespace Railcam2D {
                     _repaintScene = true;
                 }
 
-                var oldGUIColor = GUI.color;
-                GUI.color = node.TrackingAxis == TrackingAxis.XY
-                    ? new Color32(125, 110, 201, 255)
-                    : node.TrackingAxis == TrackingAxis.X
-                    ? new Color32(134, 227, 110, 255)
-                    : new Color32(255, 229, 123, 255);
-
-                var newTrackingAxis = (TrackingAxis)EditorGUILayout.EnumPopup(node.TrackingAxis, GUILayout.Width(60f));
-                if (node.TrackingAxis != newTrackingAxis) {
-                    Undo.RecordObject(rail, "Change node tracking axis");
-                    node.TrackingAxis = newTrackingAxis;
-                }
-
-                GUI.color = oldGUIColor;
-
                 if (GUILayout.Button(new GUIContent("\u002b", "Insert node after"), EditorStyles.miniButton, GUILayout.Width(18f))) {
                     var newNodePos = i == nodes.Count - 1
                         ? nodes[i].Position + new Vector3(2f, 2f, 0f)
                         : (nodes[i].Position + nodes[i + 1].Position) * 0.5f;
 
                     Undo.RecordObject(rail, "Add rail node");
-                    AddRailNode(rail, i + 1, newNodePos);
+                    InsertRailNode(rail, i + 1, newNodePos);
                     _repaintScene = true;
                 }
 
@@ -696,7 +736,7 @@ namespace Railcam2D {
             }
         }
 
-        private void RenderAdvancedRailInterface() {
+        private void RenderCurveTab() {
             if (_currentRailIndex < 0) {
                 return;
             }
@@ -765,6 +805,54 @@ namespace Railcam2D {
                         _repaintScene = true;
                     }
                 }
+
+                EditorGUILayout.EndHorizontal();
+            }
+        }
+
+        private void RenderAdvancedTab() {
+            if (_currentRailIndex < 0) {
+                return;
+            }
+
+            var rail = _rails[_currentRailIndex];
+
+            if (rail == null) {
+                return;
+            }
+
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.LabelField("Node", GUILayout.Width(30f));
+            EditorGUILayout.LabelField("Tracking", GUILayout.Width(60f));
+            EditorGUILayout.EndHorizontal();
+
+            var xyColor = _settings.FindProperty("rail_node_tracking_xy_color").colorValue;
+            var xColor = _settings.FindProperty("rail_node_tracking_x_color").colorValue;
+            var yColor = _settings.FindProperty("rail_node_tracking_y_color").colorValue;
+
+            var nodes = rail.Nodes;
+
+            for (int i = 0; i < nodes.Count - 1; ++i) {
+                var node = nodes[i];
+                EditorGUILayout.BeginHorizontal();
+
+                EditorGUILayout.LabelField(i.ToString(), GUILayout.Width(30f));
+
+                var oldGUIColor = GUI.color;
+                GUI.color = node.TrackingAxis == TrackingAxis.XY
+                    ? xyColor
+                    : node.TrackingAxis == TrackingAxis.X
+                    ? xColor
+                    : yColor;
+
+                var newTrackingAxis = (TrackingAxis)EditorGUILayout.EnumPopup(node.TrackingAxis, GUILayout.Width(60f));
+                if (node.TrackingAxis != newTrackingAxis) {
+                    Undo.RecordObject(rail, "Change node tracking axis");
+                    node.TrackingAxis = newTrackingAxis;
+                    _repaintScene = true;
+                }
+
+                GUI.color = oldGUIColor;
 
                 EditorGUILayout.EndHorizontal();
             }
