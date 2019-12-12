@@ -110,7 +110,7 @@ namespace Railcam2D {
                 if (controlPoints.Length < 1) {
                     Handles.DrawAAPolyLine(lineTex, width, node.Position, nextNode.Position);
                 } else if (controlPoints.Length == 1) {
-                    Handles.DrawBezier(node.Position, nextNode.Position, controlPoints[0], controlPoints[0], Handles.color, lineTex, width);
+                    Handles.DrawBezier(node.Position, nextNode.Position, node.Position + ((controlPoints[0] - node.Position) * 2 / 3), nextNode.Position + ((controlPoints[0] - nextNode.Position) * 2 / 3), Handles.color, lineTex, width);
                 } else {
                     Handles.DrawBezier(node.Position, nextNode.Position, controlPoints[0], controlPoints[1], Handles.color, lineTex, width);
                 }
@@ -209,6 +209,9 @@ namespace Railcam2D {
                 : new Vector3(buttonOffsetSize, buttonOffsetSize, buttonOffsetSize);
 
             for (int i = 0; i < nodes.Count; i++) {
+
+                var node = nodes[i];
+
                 if (i == 0) {
                     var pos = nodes[i].Position - new Vector3(buttonOffset.x, buttonOffset.y, 0);
                     if (Handles.Button(pos, Quaternion.identity, size, size, Handles.RectangleHandleCap)) {
@@ -217,7 +220,11 @@ namespace Railcam2D {
                 }
 
                 if (i < nodes.Count - 1) {
-                    var pos = (nodes[i].Position + nodes[i + 1].Position) / 2;
+                    var pos = node.ControlPoints.Length > 1
+                        ? CurveUtilities.GetCubicInterpolatedPoint(node.Position, node.ControlPoints[0], node.ControlPoints[1], nodes[i + 1].Position, 0.5f)
+                        : node.ControlPoints.Length == 1
+                        ? CurveUtilities.GetQuadraticInterpolatedPoint(node.Position, node.ControlPoints[0], nodes[i + 1].Position, 0.5f)
+                        : (nodes[i].Position + nodes[i + 1].Position) / 2;
 
                     if (isGridSnapOn) {
                         pos.x = Mathf.Round(pos.x / snapSize.x) * snapSize.x;
@@ -426,6 +433,10 @@ namespace Railcam2D {
                 _currentRailIndex = -1;
             }
 
+            if (_currentRailIndex == -1 && _rails.Count > 0) {
+                _currentRailIndex = 0;
+            }
+
             // Occurs when values have been changed that are represented visually on the Scene View
             if (_repaintScene) {
                 SceneView.RepaintAll();
@@ -491,12 +502,10 @@ namespace Railcam2D {
         /// <summary>Creates a Button that adds a child object with a Rail component to the game object</summary>
         /// <param name="railManager">The RailManager component selected in the Inspector</param>
         private void AddNewRailButton(RailManager railManager) {
-            // Disallows rails being added when Editor in Play Mode
             if (EditorApplication.isPlaying) {
                 GUI.enabled = false;
             }
 
-            // Button to add a rail
             _content = new GUIContent("New Rail", "Add a new rail object to the scene");
             if (GUILayout.Button(_content, GUILayout.Width(96f), GUILayout.Height(24f))) {
                 var nameIndexes = new int[_rails.Count];
@@ -512,18 +521,12 @@ namespace Railcam2D {
                 var index = nameIndexes.Length < 1 ? 0 : nameIndexes.Max() + 1;
 
                 AddRailObjectAsChild(railManager.gameObject, index);
-
-                // TODO: switch to new rail on update
-                // _currentRailIndex = _rails.Count - 1;
             }
 
             GUI.enabled = true;
         }
 
-        /// <summary>Displays a list of Rail components as a set of Buttons</summary>
         private void RenderRailPopup() {
-            // TODO: Why does this not populate 2 rails with same name?? It should!
-
             var railNames = new string[_rails.Count];
             for (var i = 0; i < _rails.Count; ++i) {
                 railNames[i] = _rails[i].name;

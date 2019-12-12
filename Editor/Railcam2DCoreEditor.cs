@@ -5,7 +5,6 @@ using UnityEngine;
 namespace Railcam2D {
     [CustomEditor(typeof(Railcam2DCore))]
     public class Railcam2DCoreEditor : Editor {
-        #region Private Variables
         // Used for labels and tooltips
         private GUIContent _content;
 
@@ -20,9 +19,6 @@ namespace Railcam2D {
 
         private SerializedObject _settings;
 
-        #endregion
-
-        #region Enable
         public void OnEnable() {
             var railcam2DCore = (Railcam2DCore)target;
             if (target == null)
@@ -32,9 +28,7 @@ namespace Railcam2D {
 
             _rails = Utilities.GetRailsFromChildren(railcam2DCore.gameObject, true);
         }
-        #endregion
 
-        #region SceneGUI
         public void OnSceneGUI() {
             var railcam2DCore = (Railcam2DCore)target;
             if (target == null)
@@ -54,8 +48,7 @@ namespace Railcam2D {
                         continue;
                     }
 
-                    // TODO: render rail path here
-
+                    RenderRailPath(rail);
                 }
             }
 
@@ -69,9 +62,47 @@ namespace Railcam2D {
                 }
             }
         }
-        #endregion
 
-        #region InspectorGUI
+        public void RenderRailPath(Rail rail) {
+            var nodes = rail.Nodes;
+            if (nodes.Count < 2) {
+                return;
+            }
+
+            var oldHandleColor = Handles.color;
+            var xyColor = _settings.FindProperty("rail_node_tracking_xy_color").colorValue;
+            var xColor = _settings.FindProperty("rail_node_tracking_x_color").colorValue;
+            var yColor = _settings.FindProperty("rail_node_tracking_y_color").colorValue;
+            var width = _settings.FindProperty("rail_width").floatValue;
+            var isAntialiasingEnabled = _settings.FindProperty("is_antialiasing_enabled").boolValue;
+
+            var lineTex = new Texture2D(1, 3);
+
+            if (isAntialiasingEnabled) {
+                lineTex.SetPixels(new Color[] { new Color(1, 1, 1, 0), new Color(0.75f, 0.75f, 0.75f, 1), new Color(1, 1, 1, 1) }, 0);
+            } else {
+                lineTex.SetPixels(new Color[] { new Color(1, 1, 1, 1), new Color(1, 1, 1, 1), new Color(1, 1, 1, 1) }, 0);
+            }
+
+            for (var i = 0; i < nodes.Count - 1; ++i) {
+                var node = nodes[i];
+                var nextNode = nodes[i + 1];
+                var controlPoints = node.ControlPoints;
+
+                Handles.color = node.TrackingAxis == TrackingAxis.XY ? xyColor : node.TrackingAxis == TrackingAxis.X ? xColor : yColor;
+
+                if (controlPoints.Length < 1) {
+                    Handles.DrawAAPolyLine(lineTex, width, node.Position, nextNode.Position);
+                } else if (controlPoints.Length == 1) {
+                    Handles.DrawBezier(node.Position, nextNode.Position, controlPoints[0], controlPoints[0], Handles.color, lineTex, width);
+                } else {
+                    Handles.DrawBezier(node.Position, nextNode.Position, controlPoints[0], controlPoints[1], Handles.color, lineTex, width);
+                }
+            }
+
+            Handles.color = oldHandleColor;
+        }
+
         public override void OnInspectorGUI() {
             var railcam2DCore = (Railcam2DCore)target;
             if (target == null)
@@ -83,9 +114,7 @@ namespace Railcam2D {
 
             DrawMainEditor(railcam2DCore);
         }
-        #endregion
 
-        #region Private Methods
         /// <summary>Returns StartOnRailDropDownIndex based on Railcam2D.StartOnRail</summary>
         /// <param name="railcam2DCore">The Railcam2DCore component selected in the Inspector</param>
         private int GetStartOnRailDropDownIndex(Railcam2DCore railcam2DCore) {
@@ -335,6 +364,5 @@ namespace Railcam2D {
             GUI.color = oldGUIColor;
             EditorGUILayout.EndHorizontal();
         }
-        #endregion
     }
 }
