@@ -17,17 +17,15 @@ MonoBehaviour:
   rail_node_create_button_size: 0.05
   control_point_line_width: 2
   control_point_handle_size: 0.1
-  rail_node_tracking_xy_color: {r: 1, g: 0.8, b: 0, a: 1}
-  rail_node_tracking_x_color: {r: 0, g: 1, b: 0.7851589, a: 1}
-  rail_node_tracking_y_color: {r: 0, g: 0.6190567, b: 1, a: 1}
+  rail_node_tracking_xy_color: {r: 1, g: 0.84000003, b: 0.19999999, a: 1}
+  rail_node_tracking_x_color: {r: 1, g: 0.19999999, b: 0.36000022, a: 1}
+  rail_node_tracking_y_color: {r: 0.19999999, g: 0.7599999, b: 1, a: 1}
   rail_node_create_button_color: {r: 1, g: 1, b: 1, a: 1}
-  rail_node_handle_color: {r: 1, g: 0.8, b: 0, a: 1}
+  rail_node_handle_color: {r: 1, g: 1, b: 1, a: 1}
   rail_node_delete_button_color: {r: 1, g: 0, b: 0, a: 1}
-  quadratic_control_point_handle_color: {r: 0.8, g: 0, b: 0.5019608, a: 1}
-  cubic_control_point_1_handle_color: {r: 0.8, g: 0, b: 0.5019608, a: 1}
-  cubic_control_point_2_handle_color: {r: 0.8, g: 1, b: 0, a: 1}
-  control_point_1_line_color: {r: 0.8, g: 0, b: 0.5, a: 1}
-  control_point_2_line_color: {r: 0.8, g: 1, b: 0, a: 1}
+  control_point_handle_color: {r: 1, g: 1, b: 1, a: 1}
+  control_point_line_1_color: {r: 1, g: 1, b: 1, a: 1}
+  control_point_line_2_color: {r: 1, g: 1, b: 1, a: 1}
   rail_name_text_color: {r: 1, g: 1, b: 1, a: 1}
   rail_name_text_size: 11
   rail_name_text_background_color: {r: 0, g: 0, b: 0, a: 0.2509804}

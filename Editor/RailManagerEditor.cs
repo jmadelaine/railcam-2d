@@ -116,12 +116,10 @@ namespace Railcam2D {
 
                 Handles.color = node.TrackingAxis == TrackingAxis.XY ? xyColor : node.TrackingAxis == TrackingAxis.X ? xColor : yColor;
 
-                if (controlPoints.Length < 1) {
+                if (controlPoints.Length == 0) {
                     Handles.DrawAAPolyLine(lineTex, width, node.Position, nextNode.Position);
-                } else if (controlPoints.Length == 1) {
-                    Handles.DrawBezier(node.Position, nextNode.Position, node.Position + ((controlPoints[0] - node.Position) * 2 / 3), nextNode.Position + ((controlPoints[0] - nextNode.Position) * 2 / 3), Handles.color, lineTex, width);
                 } else {
-                    Handles.DrawBezier(node.Position, nextNode.Position, controlPoints[0], controlPoints[1], Handles.color, lineTex, width);
+                    Handles.DrawBezier(node.Position, nextNode.Position, node.Position + ((controlPoints[0] - node.Position) * 2 / 3), nextNode.Position + ((controlPoints[0] - nextNode.Position) * 2 / 3), Handles.color, lineTex, width);
                 }
             }
 
@@ -229,10 +227,8 @@ namespace Railcam2D {
                 }
 
                 if (i < nodes.Count - 1) {
-                    var pos = node.ControlPoints.Length > 1
-                        ? CurveUtilities.GetCubicInterpolatedPoint(node.Position, node.ControlPoints[0], node.ControlPoints[1], nodes[i + 1].Position, 0.5f)
-                        : node.ControlPoints.Length == 1
-                        ? CurveUtilities.GetQuadraticInterpolatedPoint(node.Position, node.ControlPoints[0], nodes[i + 1].Position, 0.5f)
+                    var pos = node.ControlPoints.Length > 0
+                        ? QuadraticBezierUtilities.GetInterpolatedPoint(node.Position, node.ControlPoints[0], nodes[i + 1].Position, 0.5f)
                         : (nodes[i].Position + nodes[i + 1].Position) / 2;
 
                     if (isGridSnapOn) {
@@ -261,12 +257,9 @@ namespace Railcam2D {
         public void RenderNodesControlPointsPositionHandles(Rail rail, bool isGridSnapOn) {
             var oldHandleColor = Handles.color;
 
-            var quadraticHandleColor = _settings.FindProperty("quadratic_control_point_handle_color").colorValue;
-            var cubicHandle1Color = _settings.FindProperty("cubic_control_point_1_handle_color").colorValue;
-            var cubicHandle2Color = _settings.FindProperty("cubic_control_point_2_handle_color").colorValue;
-            var line1Color = _settings.FindProperty("control_point_1_line_color").colorValue;
-            var line2Color = _settings.FindProperty("control_point_2_line_color").colorValue;
-
+            var handleColor = _settings.FindProperty("control_point_handle_color").colorValue;
+            var line1Color = _settings.FindProperty("control_point_line_1_color").colorValue;
+            var line2Color = _settings.FindProperty("control_point_line_2_color").colorValue;
             var size = _settings.FindProperty("control_point_handle_size").floatValue * HandleUtility.GetHandleSize(Vector3.zero);
             var width = _settings.FindProperty("control_point_line_width").floatValue;
             var snapSize = _settings.FindProperty("grid_snap_size").vector3Value;
@@ -287,10 +280,10 @@ namespace Railcam2D {
                 var node = nodes[i];
                 var nextNode = nodes[i + 1];
 
-                if (node.ControlPoints.Length == 1) {
+                if (node.ControlPoints.Length > 0) {
 
-                    Handles.color = quadraticHandleColor;
-                    var newControlPoint0 = Handles.FreeMoveHandle(node.ControlPoints[0], Quaternion.identity, size, snapSize, Handles.RectangleHandleCap);
+                    Handles.color = handleColor;
+                    var newControlPoint0 = Handles.FreeMoveHandle(node.ControlPoints[0], Quaternion.identity, size, snapSize, Handles.CircleHandleCap);
                     if (node.ControlPoints[0] != newControlPoint0) {
                         Undo.RecordObject(rail, "Move control point");
                         node.ControlPoints[0] = newControlPoint0;
@@ -300,28 +293,6 @@ namespace Railcam2D {
                     Handles.DrawAAPolyLine(lineTex, width, node.Position, node.ControlPoints[0]);
                     Handles.color = line2Color;
                     Handles.DrawAAPolyLine(lineTex, width, nextNode.Position, node.ControlPoints[0]);
-
-                } else if (node.ControlPoints.Length > 1) {
-
-                    Handles.color = cubicHandle1Color;
-                    var newControlPoint0 = Handles.FreeMoveHandle(node.ControlPoints[0], Quaternion.identity, size, snapSize, Handles.RectangleHandleCap);
-                    if (node.ControlPoints[0] != newControlPoint0) {
-                        Undo.RecordObject(rail, "Move control point");
-                        node.ControlPoints[0] = newControlPoint0;
-                    }
-
-                    Handles.color = line1Color;
-                    Handles.DrawAAPolyLine(lineTex, width, node.Position, node.ControlPoints[0]);
-                    Handles.color = cubicHandle2Color;
-
-                    var newControlPoint1 = Handles.FreeMoveHandle(node.ControlPoints[1], Quaternion.identity, size, snapSize, Handles.RectangleHandleCap);
-                    if (node.ControlPoints[1] != newControlPoint1) {
-                        Undo.RecordObject(rail, "Move control point");
-                        node.ControlPoints[1] = newControlPoint1;
-                    }
-
-                    Handles.color = line2Color;
-                    Handles.DrawAAPolyLine(lineTex, width, nextNode.Position, node.ControlPoints[1]);
                 }
             }
 
@@ -404,14 +375,9 @@ namespace Railcam2D {
         public Vector3[] CreateControlPoints(Vector3 a0, Vector3 a1, CurveType curveType) {
             if (curveType == CurveType.Linear) {
                 return new Vector3[0];
-            } else if (curveType == CurveType.Quadratic) {
-                return new Vector3[1] {
-                ((a0 + a1) / 2) + (Vector3.Cross(a0, a1).normalized * 2)
-                };
             } else {
-                return new Vector3[2] {
-                    ((a0 + a1) * 0.25f) + (Vector3.Cross(a0, a1) / 2),
-                    ((a0 + a1) * 0.75f) + (Vector3.Cross(a0, a1) / 2)
+                return new Vector3[1] {
+                    ((a0 + a1) / 2) + (Vector3.Cross(a0, a1).normalized * 2)
                 };
             }
         }
@@ -422,39 +388,18 @@ namespace Railcam2D {
         }
 
         public void UpdateRailNodeCurve(RailNode node, CurveType curveType) {
-            var currentControlPoints = node.ControlPoints;
+            if ((curveType == CurveType.Linear && node.ControlPoints.Length == 0)
+                || (curveType == CurveType.Quadratic && node.ControlPoints.Length > 0)) {
+                return;
+            }
 
             if (curveType == CurveType.Linear) {
                 node.ControlPoints = new Vector3[0];
-            } else if (curveType == CurveType.Quadratic) {
-                if (node.ControlPoints.Length > 0) {
-                node.ControlPoints = new Vector3[] {
-                node.ControlPoints[0]
-                    };
-                } else {
-                    // TODO: create new control point at appropriate position
-                    node.ControlPoints = new Vector3[] {
-                        Vector3.zero
-                    };
-                }
             } else {
-                if (node.ControlPoints.Length > 1) {
-                    node.ControlPoints = new Vector3[] {
-                        node.ControlPoints[0],
-                        node.ControlPoints[1]
-                    };
-                } else if (node.ControlPoints.Length > 0) {
-                    node.ControlPoints = new Vector3[] {
-                        node.ControlPoints[0],
-                        Vector3.zero
-                    };
-                } else {
-                    // TODO: create new control point at appropriate position
-                    node.ControlPoints = new Vector3[] {
-                        Vector3.zero,
-                        Vector3.zero,
-                    };
-                }
+                // TODO: create new control point at appropriate position
+                node.ControlPoints = new Vector3[] {
+                    Vector3.zero
+                };
             }
         }
 
@@ -779,29 +724,13 @@ namespace Railcam2D {
                     alignment = TextAnchor.MiddleCenter
                 };
 
-                if (node.ControlPoints.Length < 1) {
+                if (node.ControlPoints.Length == 0) {
                     GUILayout.Label("No control points", bodyStyle);
-                } else if (node.ControlPoints.Length == 1) {
-                    var newControlPoint0 = EditorGUILayout.Vector3Field(GUIContent.none, node.ControlPoints[0], GUILayout.MinWidth(120f));
-                    if (node.ControlPoints[0] != newControlPoint0) {
-                        Undo.RecordObject(rail, "Move control point");
-                        node.ControlPoints[0] = newControlPoint0;
-                        _repaintScene = true;
-                    }
-
-                    GUILayout.Label("No second control point", bodyStyle);
                 } else {
                     var newControlPoint0 = EditorGUILayout.Vector3Field(GUIContent.none, node.ControlPoints[0], GUILayout.MinWidth(120f));
                     if (node.ControlPoints[0] != newControlPoint0) {
                         Undo.RecordObject(rail, "Move control point");
                         node.ControlPoints[0] = newControlPoint0;
-                        _repaintScene = true;
-                    }
-
-                    var newControlPoint1 = EditorGUILayout.Vector3Field(GUIContent.none, node.ControlPoints[1], GUILayout.MinWidth(120f));
-                    if (node.ControlPoints[1] != newControlPoint1) {
-                        Undo.RecordObject(rail, "Move control point");
-                        node.ControlPoints[1] = newControlPoint1;
                         _repaintScene = true;
                     }
                 }

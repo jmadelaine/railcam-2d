@@ -1,20 +1,18 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Railcam2D {
-    public static class CurveUtilities {
-        public static Vector3 GetClosestPointOnCurve(Vector3 p, Vector3 a0, Vector3 a1, Vector2 c0) {
-            var Ax = c0.x - a0.x;
-            var Ay = c0.y - a0.y;
-            var Bx = a0.x - 2 * c0.x + a1.x;
-            var By = a0.y - 2 * c0.y + a1.y;
-            var Cx = a0.x - p.x;
-            var Cy = a0.y - p.y;
+    public static class QuadraticBezierUtilities {
+        public static Vector3 GetClosestPointOnQuadraticBezier(Vector3 p, Vector3 a0, Vector3 a1, Vector3 c0) {
+            var a0c0 = c0 - a0;
+            var c0_ = a1 - c0 - a0c0;
+            var pa0 = a0 - p;
 
-            var a = Bx * Bx + By * By;
-            var b = 3 * (Ax * Bx + Ay * By);
-            var c = 2 * (Ax * Ax + Ay * Ay) + Cx * Bx + Cy * By;
-            var d = Cx * Ax + Cy * Ay;
+            var a = c0_.x * c0_.x + c0_.y * c0_.y;
+            var b = 3 * (a0c0.x * c0_.x + a0c0.y * c0_.y);
+            var c = 2 * (a0c0.x * a0c0.x + a0c0.y * a0c0.y) + pa0.x * c0_.x + pa0.y * c0_.y;
+            var d = pa0.x * a0c0.x + pa0.y * a0c0.y;
 
             var solutions = SolveCubicEquationWithCardanoMethod(a, b, c, d);
 
@@ -27,11 +25,10 @@ namespace Railcam2D {
                 var posMinX = 0f;
                 var posMinY = 0f;
 
-                // find the closest point:
                 for (var i = 0; i < solutions.Length; ++i) {
                     var t = solutions[i];
                     if (t >= 0 && t <= 1) {
-                        var pos = GetQuadraticInterpolatedPoint(a0, a1, c0, t);
+                        var pos = GetInterpolatedPoint(a0, c0, a1, t);
                         var dist = (p - pos).sqrMagnitude;
                         if (dist < sqrMagMin) {
                             tMin = t;
@@ -58,29 +55,29 @@ namespace Railcam2D {
             return a < 0 ? -Mathf.Pow(-a, 1f / 3) : Mathf.Pow(a, 1f / 3);
         }
 
-        public static float[] GetYOnBezier(float p0, float p1, float p2, float p3, float x) {
-            p0 -= x;
-            p1 -= x;
-            p2 -= x;
-            p3 -= x;
-
-            var roots = SolveCubicEquationWithCardanoMethod(
-                p3 - 3 * p2 + 3 * p1 - p0,
-                3 * p2 - 6 * p1 + 3 * p0,
-                3 * p1 - 3 * p0,
-                p0
-            );
-
-            var result = new List<float>();
-
-            for (var i = 0; i < roots.Length; i++) {
-                var root = roots[i];
-                if (root >= 0 && root <= 1) {
-                    result.Add(root);
-                }
+        public static float[] GetTOnBezier(float p0, float p1, float p2, float p) {
+            var a = p0 - 2 * p1 + p2;
+            if (a == 0) {
+                a = 0.00000001f;
             }
 
-            return result.ToArray();
+            var b = 2 * (p1 - p0);
+            var c = p0 - p;
+
+            return SolveQuadraticEquation(a, b, c);
+        }
+
+        public static float[] SolveQuadraticEquation(float a, float b, float c) {
+            var discriminant = b * b - 4f * a * c;
+
+            if (discriminant < 0f) {
+                return new float[0];
+            } else {
+                return new float[2] {
+                    (-b + Mathf.Sqrt(discriminant)) / (2f * a),
+                    (-b - Mathf.Sqrt(discriminant)) / (2f * a)
+                };
+            }
         }
 
         public static float[] SolveCubicEquationWithCardanoMethod(float a, float b, float c, float d) {
@@ -126,22 +123,15 @@ namespace Railcam2D {
             }
         }
 
-        public static Vector3 GetLinearInterpolatedPoint(Vector3 a0, Vector3 a1, float t) {
-            return a0 * (1 - t)
-                + a1 * t;
-        }
+        // public static Vector3 GetLinearInterpolatedPoint(Vector3 a0, Vector3 a1, float t) {
+        //     return a0 * (1 - t)
+        //         + a1 * t;
+        // }
 
-        public static Vector3 GetQuadraticInterpolatedPoint(Vector3 a0, Vector3 c0, Vector3 a1, float t) {
+        public static Vector3 GetInterpolatedPoint(Vector3 a0, Vector3 c0, Vector3 a1, float t) {
             return a0 * (1 - t) * (1 - t)
                 + c0 * 2 * t * (1 - t)
                 + a1 * t * t;
-        }
-
-        public static Vector3 GetCubicInterpolatedPoint(Vector3 a0, Vector3 c0, Vector3 c1, Vector3 a1, float t) {
-            return a0 * (1 - t) * (1 - t) * (1 - t)
-                + c0 * 3 * t * (1 - t) * (1 - t)
-                + c1 * 3 * t * t * (1 - t)
-                + a1 * t * t * t;
         }
     }
 }

@@ -29,15 +29,11 @@ namespace Railcam2D {
         [SerializeField]
         private Color rail_node_delete_button_color;
         [SerializeField]
-        private Color quadratic_control_point_handle_color;
+        private Color control_point_handle_color;
         [SerializeField]
-        private Color cubic_control_point_1_handle_color;
+        private Color control_point_line_1_color;
         [SerializeField]
-        private Color cubic_control_point_2_handle_color;
-        [SerializeField]
-        private Color control_point_1_line_color;
-        [SerializeField]
-        private Color control_point_2_line_color;
+        private Color control_point_line_2_color;
         [SerializeField]
         private Color rail_name_text_color;
         [SerializeField]
@@ -81,11 +77,9 @@ namespace Railcam2D {
                 settings.rail_node_handle_color = new Color(1f, 0.8f, 0f);
                 settings.rail_node_create_button_color = new Color(1f, 1f, 1f);
                 settings.rail_node_delete_button_color = new Color(1f, 1f, 1f);
-                settings.quadratic_control_point_handle_color = new Color(1f, 1f, 1f);
-                settings.cubic_control_point_1_handle_color = new Color(1f, 1f, 1f);
-                settings.cubic_control_point_2_handle_color = new Color(1f, 1f, 1f);
-                settings.control_point_1_line_color = new Color(1f, 1f, 1f);
-                settings.control_point_2_line_color = new Color(1f, 1f, 1f);
+                settings.control_point_handle_color = new Color(1f, 1f, 1f);
+                settings.control_point_line_1_color = new Color(1f, 1f, 1f);
+                settings.control_point_line_2_color = new Color(1f, 1f, 1f);
                 settings.rail_name_text_color = new Color(1f, 1f, 1f);
                 settings.rail_name_text_size = 1;
                 settings.rail_name_text_background_color = new Color(1f, 1f, 1f);
@@ -158,11 +152,9 @@ namespace Railcam2D {
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_node_handle_color"), new GUIContent("node handle"));
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_node_create_button_color"), new GUIContent("node create button"));
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_node_delete_button_color"), new GUIContent("node delete button"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("quadratic_control_point_handle_color"), new GUIContent("quadratic control point handle"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("cubic_control_point_1_handle_color"), new GUIContent("cubic control point 1 handle"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_1_line_color"), new GUIContent("control point 1 line"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("cubic_control_point_2_handle_color"), new GUIContent("cubic control point 2 handle"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_2_line_color"), new GUIContent("control point 2 line"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_handle_color"), new GUIContent("control point handle"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_line_1_color"), new GUIContent("control point line 1"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_line_2_color"), new GUIContent("control point line 2"));
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_name_text_color"), new GUIContent("name text"));
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_name_text_background_color"), new GUIContent("name background"));
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_node_index_text_color"), new GUIContent("node index text"));

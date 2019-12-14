@@ -91,12 +91,10 @@ namespace Railcam2D {
 
                 Handles.color = node.TrackingAxis == TrackingAxis.XY ? xyColor : node.TrackingAxis == TrackingAxis.X ? xColor : yColor;
 
-                if (controlPoints.Length < 1) {
+                if (controlPoints.Length == 0) {
                     Handles.DrawAAPolyLine(lineTex, width, node.Position, nextNode.Position);
-                } else if (controlPoints.Length == 1) {
-                    Handles.DrawBezier(node.Position, nextNode.Position, controlPoints[0], controlPoints[0], Handles.color, lineTex, width);
                 } else {
-                    Handles.DrawBezier(node.Position, nextNode.Position, controlPoints[0], controlPoints[1], Handles.color, lineTex, width);
+                    Handles.DrawBezier(node.Position, nextNode.Position, node.Position + ((controlPoints[0] - node.Position) * 2 / 3), nextNode.Position + ((controlPoints[0] - nextNode.Position) * 2 / 3), Handles.color, lineTex, width);
                 }
             }
 
