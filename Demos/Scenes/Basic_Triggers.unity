@@ -1285,29 +1285,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Nodes:
-  - Position: {x: -45.091213, y: 13.462547, z: 0}
+  - Position: {x: -18.343014, y: 4.824195, z: 1.1875}
     TrackingAxis: 1
     ControlPoints:
-    - {x: -42.617046, y: -2.484478, z: 0}
-  - Position: {x: -38.071598, y: 6.3646526, z: 0}
+    - {x: -7.2133503, y: 10.896367, z: -0.8125}
+  - Position: {x: 1.7067547, y: 7.4627924, z: -0.609375}
     TrackingAxis: 1
     ControlPoints:
-    - {x: -33.66341, y: 23.420818, z: -2}
-  - Position: {x: -30.286247, y: 5.3171988, z: 0}
-    TrackingAxis: 1
-    ControlPoints:
-    - {x: -26.639889, y: -8.364427, z: 2}
-  - Position: {x: -24.495604, y: 5.154955, z: 1}
-    TrackingAxis: 1
-    ControlPoints:
-    - {x: -19.962109, y: 19.674614, z: 1.890625}
-  - Position: {x: -7.197474, y: 4.7341948, z: 1.1953125}
+    - {x: 10.017782, y: 2.071231, z: 1.421875}
+  - Position: {x: 17.847084, y: 6.385371, z: -0.484375}
     TrackingAxis: 0
     ControlPoints:
-    - {x: -1.556148, y: -4.3922396, z: -1.390625}
-  - Position: {x: 48.147755, y: 8.566639, z: 0}
-    TrackingAxis: 0
-    ControlPoints: []
+    - {x: 59.84611, y: 21.09102, z: 1.73744}
 --- !u!4 &933021526
 Transform:
   m_ObjectHideFlags: 0
@@ -2147,6 +2136,7 @@ GameObject:
   - component: {fileID: 1873784165}
   - component: {fileID: 1873784164}
   - component: {fileID: 1873784166}
+  - component: {fileID: 1873784169}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -2190,8 +2180,8 @@ MonoBehaviour:
   FollowY: 1
   OffsetX: 0
   OffsetY: 0
-  SmoothX: 0
-  SmoothY: 0
+  SmoothX: 1
+  SmoothY: 1
   BoundX: 0.67
   BoundY: 0.67
 --- !u!20 &1873784167
@@ -2252,6 +2242,18 @@ Transform:
   m_Father: {fileID: 0}
   m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1873784169
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1873784163}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b272f106554fa7e4f86b480e05cc7c15, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1980997094
 GameObject:
   m_ObjectHideFlags: 0

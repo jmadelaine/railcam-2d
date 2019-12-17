@@ -1,10 +1,20 @@
-using System.Collections.Generic;
-using System.Linq;
+using System;
 using UnityEngine;
 
 namespace Railcam2D {
     public static class QuadraticBezierUtilities {
-        public static Vector3 GetClosestPointOnQuadraticBezier(Vector3 p, Vector3 a0, Vector3 a1, Vector3 c0) {
+        public static Vector3 GetPoint(Vector3 a0, Vector3 c0, Vector3 a1, float t) {
+            return a0 * (1 - t) * (1 - t)
+                + c0 * 2 * t * (1 - t)
+                + a1 * t * t;
+        }
+
+        public static float GetClosestTToPoint(Vector3 p, Vector3 a0, Vector3 c0, Vector3 a1, TrackingAxis axis = TrackingAxis.XY) {
+
+            if (axis == TrackingAxis.X || axis == TrackingAxis.Y) {
+                return GetClosestTToPointSingleAxis(p, a0, c0, a1, axis);
+            }
+
             var a0c0 = c0 - a0;
             var c0_ = a1 - c0 - a0c0;
             var pa0 = a0 - p;
@@ -14,60 +24,72 @@ namespace Railcam2D {
             var c = 2 * (a0c0.x * a0c0.x + a0c0.y * a0c0.y) + pa0.x * c0_.x + pa0.y * c0_.y;
             var d = pa0.x * a0c0.x + pa0.y * a0c0.y;
 
-            var solutions = SolveCubicEquationWithCardanoMethod(a, b, c, d);
+            var ts = SolveCubicEquation(a, b, c, d);
 
-            var pToA0SqrMag = (p - a0).sqrMagnitude;
-            var pToA1SqrMag = (p - a1).sqrMagnitude;
+            // TODO: clean this up, we are adding 0, and 1 to the ts array.
+            var newArray = new float[ts.Length + 2];
+            Array.Copy(ts, newArray, ts.Length);
+            Array.Copy(new float[] { 0f, 1f }, 0, newArray, ts.Length, 2);
+            ts = newArray;
 
-            if (solutions.Length > 0) {
-                var tMin = float.MaxValue;
-                var sqrMagMin = float.MaxValue;
-                var posMinX = 0f;
-                var posMinY = 0f;
-
-                for (var i = 0; i < solutions.Length; ++i) {
-                    var t = solutions[i];
-                    if (t >= 0 && t <= 1) {
-                        var pos = GetInterpolatedPoint(a0, c0, a1, t);
-                        var dist = (p - pos).sqrMagnitude;
-                        if (dist < sqrMagMin) {
-                            tMin = t;
-                            sqrMagMin = dist;
-                            posMinX = pos.x;
-                            posMinY = pos.y;
-                        }
+            var closestT = float.MaxValue;
+            var sqMagMin = float.MaxValue;
+            for (var i = 0; i < ts.Length; ++i) {
+                var t = ts[i];
+                if (t >= 0 && t <= 1) {
+                    var sqMag = (p - GetPoint(a0, c0, a1, t)).sqrMagnitude;
+                    if (sqMag <= sqMagMin) {
+                        closestT = t;
+                        sqMagMin = sqMag;
                     }
                 }
+            }
 
-                if (tMin >= 0 && tMin <= 1) {
-                    return new Vector2(posMinX, posMinY);
+            return closestT;
+        }
+
+        public static float GetClosestTToPointSingleAxis(Vector3 p, Vector3 a0, Vector3 c0, Vector3 a1, TrackingAxis axis) {
+
+            if (axis == TrackingAxis.XY) {
+                return 0;
+            }
+
+            var ts = axis == TrackingAxis.X ? GetTForCoordinate(p.x, a0.x, c0.x, a1.x) : GetTForCoordinate(p.y, a0.y, c0.y, a1.y);
+
+            var closestT = float.MaxValue;
+            var dMin = float.MaxValue;
+
+            for (var i = 0; i < ts.Length; ++i) {
+                var t = ts[i];
+                if (t >= 0 && t <= 1) {
+                    var point = GetPoint(a0, c0, a1, t);
+                    var d = Mathf.Abs(axis == TrackingAxis.X ? p.y - point.y : p.x - point.x);
+                    if (d <= dMin) {
+                        closestT = t;
+                        dMin = d;
+                    }
                 }
             }
 
-            if (pToA0SqrMag < pToA1SqrMag) {
-                return new Vector2(a0.x, a0.y);
-            } else {
-                return new Vector2(a1.x, a1.y);
-            }
+            var pToA0 = Mathf.Abs(axis == TrackingAxis.X ? p.x - a0.x : p.y - a0.y);
+            var pToA1 = Mathf.Abs(axis == TrackingAxis.X ? p.x - a1.x : p.y - a1.y);
+
+            return closestT != float.MaxValue ? closestT : pToA0 < pToA1 ? 0 : 1;
         }
 
-        public static float RealCubeRoot(float a) {
-            return a < 0 ? -Mathf.Pow(-a, 1f / 3) : Mathf.Pow(a, 1f / 3);
-        }
-
-        public static float[] GetTOnBezier(float p0, float p1, float p2, float p) {
-            var a = p0 - 2 * p1 + p2;
+        public static float[] GetTForCoordinate(float coord, float a0, float c0, float a1) {
+            var a = a0 - 2 * c0 + a1;
             if (a == 0) {
                 a = 0.00000001f;
             }
 
-            var b = 2 * (p1 - p0);
-            var c = p0 - p;
+            var b = 2 * (c0 - a0);
+            var c = a0 - coord;
 
             return SolveQuadraticEquation(a, b, c);
         }
 
-        public static float[] SolveQuadraticEquation(float a, float b, float c) {
+        private static float[] SolveQuadraticEquation(float a, float b, float c) {
             var discriminant = b * b - 4f * a * c;
 
             if (discriminant < 0f) {
@@ -80,58 +102,55 @@ namespace Railcam2D {
             }
         }
 
-        public static float[] SolveCubicEquationWithCardanoMethod(float a, float b, float c, float d) {
+        // Cardano method see [link here]
+        private static float[] SolveCubicEquation(float a, float b, float c, float d) {
             b /= a;
             c /= a;
             d /= a;
-
             var p = (3 * c - b * b) / 3;
             var q = (2 * b * b * b - 9 * b * c + 27 * d) / 27;
 
             if (p == 0) {
                 return new float[1] {
-                RealCubeRoot(-q)
+                GetRealCubeRoot(-q)
                 };
-            } else if (q == 0) {
+            }
+
+            if (q == 0) {
                 return new float[2] {
                 Mathf.Sqrt(-p), -Mathf.Sqrt(-p)
                 };
-            } else {
-                var discriminant = q * q / 4 + p * p * p / 27;
-
-                if (discriminant == 0) {
-                    return new float[1] {
-                    RealCubeRoot(q / 2) - b / 3
-                    };
-                } else if (discriminant > 0) {
-                    return new float[1] {
-                        RealCubeRoot(-(q / 2) + Mathf.Sqrt(discriminant))
-                            - RealCubeRoot((q / 2) + Mathf.Sqrt(discriminant))
-                            - b / 3
-                    };
-                } else {
-                    var r = Mathf.Sqrt(Mathf.Pow(-(p / 3), 3));
-                    var phi = Mathf.Acos(-(q / (2 * r)));
-                    var s = 2 * RealCubeRoot(r);
-
-                    return new float[3] {
-                        s * Mathf.Cos(phi / 3) - b / 3,
-                            s * Mathf.Cos((phi + 2 * Mathf.PI) / 3) - b / 3,
-                            s * Mathf.Cos((phi + 4 * Mathf.PI) / 3) - b / 3
-                    };
-                }
             }
+
+            var discriminant = q * q / 4 + p * p * p / 27;
+
+            if (discriminant == 0) {
+                return new float[1] {
+                GetRealCubeRoot(q / 2) - b / 3
+                };
+            }
+
+            if (discriminant > 0) {
+                return new float[1] {
+                    GetRealCubeRoot(-(q / 2) + Mathf.Sqrt(discriminant))
+                        - GetRealCubeRoot((q / 2) + Mathf.Sqrt(discriminant))
+                        - b / 3
+                };
+            }
+
+            var r = Mathf.Sqrt(Mathf.Pow(-(p / 3), 3));
+            var phi = Mathf.Acos(-(q / (2 * r)));
+            var s = 2 * GetRealCubeRoot(r);
+
+            return new float[3] {
+                s * Mathf.Cos(phi / 3) - b / 3,
+                    s * Mathf.Cos((phi + 2 * Mathf.PI) / 3) - b / 3,
+                    s * Mathf.Cos((phi + 4 * Mathf.PI) / 3) - b / 3
+            };
         }
 
-        // public static Vector3 GetLinearInterpolatedPoint(Vector3 a0, Vector3 a1, float t) {
-        //     return a0 * (1 - t)
-        //         + a1 * t;
-        // }
-
-        public static Vector3 GetInterpolatedPoint(Vector3 a0, Vector3 c0, Vector3 a1, float t) {
-            return a0 * (1 - t) * (1 - t)
-                + c0 * 2 * t * (1 - t)
-                + a1 * t * t;
+        private static float GetRealCubeRoot(float a) {
+            return a < 0 ? -Mathf.Pow(-a, 1f / 3) : Mathf.Pow(a, 1f / 3);
         }
     }
 }

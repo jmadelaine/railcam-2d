@@ -228,7 +228,7 @@ namespace Railcam2D {
 
                 if (i < nodes.Count - 1) {
                     var pos = node.ControlPoints.Length > 0
-                        ? QuadraticBezierUtilities.GetInterpolatedPoint(node.Position, node.ControlPoints[0], nodes[i + 1].Position, 0.5f)
+                        ? QuadraticBezierUtilities.GetPoint(node.Position, node.ControlPoints[0], nodes[i + 1].Position, 0.5f)
                         : (nodes[i].Position + nodes[i + 1].Position) / 2;
 
                     if (isGridSnapOn) {
