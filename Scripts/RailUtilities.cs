@@ -5,7 +5,7 @@ namespace Railcam2D {
     public static class RailUtilities {
 
         /// <summary>Returns Vector3 representing the position the camera should be on the next frame. Used by Railcam 2D Core.</summary>
-        public static Vector3 GetCameraPosition(Rail rail, Vector3 oldCameraPosition, Vector3 targetPosition) {
+        public static Vector2 GetCameraPosition(Rail rail, Vector2 oldCameraPosition, Vector2 targetPosition) {
             var nodes = rail.Nodes;
 
             if (nodes.Count < 2) {
@@ -22,7 +22,7 @@ namespace Railcam2D {
             return GetClosestPointOnCurveByCurveTypeAndTrackingAxis(targetPosition, proximalNode, nodes[nodes.IndexOf(proximalNode) + 1]);
         }
 
-        public static RailNode GetProximalNodeToPoint(Vector3 p, List<RailNode> nodes) {
+        public static RailNode GetProximalNodeToPoint(Vector2 p, List<RailNode> nodes) {
             if (nodes.Count < 2) {
                 return null;
             }
@@ -37,7 +37,7 @@ namespace Railcam2D {
 
                 var proximalPoint = GetClosestPointOnCurveByCurveTypeAndTrackingAxis(p, node, nextNode);
 
-                var sqMag = ((Vector2)proximalPoint - (Vector2)p).sqrMagnitude;
+                var sqMag = (proximalPoint - p).sqrMagnitude;
 
                 if (sqMag <= sqMagMin) {
                     proximalNode = node;
@@ -48,7 +48,7 @@ namespace Railcam2D {
             return proximalNode;
         }
 
-        public static Vector3 GetClosestPointOnCurveByCurveTypeAndTrackingAxis(Vector3 p, RailNode n0, RailNode n1) {
+        public static Vector2 GetClosestPointOnCurveByCurveTypeAndTrackingAxis(Vector2 p, RailNode n0, RailNode n1) {
             return n0.CurveType == CurveType.Linear
                 ? LinearBezierUtilities.GetProximalPointOnLineByTrackingAxis(
                     p,
@@ -65,7 +65,7 @@ namespace Railcam2D {
                         n1.Position, n0.TrackingAxis));
         }
 
-        public static RailNode GetAdjustedProximalNodeToPoint(Vector3 p, RailNode n0, List<RailNode> nodes) {
+        public static RailNode GetAdjustedProximalNodeToPoint(Vector2 p, RailNode n0, List<RailNode> nodes) {
             var n0Index = nodes.IndexOf(n0);
             // TODO: if n0index == nodes.Count, return
             var n1 = nodes[n0Index + 1];

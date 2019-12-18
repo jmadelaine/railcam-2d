@@ -47,7 +47,7 @@ namespace Railcam2D {
         [SerializeField]
         private Color rail_node_index_text_background_color;
         [SerializeField]
-        private Vector3 grid_snap_size;
+        private Vector2 grid_snap_size;
         [SerializeField]
         private CurveType rail_node_default_curve_type;
         [SerializeField]
@@ -86,7 +86,7 @@ namespace Railcam2D {
                 settings.rail_node_index_text_color = new Color(1f, 1f, 1f);
                 settings.rail_node_index_text_size = 1;
                 settings.rail_node_index_text_background_color = new Color(1f, 1f, 1f);
-                settings.grid_snap_size = new Vector3(1, 1, 1);
+                settings.grid_snap_size = new Vector2(1, 1);
                 settings.rail_node_default_curve_type = CurveType.Linear;
                 settings.rail_node_default_tracking_axis = TrackingAxis.XY;
                 settings.on_create_rail_node_inherit_curve_type = true;

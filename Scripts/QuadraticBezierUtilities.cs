@@ -3,13 +3,13 @@ using UnityEngine;
 
 namespace Railcam2D {
     public static class QuadraticBezierUtilities {
-        public static Vector3 GetPoint(Vector3 a0, Vector3 c0, Vector3 a1, float t) {
+        public static Vector2 GetPoint(Vector2 a0, Vector2 c0, Vector2 a1, float t) {
             return a0 * (1 - t) * (1 - t)
                 + c0 * 2 * t * (1 - t)
                 + a1 * t * t;
         }
 
-        public static float GetClosestTToPoint(Vector3 p, Vector3 a0, Vector3 c0, Vector3 a1, TrackingAxis axis = TrackingAxis.XY) {
+        public static float GetClosestTToPoint(Vector2 p, Vector2 a0, Vector2 c0, Vector2 a1, TrackingAxis axis = TrackingAxis.XY) {
 
             if (axis == TrackingAxis.X || axis == TrackingAxis.Y) {
                 return GetClosestTToPointSingleAxis(p, a0, c0, a1, axis);
@@ -48,7 +48,7 @@ namespace Railcam2D {
             return closestT;
         }
 
-        public static float GetClosestTToPointSingleAxis(Vector3 p, Vector3 a0, Vector3 c0, Vector3 a1, TrackingAxis axis) {
+        public static float GetClosestTToPointSingleAxis(Vector2 p, Vector2 a0, Vector2 c0, Vector2 a1, TrackingAxis axis) {
 
             if (axis == TrackingAxis.XY) {
                 return 0;

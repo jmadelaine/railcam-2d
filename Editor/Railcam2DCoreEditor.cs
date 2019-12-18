@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using UnityEditor;
+using UnityEditorInternal;
 using UnityEngine;
 
 namespace Railcam2D {
@@ -19,6 +20,8 @@ namespace Railcam2D {
 
         private SerializedObject _settings;
 
+        private ReorderableList _targetList;
+
         public void OnEnable() {
             var railcam2DCore = (Railcam2DCore)target;
             if (target == null)
@@ -27,6 +30,44 @@ namespace Railcam2D {
             _settings = Railcam2DSettings.GetSerializedSettings();
 
             _rails = Utilities.GetRailsFromChildren(railcam2DCore.gameObject, true);
+
+            _targetList = new ReorderableList(serializedObject, serializedObject.FindProperty("Targets"), true, false, true, true);
+
+            _targetList.onAddCallback = (list) => {
+                railcam2DCore.Targets.Add(new CameraTarget());
+            };
+
+            _targetList.drawElementCallback = (rect, index, isActive, isFocused) => {
+                var element = _targetList.serializedProperty.GetArrayElementAtIndex(index);
+
+                rect.y += 2;
+
+                EditorGUI.PrefixLabel(new Rect(rect.x, rect.y, 80, 10), new GUIContent("Transform", "The target transform"));
+                EditorGUI.PropertyField(new Rect(
+                        rect.x + 80,
+                        rect.y,
+                        rect.width - 80,
+                        EditorGUIUtility.singleLineHeight),
+                    element.FindPropertyRelative("Transform"), GUIContent.none);
+
+                EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + EditorGUIUtility.singleLineHeight + 4, 80, 10), new GUIContent("InfluenceX", "How much does this target horizontal position influences the camera position?"));
+                EditorGUI.PropertyField(new Rect(
+                        rect.x + 80,
+                        rect.y + EditorGUIUtility.singleLineHeight + 4,
+                        rect.width - 80,
+                        EditorGUIUtility.singleLineHeight),
+                    element.FindPropertyRelative("InfluenceX"), GUIContent.none);
+
+                EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + (EditorGUIUtility.singleLineHeight + 4) * 2, 80, 10), new GUIContent("InfluenceY", "How much does this target vertical position influences the camera position?"));
+                EditorGUI.PropertyField(new Rect(
+                        rect.x + 80,
+                        rect.y + (EditorGUIUtility.singleLineHeight + 4) * 2,
+                        rect.width - 80,
+                        EditorGUIUtility.singleLineHeight),
+                    element.FindPropertyRelative("InfluenceY"), GUIContent.none);
+            };
+
+            _targetList.headerHeight = 0;
         }
 
         public void OnSceneGUI() {
@@ -102,6 +143,9 @@ namespace Railcam2D {
         }
 
         public override void OnInspectorGUI() {
+
+            serializedObject.Update();
+
             var railcam2DCore = (Railcam2DCore)target;
             if (target == null)
                 return;
@@ -111,6 +155,8 @@ namespace Railcam2D {
             _currentStartOnRailDropDownIndex = GetStartOnRailDropDownIndex(railcam2DCore);
 
             DrawMainEditor(railcam2DCore);
+
+            serializedObject.ApplyModifiedProperties();
         }
 
         /// <summary>Returns StartOnRailDropDownIndex based on Railcam2D.StartOnRail</summary>
@@ -130,19 +176,21 @@ namespace Railcam2D {
         /// <param name="railcam2DCore">The Railcam2DCore component selected in the Inspector</param>
         private void DrawMainEditor(Railcam2DCore railcam2DCore) {
             // Used to detect changes to values
-            var currentTarget = railcam2DCore.Target;
             var currentUpdateMethod = railcam2DCore.UpdateMethod;
             var currentActive = railcam2DCore.Active;
-            var currentFollowX = railcam2DCore.FollowX;
-            var currentFollowY = railcam2DCore.FollowY;
             var currentOffsetX = railcam2DCore.OffsetX;
             var currentOffsetY = railcam2DCore.OffsetY;
             var currentSmoothX = railcam2DCore.SmoothX;
             var currentSmoothY = railcam2DCore.SmoothY;
-            var currentBoundX = railcam2DCore.BoundX;
-            var currentBoundY = railcam2DCore.BoundY;
 
             EditorGUILayout.Space();
+            EditorGUILayout.Space();
+
+            // Target
+            _targetList.elementHeight = railcam2DCore.Targets.Count < 1 ? EditorGUIUtility.singleLineHeight : (EditorGUIUtility.singleLineHeight + 4) * 3 + 4;
+            EditorGUILayout.LabelField(new GUIContent("Targets", "Object transforms the camera will follow"));
+            _targetList.DoLayoutList();
+
             EditorGUILayout.Space();
 
             // Active
@@ -161,43 +209,6 @@ namespace Railcam2D {
             if (railcam2DCore.UpdateMethod != (UpdateMethod)newUpdateMethod) {
                 Undo.RecordObject(railcam2DCore, "Change Update Method");
                 railcam2DCore.UpdateMethod = (UpdateMethod)newUpdateMethod;
-            }
-
-            EditorGUILayout.Space();
-
-            // Start On Rail
-            DrawStartOnRailPopup(railcam2DCore);
-
-            EditorGUILayout.Space();
-
-            // Target
-            _content = new GUIContent("Target", "The target the camera's rails and triggers use by default, and the target the camera follows when not on a rail");
-            var newTarget = EditorGUILayout.ObjectField(_content, currentTarget, typeof(Transform), true);
-            if (railcam2DCore.Target != (Transform)newTarget) {
-                Undo.RecordObject(railcam2DCore, "Change Railcam2D Target");
-                railcam2DCore.Target = (Transform)newTarget;
-            }
-
-            EditorGUILayout.Space();
-
-            // Follow Label
-            _content = new GUIContent("Follow", "Determines whether or not the camera follows the target along the given axis\n(Values disregarded when on a rail)");
-            EditorGUILayout.LabelField(_content);
-
-            // Follow X
-            _content = new GUIContent("X", "");
-            var newFollowX = EditorGUILayout.Toggle(_content, currentFollowX);
-            if (railcam2DCore.FollowX != newFollowX) {
-                Undo.RecordObject(railcam2DCore, "Change Follow X");
-                railcam2DCore.FollowX = newFollowX;
-            }
-
-            // Follow Y
-            _content = new GUIContent("Y", "");
-            var newFollowY = EditorGUILayout.Toggle(_content, currentFollowY);
-            if (railcam2DCore.FollowY != newFollowY) {
-                Undo.RecordObject(railcam2DCore, "Change Follow Y");
-                railcam2DCore.FollowY = newFollowY;
             }
 
             EditorGUILayout.Space();
@@ -246,25 +257,8 @@ namespace Railcam2D {
 
             EditorGUILayout.Space();
 
-            // Bound Label
-            _content = new GUIContent("Bound", "Keeps IntendedPosition within camera window by moving camera along the given axis");
-            EditorGUILayout.LabelField(_content);
-
-            // Bound X
-            _content = new GUIContent("X", "");
-            var newBoundX = EditorGUILayout.Slider(_content, currentBoundX, 0f, 1f);
-            if (railcam2DCore.BoundX != newBoundX) {
-                Undo.RecordObject(railcam2DCore, "Change Bound X");
-                railcam2DCore.BoundX = newBoundX;
-            }
-
-            // Bound Y
-            _content = new GUIContent("Y", "");
-            var newBoundY = EditorGUILayout.Slider(_content, currentBoundY, 0f, 1f);
-            if (railcam2DCore.BoundY != newBoundY) {
-                Undo.RecordObject(railcam2DCore, "Change Bound Y");
-                railcam2DCore.BoundY = newBoundY;
-            }
+            // Start On Rail
+            DrawStartOnRailPopup(railcam2DCore);
 
             EditorGUILayout.Space();
             EditorGUILayout.Space();
@@ -285,26 +279,23 @@ namespace Railcam2D {
         /// <summary>Draws a Popup representing Railcam2D.StartOnRail</summary>
         /// <param name="railcam2DCore">The Railcam2DCore component selected in the Inspector</param>
         private void DrawStartOnRailPopup(Railcam2DCore railcam2DCore) {
-            // List of content
-            var dropDownStrings = new List<GUIContent>();
+            var labels = new List<GUIContent>() {
+                new GUIContent("-")
+            };
 
-            // Represents null value
-            dropDownStrings.Add(new GUIContent("-"));
+            for (int i = 0; i < _rails.Count; ++i) {
+                labels.Add(new GUIContent(_rails[i].gameObject.name));
+            }
 
-            // Add all rail children names to list
-            for (int i = 0; i < _rails.Count; i++)
-                dropDownStrings.Add(new GUIContent(_rails[i].gameObject.name));
-
-            // Draw Popup
-            _content = new GUIContent("Start On Rail", "The rail the camera starts the scene attached to. Set as null (\"-\") to prevent the camera starting on a rail");
-            var newindex = EditorGUILayout.Popup(_content, _currentStartOnRailDropDownIndex, dropDownStrings.ToArray());
+            var newindex = EditorGUILayout.Popup(new GUIContent("Rail", "The rail the camera starts the scene attached to. Set as null (\"-\") to prevent the camera starting on a rail"), _currentStartOnRailDropDownIndex, labels.ToArray());
             if (_currentStartOnRailDropDownIndex != newindex) {
                 Undo.RecordObject(railcam2DCore, "Change Start On Rail");
                 _currentStartOnRailDropDownIndex = newindex;
-                if (newindex != 0)
+                if (newindex != 0) {
                     railcam2DCore.StartOnRail = _rails[newindex - 1];
-                else
+                } else {
                     railcam2DCore.StartOnRail = null;
+                }
             }
         }
 

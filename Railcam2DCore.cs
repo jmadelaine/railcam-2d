@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.Diagnostics;
 using UnityEngine;
 
 namespace Railcam2D {
@@ -16,20 +15,12 @@ namespace Railcam2D {
         public Rail StartOnRail;
 
         /// <summary>The target the camera follows.</summary>
-        public Transform Target;
-
-        /// <summary>Determines whether or not the camera follows the target along the x-axis.</summary>
-        public bool FollowX = true;
-
-        /// <summary>Determines whether or not the camera follows the target along the y-axis.</summary>
-        public bool FollowY = true;
+        public List<CameraTarget> Targets = new List<CameraTarget>();
 
         /// <summary>Offsets camera position along the x-axis.</summary>
-        [Range(-1.0f, 1.0f)]
         public float OffsetX;
 
         /// <summary>Offsets camera position along the y-axis.</summary>
-        [Range(-1.0f, 1.0f)]
         public float OffsetY;
 
         /// <summary>Smooths camera movement along the x-axis.</summary>
@@ -37,14 +28,6 @@ namespace Railcam2D {
 
         /// <summary>Smooths camera movement along the y-axis.</summary>
         public float SmoothY = 1.5f;
-
-        /// <summary>Keeps IntendedPosition within camera window by moving camera along the x-axis.</summary>
-        [Range(-1.0f, 1.0f)]
-        public float BoundX = 0.67f;
-
-        /// <summary>Keeps IntendedPosition within camera window by moving camera along the y-axis.</summary>
-        [Range(-1.0f, 1.0f)]
-        public float BoundY = 0.67f;
 
         /// <summary>The Camera moved by Railcam 2D Core.</summary>
         public Camera Camera { get { return _camera; } }
@@ -98,8 +81,6 @@ namespace Railcam2D {
 
         private float _cameraFieldOfView;
 
-        private bool _resetSmoothing;
-
         private bool _staticPosition;
 
         private Vector3 _smoothedPosition;
@@ -124,16 +105,10 @@ namespace Railcam2D {
             if (StartOnRail != null)
                 CurrentRail = StartOnRail;
 
-            SetScreenSize();
-
             // Set camera values to detect changes in screen size
             _cameraPositionZ = transform.position.z;
             _cameraAspect = _camera.aspect;
             _cameraFieldOfView = _camera.fieldOfView;
-
-            // Sets camera at OffsetIntendedPosition for first frame
-            if (Active)
-                _resetSmoothing = true;
 
             _intendedPositionWithoutOffset = transform.position;
             _intendedPosition = transform.position;
@@ -142,85 +117,96 @@ namespace Railcam2D {
 
         private void FixedUpdate() {
             if (UpdateMethod == UpdateMethod.FixedUpdate && Active) {
-                UpdatePosition();
+                UpdatePosition(Time.fixedDeltaTime);
             }
         }
 
         private void LateUpdate() {
             if (UpdateMethod == UpdateMethod.LateUpdate && Active) {
-                UpdatePosition();
-            }
-        }
-
-        /// <summary>Prevents smoothing on the next frame, therefore the camera instantly moves to its IntendedPosition.</summary>
-        public void ResetSmoothing() {
-            if (!_resetSmoothing)
-                _resetSmoothing = true;
-        }
-
-        /// <summary>Moves the camera to a static specified position.</summary>
-        /// <param name="position">The position to move the camera.</param>
-        /// <param name="applyOffset">Apply an offset to the specified position.</param>
-        /// <param name="applySmoothing">Apply smoothing to the camera movement.</param>
-        public void StaticPosition(Vector3 position, bool applyOffset = true, bool applySmoothing = true) {
-            if (!_staticPosition)
-                _staticPosition = true;
-
-            _intendedPositionWithoutOffset = position;
-            _intendedPosition = applyOffset ? GetIntendedPosition() : _intendedPositionWithoutOffset;
-
-            if (!applySmoothing)
-                ResetSmoothing();
-        }
-
-        /// <summary>Releases the camera from a static position to a dynamic position that is determined by target position.</summary>
-        /// <param name="applySmoothing">Apply smoothing to the camera movement.</param>
-        public void DynamicPosition(bool applySmoothing = true) {
-            if (_staticPosition) {
-                if (!applySmoothing)
-                    ResetSmoothing();
-                _staticPosition = false;
+                UpdatePosition(Time.deltaTime);
             }
         }
 
         /// <summary>The primary method that moves the camera. This method is called by the selected Update Method.</summary>
-        private void UpdatePosition() {
-            CheckForScreenSizeChange();
+        private void UpdatePosition(float deltaTime) {
+            if (Targets.Count < 1) {
+                return;
+            }
 
-            // Check if on a rail
-            _currentRail = GetCurrentRail();
+            var targetPosition = (Vector2)GetTargetsPosition();
 
-            if (!_staticPosition) {
-                // Return if no available targets
-                if (Target == null) {
-                    return;
+            var newPos = _currentRail == null
+                ? targetPosition
+                : RailUtilities.GetCameraPosition(_currentRail, transform.position, targetPosition);
+
+            if (OffsetX != 0) {
+                newPos.x += OffsetX;
+            }
+
+            if (OffsetY != 0) {
+                newPos.y += OffsetY;
+            }
+
+            var distanceToIntendedPos = newPos - (Vector2)transform.position;
+
+            if (SmoothX > 0) {
+                newPos.x -= Utilities.ExponentialDecay(distanceToIntendedPos.x, deltaTime, 1f / (SmoothX * _smoothingConstant));
+            }
+
+            if (SmoothY > 0) {
+                newPos.y -= Utilities.ExponentialDecay(distanceToIntendedPos.y, deltaTime, 1f / (SmoothY * _smoothingConstant));
+            }
+
+            SetPosition(new Vector3(newPos.x, newPos.y, transform.position.z));
+        }
+
+        public Vector3 GetTargetsPosition() {
+            if (Targets.Count < 1) {
+                return transform.position;
+            }
+
+            var targetX = 0f;
+            var targetY = 0f;
+            var totalInfluenceX = 0f;
+            var totalInfluenceY = 0f;
+            var relevantTargetsForX = 0;
+            var relevantTargetsForY = 0;
+
+            for (int i = 0; i < Targets.Count; ++i) {
+                var target = Targets[i];
+
+                if (target == null || target.Transform == null) {
+                    Targets.RemoveAt(i);
+                    continue;
                 }
 
-                // Get intended position without offset
-                _intendedPositionWithoutOffset = GetIntendedPositionWithoutOffset();
+                if (target.InfluenceX > 0) {
+                    targetX += target.Position.x * target.InfluenceX;
+                    totalInfluenceX += target.InfluenceX;
+                    ++relevantTargetsForX;
+                }
 
-                // Get intended position with offset
-                if (OffsetX != 0f || OffsetY != 0f)
-                    _intendedPosition = GetIntendedPosition();
-                else
-                    _intendedPosition = _intendedPositionWithoutOffset;
+                if (target.InfluenceY > 0) {
+                    targetY += target.Position.y * target.InfluenceY;
+                    totalInfluenceY += target.InfluenceY;
+                    ++relevantTargetsForY;
+                }
             }
 
-            // Smooth
-            if (!_resetSmoothing && (SmoothX > 0f || SmoothY > 0f))
-                _smoothedPosition = GetSmoothedPosition();
-            else {
-                _smoothedPosition = _intendedPosition;
-                if (_resetSmoothing)
-                    _resetSmoothing = false;
+            if (relevantTargetsForX == 1) {
+                totalInfluenceX = Mathf.Max(totalInfluenceX, 1);
+                totalInfluenceY = Mathf.Max(totalInfluenceY, 1);
             }
 
-            // Correct the Smoothed Position with Bounds
-            if (BoundX > 0f || BoundY > 0f)
-                _smoothedPosition = GetBoundPosition();
+            if (totalInfluenceX > 0) {
+                targetX /= totalInfluenceX;
+            }
 
-            // Set camera position
-            SetPosition(_smoothedPosition);
+            if (totalInfluenceY > 0) {
+                targetY /= totalInfluenceY;
+            }
+
+            return new Vector3(targetX, targetY, transform.position.z);
         }
 
         /// <summary>Sets a list of all Rail components attached to this object's children with a node count higher than 1.</summary>
@@ -233,163 +219,14 @@ namespace Railcam2D {
             _triggers = Utilities.GetTriggersFromChildren(gameObject, false);
         }
 
-        /// <summary>Sets the screen size used for calculating Offset and Bound values</summary>
-        private void SetScreenSize() {
-            var zDisplacementToTarget = 0f;
-
-            if (Target != null)
-                zDisplacementToTarget = Mathf.Abs(transform.position.z - Target.position.z);
-
-            _screenSizeInWorldUnits = Utilities.GetScreenSizeInWorldUnits(_camera, zDisplacementToTarget);
-        }
-
-        /// <summary>Checks if screen size has changed during the last frame</summary>
-        private void CheckForScreenSizeChange() {
-            if (_cameraPositionZ != _camera.transform.position.z || _camera.aspect != _cameraAspect || _camera.fieldOfView != _cameraFieldOfView) {
-                if (_cameraPositionZ != _camera.transform.position.z)
-                    _cameraPositionZ = _camera.transform.position.z;
-
-                if (_cameraAspect != _camera.aspect)
-                    _cameraAspect = _camera.aspect;
-
-                if (_cameraFieldOfView != _camera.fieldOfView)
-                    _cameraFieldOfView = _camera.fieldOfView;
-
-                SetScreenSize();
-            }
-        }
-
-        /// <summary>Returns a Rail component depending on which Trigger component detects its target.</summary>
-        private Rail GetCurrentRail() {
-            if (_rails.Count < 1)
-                return null;
-
-            // Iterate through _triggers
-            for (int i = 0; i < _triggers.Count; i++) {
-                // If an active trigger detects its target
-                if (_triggers[i].Active && _triggers[i].TargetDetected) {
-                    _currentTrigger = _triggers[i];
-                    _currentTrigger.TargetDetected = false;
-
-                    switch (_currentTrigger.Event) {
-                        case (TriggerEvent.ConnectToSelectedRail):
-                            if (_currentTrigger.SelectedRail != null)
-                                if (_currentRail != _currentTrigger.SelectedRail)
-                                    return _currentTrigger.SelectedRail;
-                            break;
-                        case (TriggerEvent.DisconnectFromSelectedRail):
-                            if (_currentTrigger.SelectedRail != null)
-                                if (_currentRail == _currentTrigger.SelectedRail)
-                                    return null;
-                            break;
-                        case (TriggerEvent.DisconnectFromAllRails):
-                            if (_currentRail != null)
-                                return null;
-                            break;
-                        default:
-                            return _currentRail;
-                    }
-                    return _currentRail;
-                }
-            }
-            // If no trigger detects its target
-            _currentTrigger = null;
-            return _currentRail;
-        }
-
-        /// <summary>Returns a Vector2 representing the position the camera should be on the next frame without offset.</summary>
-        private Vector3 GetIntendedPositionWithoutOffset() {
-            if (_currentRail != null) {
-                var sw = new Stopwatch();
-                sw.Start();
-                var p = RailUtilities.GetCameraPosition(_currentRail, transform.position, Target.position);
-                sw.Stop();
-                UnityEngine.Debug.Log(sw.Elapsed.Ticks);
-                return p;
-            } else {
-                if (!FollowX && !FollowY) {
-                    return transform.position;
-                }
-
-                var intendedPosWithoutOffset = Target.position;
-
-                if (!FollowX)
-                    intendedPosWithoutOffset.x = transform.position.x;
-                if (!FollowY)
-                    intendedPosWithoutOffset.y = transform.position.y;
-
-                return intendedPosWithoutOffset;
-            }
-        }
-
-        /// <summary>Returns a Vector2 representing the position the camera should be on the next frame with offset.</summary>
-        private Vector3 GetIntendedPosition() {
-            Vector3 intendedPos = _intendedPositionWithoutOffset;
-
-            // Apply offset
-            if ((FollowX || _currentRail != null || _staticPosition) && OffsetX != 0f)
-                intendedPos.x += OffsetX * _screenSizeInWorldUnits.x * 0.5f;
-
-            if ((FollowY || _currentRail != null || _staticPosition) && OffsetY != 0f)
-                intendedPos.y += OffsetY * _screenSizeInWorldUnits.y * 0.5f;
-
-            return intendedPos;
-        }
-
-        /// <summary>Returns a Vector2 representing the position the camera should be on the next frame with smoothing.</summary>
-        private Vector2 GetSmoothedPosition() {
-            var smoothedPosition = _intendedPosition;
-
-            float deltaTime;
-            if (UpdateMethod == UpdateMethod.FixedUpdate)
-                deltaTime = Time.fixedDeltaTime;
-            else
-                deltaTime = Time.deltaTime;
-
-            var distanceToIntendedPos = _intendedPosition - _smoothedPosition;
-
-            // Horizontal
-            if (SmoothX > 0f)
-                smoothedPosition.x = _intendedPosition.x - Utilities.ExponentialDecay(distanceToIntendedPos.x, deltaTime, 1f / (SmoothX * _smoothingConstant));
-
-            // Vertical
-            if (SmoothY > 0f)
-                smoothedPosition.y = _intendedPosition.y - Utilities.ExponentialDecay(distanceToIntendedPos.y, deltaTime, 1f / (SmoothY * _smoothingConstant));
-
-            return smoothedPosition;
-        }
-
-        /// <summary>Returns a Vector2 representing the bound position the camera should be on the next frame.</summary>
-        private Vector2 GetBoundPosition() {
-            var boundPosition = _smoothedPosition;
-
-            if (BoundX > 0f) {
-                var distanceToIntendedPosX = _intendedPosition.x - boundPosition.x;
-                var boundWidth = _screenSizeInWorldUnits.x * 0.5f * BoundX;
-                if (Mathf.Abs(distanceToIntendedPosX) > boundWidth)
-                    boundPosition.x = (distanceToIntendedPosX > 0) ? _intendedPosition.x - boundWidth : _intendedPosition.x + boundWidth;
-            }
-
-            if (BoundY > 0f) {
-                var distanceToIntendedPosY = _intendedPosition.y - boundPosition.y;
-                var boundHeight = _screenSizeInWorldUnits.y * 0.5f * BoundY;
-                if (Mathf.Abs(distanceToIntendedPosY) > boundHeight)
-                    boundPosition.y = (distanceToIntendedPosY > 0) ? _intendedPosition.y - boundHeight : _intendedPosition.y + boundHeight;
-            }
-
-            return boundPosition;
-        }
-
-        /// <summary>Moves camera to the specified position.</summary>
-        /// <param name="position">The position to move the camera to.</param>
-        private void SetPosition(Vector2 position) {
+        private void SetPosition(Vector3 position) {
             transform.position = new Vector3(position.x, position.y, transform.position.z);
         }
 
 #if UNITY_EDITOR
 
         private void OnDrawGizmosSelected() {
-            if (Target == null) {
+            if (Targets.Count < 1) {
                 return;
             }
 
@@ -417,25 +254,9 @@ namespace Railcam2D {
                 Gizmos.DrawWireSphere(intendedPosWithoutOffset, screenSizeY * 0.0125f);
                 Gizmos.DrawLine(intendedPosWithoutOffset, intendedPos);
             }
-
-            // Smoothing Bounds
-            if (SmoothX > 0f && BoundX > 0f) {
-                if (SmoothX > 0f && BoundY > 0f)
-                    Gizmos.DrawWireCube(cameraPos, new Vector3(BoundX * _screenSizeInWorldUnits.x, BoundY * _screenSizeInWorldUnits.y, 0f));
-                else {
-                    var bottomLeft = cameraPos - new Vector3(_screenSizeInWorldUnits.x * 0.5f * BoundX, _screenSizeInWorldUnits.y * 0.5f, 0f);
-                    var bottomRight = cameraPos - new Vector3(-_screenSizeInWorldUnits.x * 0.5f * BoundX, _screenSizeInWorldUnits.y * 0.5f, 0f);
-                    Gizmos.DrawRay(bottomLeft, new Vector3(0f, _screenSizeInWorldUnits.y * 0.5f * 2f, 0f));
-                    Gizmos.DrawRay(bottomRight, new Vector3(0f, _screenSizeInWorldUnits.y * 0.5f * 2f, 0f));
-                }
-            } else if (SmoothY > 0f && BoundY > 0f) {
-                var bottomLeft = cameraPos - new Vector3(_screenSizeInWorldUnits.x * 0.5f, _screenSizeInWorldUnits.y * 0.5f * BoundY, 0f);
-                var topLeft = cameraPos - new Vector3(_screenSizeInWorldUnits.x * 0.5f, -_screenSizeInWorldUnits.y * 0.5f * BoundY, 0f);
-                Gizmos.DrawRay(bottomLeft, new Vector3(_screenSizeInWorldUnits.x, 0f, 0f));
-                Gizmos.DrawRay(topLeft, new Vector3(_screenSizeInWorldUnits.x, 0f, 0f));
-            }
         }
 
 #endif
+
     }
 }
