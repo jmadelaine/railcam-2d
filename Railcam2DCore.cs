@@ -5,31 +5,14 @@ namespace Railcam2D {
     [DisallowMultipleComponent]
     [RequireComponent (typeof (Camera))]
     public class Railcam2DCore : MonoBehaviour {
-        /// <summary>Determines whether or not Railcam 2D Core controls camera movement.</summary>
         public bool Active = true;
-
-        /// <summary>The Update method used to move the camera.</summary>
         public UpdateMethod UpdateMethod;
-
-        /// <summary>Current rail.</summary>
         public Rail Rail;
-
-        /// <summary>The target the camera follows.</summary>
         public List<CameraTarget> Targets = new List<CameraTarget> ();
-
-        /// <summary>Offsets camera position along the x-axis.</summary>
         public float OffsetX;
-
-        /// <summary>Offsets camera position along the y-axis.</summary>
         public float OffsetY;
-
-        /// <summary>Smooths camera movement along the x-axis.</summary>
         public float SmoothX = 1.5f;
-
-        /// <summary>Smooths camera movement along the y-axis.</summary>
         public float SmoothY = 1.5f;
-
-        /// <summary>The Camera moved by Railcam 2D Core.</summary>
         public Camera Camera { get { return _camera; } }
         private Camera _camera;
 
@@ -38,6 +21,8 @@ namespace Railcam2D {
         private Rail[] _rails;
 
         // allows SmoothX and SmoothY values to resemble seconds
+        // TODO: rewrite smoothing algorithm so it resembles seconds exactly.
+        // TODO: add optional smooth functions, exponential, cubic, etc...
         private const float _smoothingConstant = 0.2f;
 
         private void Awake () {
@@ -66,7 +51,6 @@ namespace Railcam2D {
             }
         }
 
-        /// <summary>The primary method that moves the camera. This method is called by the selected Update Method.</summary>
         private void UpdatePosition (float deltaTime) {
             if (Targets.Count < 1) {
                 return;

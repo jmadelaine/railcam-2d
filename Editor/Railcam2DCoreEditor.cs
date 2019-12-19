@@ -103,6 +103,10 @@ namespace Railcam2D {
         }
 
         public void RenderRailPath (Rail rail) {
+            if (rail == null || rail.gameObject == null) {
+                return;
+            }
+
             var nodes = rail.Nodes;
             if (nodes.Count < 2) {
                 return;
@@ -123,17 +127,22 @@ namespace Railcam2D {
                 lineTex.SetPixels (new Color[] { new Color (1, 1, 1, 1), new Color (1, 1, 1, 1), new Color (1, 1, 1, 1) }, 0);
             }
 
+            var zPos = rail.gameObject.transform.position.z;
+
             for (var i = 0; i < nodes.Count - 1; ++i) {
                 var node = nodes[i];
                 var nextNode = nodes[i + 1];
                 var controlPoints = node.ControlPoints;
 
                 Handles.color = node.TrackingAxis == TrackingAxis.XY ? xyColor : node.TrackingAxis == TrackingAxis.X ? xColor : yColor;
+                var nodePosV3 = new Vector3 (node.Position.x, node.Position.y, zPos);
+                var nextNodePosV3 = new Vector3 (nextNode.Position.x, nextNode.Position.y, zPos);
 
                 if (controlPoints.Length == 0) {
-                    Handles.DrawAAPolyLine (lineTex, width, node.Position, nextNode.Position);
+                    Handles.DrawAAPolyLine (lineTex, width, nodePosV3, nextNodePosV3);
                 } else {
-                    Handles.DrawBezier (node.Position, nextNode.Position, node.Position + ((controlPoints[0] - node.Position) * 2 / 3), nextNode.Position + ((controlPoints[0] - nextNode.Position) * 2 / 3), Handles.color, lineTex, width);
+                    var controlPointPosV3 = new Vector3 (node.ControlPoints[0].x, node.ControlPoints[0].y, zPos);
+                    Handles.DrawBezier (nodePosV3, nextNodePosV3, nodePosV3 + ((controlPointPosV3 - nodePosV3) * 2 / 3), nextNodePosV3 + ((controlPointPosV3 - nextNodePosV3) * 2 / 3), Handles.color, lineTex, width);
                 }
             }
 
