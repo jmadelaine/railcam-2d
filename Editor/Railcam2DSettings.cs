@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Railcam2D {
     public class Railcam2DSettings : ScriptableObject {
-        public const string railcam2DSettingsPath = "Assets/railcam-2d-package/Editor/Railcam2DSettings.asset";
+        public const string railcam2DSettingsPath = "Assets/railcam-2d/Editor/Railcam2DSettings.asset";
 
         [SerializeField]
         private float rail_width;

@@ -76,8 +76,6 @@ namespace Railcam2D {
                 return;
 
             var handleSize = HandleUtility.GetHandleSize(Vector3.zero) * 0.2f;
-            var snapValue = EditorPrefs.GetFloat(EditorPreferences.SnapKey, EditorPreferences.SnapValue);
-            var snapSize = new Vector3(snapValue, snapValue, snapValue);
 
             // If no Rail Manager component on game object, draw uneditable rails
             if (railcam2DCore.GetComponent<RailManager>() == null) {
@@ -99,7 +97,7 @@ namespace Railcam2D {
 
                 for (int i = 0; i < _triggers.Count; i++) {
                     var currentTrigger = _triggers[i];
-                    GUIUtilities.DrawTriggerOnScene(currentTrigger, handleSize, snapSize);
+                    // GUIUtilities.DrawTriggerOnScene(currentTrigger, handleSize, snapSize);
                 }
             }
         }
@@ -187,9 +185,12 @@ namespace Railcam2D {
             EditorGUILayout.Space();
 
             // Target
-            _targetList.elementHeight = railcam2DCore.Targets.Count < 1 ? EditorGUIUtility.singleLineHeight : (EditorGUIUtility.singleLineHeight + 4) * 3 + 4;
-            EditorGUILayout.LabelField(new GUIContent("Targets", "Object transforms the camera will follow"));
-            _targetList.DoLayoutList();
+
+            if(_targetList != null) {
+                _targetList.elementHeight = railcam2DCore.Targets.Count < 1 ? EditorGUIUtility.singleLineHeight : (EditorGUIUtility.singleLineHeight + 4) * 3 + 4;
+                EditorGUILayout.LabelField(new GUIContent("Targets", "Object transforms the camera will follow"));
+                _targetList.DoLayoutList();
+            }
 
             EditorGUILayout.Space();
 

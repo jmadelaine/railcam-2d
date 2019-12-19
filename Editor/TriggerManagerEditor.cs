@@ -45,13 +45,11 @@ namespace Railcam2D {
             _triggers = Utilities.GetTriggersFromChildren (triggerManager.gameObject, true);
 
             var handleSize = HandleUtility.GetHandleSize (Vector3.zero) * 0.2f;
-            var snapValue = EditorPrefs.GetFloat (EditorPreferences.SnapKey, EditorPreferences.SnapValue);
-            var snapSize = new Vector3 (snapValue, snapValue, snapValue);
 
             // Draw Triggers
             for (int i = 0; i < _triggers.Count; i++) {
                 var trigger = _triggers[i];
-                GUIUtilities.DrawTriggerOnScene (trigger, handleSize, snapSize, true);
+                // GUIUtilities.DrawTriggerOnScene (trigger, handleSize, snapSize, true);
             }
 
             // Sync editor values with scene if trigger is displayed

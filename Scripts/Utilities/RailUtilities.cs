@@ -12,7 +12,7 @@ namespace Railcam2D {
                 return targetPosition;
             }
 
-            RailNode proximalNode = GetProximalNodeToPoint(targetPosition, nodes);
+            var proximalNode = GetProximalNodeToPoint(targetPosition, nodes);
 
             if (proximalNode.TrackingAxis != TrackingAxis.XY) {
                 // We may be able to move to adjacent node if compatible tracking axis
