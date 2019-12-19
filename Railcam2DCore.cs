@@ -11,8 +11,8 @@ namespace Railcam2D {
         /// <summary>The Update method used to move the camera.</summary>
         public UpdateMethod UpdateMethod;
 
-        /// <summary>Determines whether or not the camera starts on a rail.</summary>
-        public Rail StartOnRail;
+        /// <summary>Current rail.</summary>
+        public Rail Rail;
 
         /// <summary>The target the camera follows.</summary>
         public List<CameraTarget> Targets = new List<CameraTarget> ();
@@ -33,59 +33,9 @@ namespace Railcam2D {
         public Camera Camera { get { return _camera; } }
         private Camera _camera;
 
-        /// <summary>The list of Rail components used by Railcam 2D Core.</summary>
-        public List<Rail> Rails { get { return _rails; } }
-        private List<Rail> _rails;
-
-        /// <summary>The list of Trigger components used by Railcam 2D Core.</summary>
-        public List<Trigger> Triggers { get { return _triggers; } }
-        private List<Trigger> _triggers;
-
-        /// <summary>The camera's half screen width in world units.</summary>
-        public Vector2 ScreenSizeInWorldUnits { get { return _screenSizeInWorldUnits; } }
-        private Vector2 _screenSizeInWorldUnits;
-
-        /// <summary>The position the camera moves towards, without applying offset.</summary>
-        public Vector3 IntendedPositionWithoutOffset { get { return _intendedPositionWithoutOffset; } }
-        private Vector3 _intendedPositionWithoutOffset;
-
-        /// <summary>The position the camera moves towards, with offset applied.</summary>
-        public Vector3 IntendedPosition { get { return _intendedPosition; } }
-        private Vector3 _intendedPosition;
-
-        /// <summary>Returns true if the camera is on a rail.</summary>
-        public bool OnRail { get { return (_currentRail != null); } }
-
-        /// <summary>The Rail component the camera is currently on.</summary>
-        public Rail CurrentRail {
-            get { return _currentRail; }
-            set {
-                for (int i = 0; i < _rails.Count; i++) {
-                    if (_rails[i] == value) {
-                        _currentRail = value;
-                        return;
-                    }
-                }
-                UnityEngine.Debug.LogError ("The Rail you are trying to set is not a child of the Railcam2DCore game object");
-            }
-        }
-        private Rail _currentRail;
-
-        /// <summary>The Trigger component the camera is currently within.</summary>
-        public Trigger CurrentTrigger { get { return _currentTrigger; } }
-        private Trigger _currentTrigger;
-
-        private float _cameraPositionZ;
-
-        private float _cameraAspect;
-
-        private float _cameraFieldOfView;
-
-        private bool _staticPosition;
-
-        private Vector3 _smoothedPosition;
-
-        private Vector3 _boundPosition;
+        // TODO: make public rails list a readonly collection
+        public Rail[] Rails { get { return _rails; } }
+        private Rail[] _rails;
 
         // allows SmoothX and SmoothY values to resemble seconds
         private const float _smoothingConstant = 0.2f;
@@ -94,25 +44,14 @@ namespace Railcam2D {
             // Set camera
             if (_camera == null) {
                 _camera = GetComponent<Camera> ();
-                if (_camera == null)
+                if (_camera == null) {
                     _camera = gameObject.AddComponent<Camera> ();
+                }
             }
 
-            SetRails ();
+            _rails = Object.FindObjectsOfType<Rail> ();
 
-            SetTriggers ();
-
-            if (StartOnRail != null)
-                CurrentRail = StartOnRail;
-
-            // Set camera values to detect changes in screen size
-            _cameraPositionZ = transform.position.z;
-            _cameraAspect = _camera.aspect;
-            _cameraFieldOfView = _camera.fieldOfView;
-
-            _intendedPositionWithoutOffset = transform.position;
-            _intendedPosition = transform.position;
-            _smoothedPosition = transform.position;
+            // TODO: set _triggers
         }
 
         private void FixedUpdate () {
@@ -135,11 +74,11 @@ namespace Railcam2D {
 
             var targetPosition = GetTargetsPosition ();
 
-            var newPos = _currentRail == null ?
-                targetPosition :
-                RailUtilities.GetCameraPosition (_currentRail, transform.position, targetPosition);
+            var rail = Rail != null && Rail.Nodes.Count > 1 ? Rail : null;
 
-            var zPos = _currentRail == null ? transform.position.z : _currentRail.gameObject.transform.position.z;
+            var newPos = rail != null ?
+                RailUtilities.GetCameraPosition (rail, transform.position, targetPosition) :
+                targetPosition;
 
             if (OffsetX != 0) {
                 newPos.x += OffsetX;
@@ -159,7 +98,8 @@ namespace Railcam2D {
                 newPos.y -= Utilities.ExponentialDecay (distanceToIntendedPos.y, deltaTime, 1f / (SmoothY * _smoothingConstant));
             }
 
-            SetPosition (new Vector3 (newPos.x, newPos.y, transform.position.z));
+            var zPos = rail == null ? transform.position.z : rail.gameObject.transform.position.z;
+            SetPosition (new Vector3 (newPos.x, newPos.y, zPos));
         }
 
         public Vector2 GetTargetsPosition () {
@@ -211,18 +151,8 @@ namespace Railcam2D {
             return new Vector2 (targetX, targetY);
         }
 
-        /// <summary>Sets a list of all Rail components attached to this object's children with a node count higher than 1.</summary>
-        private void SetRails () {
-            _rails = Utilities.GetRailsFromChildren (gameObject, false);
-        }
-
-        /// <summary>Sets a list of all Trigger components attached to this object's children except for Generic Triggers.</summary>
-        private void SetTriggers () {
-            _triggers = Utilities.GetTriggersFromChildren (gameObject, false);
-        }
-
         private void SetPosition (Vector3 position) {
-            transform.position = new Vector3 (position.x, position.y, transform.position.z);
+            transform.position = position;
         }
 
 #if UNITY_EDITOR
@@ -232,30 +162,30 @@ namespace Railcam2D {
                 return;
             }
 
-            var camera = GetComponent<Camera> ();
-            var gizmoZPos = transform.position.z + Mathf.Abs (transform.position.z) * transform.forward.z;
+            // var camera = GetComponent<Camera> ();
+            // var gizmoZPos = transform.position.z + Mathf.Abs (transform.position.z) * transform.forward.z;
 
             // Current camera position
-            var screenSizeY = Utilities.GetScreenSizeInWorldUnits (camera, Mathf.Abs (transform.position.z)).y;
-            var cameraPos = new Vector3 (transform.position.x, transform.position.y, gizmoZPos);
-            Utilities.GizmosDrawWireDisc (cameraPos, screenSizeY * 0.02f);
-            Utilities.GizmosDrawWireDisc (cameraPos, screenSizeY * 0.015f);
-            Gizmos.DrawRay (cameraPos - new Vector3 (screenSizeY * 0.02f, 0f, 0f), new Vector2 (screenSizeY * 0.04f, 0f));
-            Gizmos.DrawRay (cameraPos - new Vector3 (0f, screenSizeY * 0.02f, 0f), new Vector2 (0f, screenSizeY * 0.04f));
+            // var screenSizeY = Utilities.GetScreenSizeInWorldUnits (camera, Mathf.Abs (transform.position.z)).y;
+            // var cameraPos = new Vector3 (transform.position.x, transform.position.y, gizmoZPos);
+            // Utilities.GizmosDrawWireDisc (cameraPos, screenSizeY * 0.02f);
+            // Utilities.GizmosDrawWireDisc (cameraPos, screenSizeY * 0.015f);
+            // Gizmos.DrawRay (cameraPos - new Vector3 (screenSizeY * 0.02f, 0f, 0f), new Vector2 (screenSizeY * 0.04f, 0f));
+            // Gizmos.DrawRay (cameraPos - new Vector3 (0f, screenSizeY * 0.02f, 0f), new Vector2 (0f, screenSizeY * 0.04f));
 
-            // Intended Position
-            var intendedPos = new Vector3 (_intendedPosition.x, _intendedPosition.y, gizmoZPos);
-            Utilities.GizmosDrawWireDisc (intendedPos, screenSizeY * 0.01f);
-            Gizmos.DrawRay (intendedPos - new Vector3 (screenSizeY * 0.01f, 0f, 0f), new Vector2 (screenSizeY * 0.02f, 0f));
-            Gizmos.DrawRay (intendedPos - new Vector3 (0f, screenSizeY * 0.01f, 0f), new Vector2 (0f, screenSizeY * 0.02f));
-            Gizmos.DrawLine (cameraPos, intendedPos);
+            // // Intended Position
+            // var intendedPos = new Vector3 (_intendedPosition.x, _intendedPosition.y, gizmoZPos);
+            // Utilities.GizmosDrawWireDisc (intendedPos, screenSizeY * 0.01f);
+            // Gizmos.DrawRay (intendedPos - new Vector3 (screenSizeY * 0.01f, 0f, 0f), new Vector2 (screenSizeY * 0.02f, 0f));
+            // Gizmos.DrawRay (intendedPos - new Vector3 (0f, screenSizeY * 0.01f, 0f), new Vector2 (0f, screenSizeY * 0.02f));
+            // Gizmos.DrawLine (cameraPos, intendedPos);
 
-            // Offset
-            if (OffsetX > 0f || OffsetY > 0f) {
-                var intendedPosWithoutOffset = new Vector3 (_intendedPositionWithoutOffset.x, _intendedPositionWithoutOffset.y, gizmoZPos);
-                Gizmos.DrawWireSphere (intendedPosWithoutOffset, screenSizeY * 0.0125f);
-                Gizmos.DrawLine (intendedPosWithoutOffset, intendedPos);
-            }
+            // // Offset
+            // if (OffsetX > 0f || OffsetY > 0f) {
+            //     var intendedPosWithoutOffset = new Vector3 (_intendedPositionWithoutOffset.x, _intendedPositionWithoutOffset.y, gizmoZPos);
+            //     Gizmos.DrawWireSphere (intendedPosWithoutOffset, screenSizeY * 0.0125f);
+            //     Gizmos.DrawLine (intendedPosWithoutOffset, intendedPos);
+            // }
         }
 
 #endif

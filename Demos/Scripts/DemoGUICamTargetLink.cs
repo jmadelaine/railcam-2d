@@ -20,16 +20,16 @@ namespace Railcam2D {
         }
 
         void LateUpdate () {
-            CamPos = new Vector3 (transform.position.x, transform.position.y, -0.01f);
+            // CamPos = new Vector3 (transform.position.x, transform.position.y, -0.01f);
 
-            TargetPosition = GetComponentInParent<Railcam2DCore> ().IntendedPosition;
-            TargetPosition = TargetPosition + new Vector3 (0f, 0f, -0.01f);
+            // TargetPosition = GetComponentInParent<Railcam2DCore> ().IntendedPosition;
+            // TargetPosition = TargetPosition + new Vector3 (0f, 0f, -0.01f);
 
-            _line.positionCount = 2;
-            _line.SetPositions (new Vector3[] {
-                TargetPosition,
-                CamPos
-            });
+            // _line.positionCount = 2;
+            // _line.SetPositions (new Vector3[] {
+            //     TargetPosition,
+            //     CamPos
+            // });
         }
     }
 }

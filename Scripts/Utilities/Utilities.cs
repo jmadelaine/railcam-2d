@@ -23,6 +23,13 @@ namespace Railcam2D {
             return rails;
         }
 
+        /// <summary>Returns a list of Rail components from the children of the specified parent object.</summary>
+        /// <param name="parentObject">The parent object.</param>
+        /// <param name="includeRailsWithLessThanTwoNodes">Include Rail components with less than two nodes.</param>
+        public static Rail[] GetRails () {
+            return Object.FindObjectsOfType<Rail> ();
+        }
+
         /// <summary>Returns a list of Trigger components from the children of the specified parent object.</summary>
         /// <param name="parentObject">The parent object.</param>
         /// <param name="includeGenericTriggers">Include Trigger components with a TriggerEvent value of Generic.</param>

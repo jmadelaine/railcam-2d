@@ -20,10 +20,10 @@ namespace Railcam2D {
         }
 
         void LateUpdate () {
-            Position = GetComponentInParent<Railcam2DCore> ().IntendedPosition;
-            Position = Position + new Vector3 (0f, 0f, -0.01f);
+            // Position = GetComponentInParent<Railcam2DCore> ().IntendedPosition;
+            // Position = Position + new Vector3 (0f, 0f, -0.01f);
 
-            DemoGUI.DrawWireDisc (_line, Position, Radius);
+            // DemoGUI.DrawWireDisc (_line, Position, Radius);
         }
     }
 }

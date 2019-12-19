@@ -20,7 +20,7 @@ namespace Railcam2D {
         private GUIContent _content;
 
         // All Rail components managed by the Rail Manager
-        private List<Rail> _rails;
+        private Rail[] _rails;
 
         // The index of the rail currently being edited
         private int _currentRailIndex = -1;
@@ -41,9 +41,9 @@ namespace Railcam2D {
             }
 
             _settings = Railcam2DSettings.GetSerializedSettings ();
-            _rails = Utilities.GetRailsFromChildren (railManager.gameObject, true);
+            _rails = Utilities.GetRails ();
 
-            if (_rails.Count > 0) {
+            if (_rails.Length > 0) {
                 _currentRailIndex = 0;
             }
         }
@@ -54,12 +54,12 @@ namespace Railcam2D {
                 return;
             }
 
-            _rails = Utilities.GetRailsFromChildren (railManager.gameObject, true);
+            _rails = Utilities.GetRails ();
 
             var isNodeDeleteModeOn = Event.current.shift;
             var isGridSnapOn = Event.current.control;
 
-            for (int i = 0; i < _rails.Count; i++) {
+            for (int i = 0; i < _rails.Length; i++) {
                 var rail = _rails[i];
 
                 RenderRailPath (rail);
@@ -341,10 +341,8 @@ namespace Railcam2D {
             Handles.color = oldHandleColor;
         }
 
-        public void AddRailObjectAsChild (GameObject parentObject, int newIndex) {
+        public void AddRailToScene (int newIndex) {
             var obj = new GameObject ();
-            obj.transform.parent = parentObject.transform;
-            obj.transform.position = parentObject.transform.position;
             obj.name = "Rail " + newIndex.ToString ();
 
             var rail = obj.AddComponent<Rail> ();
@@ -430,19 +428,19 @@ namespace Railcam2D {
                 return;
             }
 
-            _rails = Utilities.GetRailsFromChildren (railManager.gameObject, true);
+            _rails = Utilities.GetRails ();
 
             // Prevents index out of range exceptions if the adding of a rail is undone
             // while its values are displayed in the editor
-            if (_currentRailIndex >= _rails.Count) {
+            if (_currentRailIndex >= _rails.Length) {
                 _currentRailIndex = -1;
             }
 
-            if (_currentRailIndex == -1 && _rails.Count > 0) {
+            if (_currentRailIndex == -1 && _rails.Length > 0) {
                 _currentRailIndex = 0;
             }
 
-            if (_rails.Count < 1) {
+            if (_rails.Length < 1) {
                 _viewType = ViewType.Position;
             }
 
@@ -462,19 +460,19 @@ namespace Railcam2D {
 
             AddNewRailButton (railManager);
 
-            if (_rails.Count > 0) {
+            if (_rails.Length > 0) {
                 RenderRailPopup ();
             } else {
                 RenderHelpText ();
             }
 
-            if (_rails.Count > 0 && _currentRailIndex > -1) {
+            if (_rails.Length > 0 && _currentRailIndex > -1) {
                 RenderActionButtons ();
             }
 
             EditorGUILayout.EndHorizontal ();
 
-            if (_rails.Count > 0 && _currentRailIndex > -1) {
+            if (_rails.Length > 0 && _currentRailIndex > -1) {
                 EditorGUILayout.Space ();
                 EditorGUILayout.BeginHorizontal ();
                 RenderTabs ();
@@ -520,8 +518,8 @@ namespace Railcam2D {
 
             _content = new GUIContent ("New Rail", "Add a new rail object to the scene");
             if (GUILayout.Button (_content, GUILayout.Width (96f), GUILayout.Height (24f))) {
-                var nameIndexes = new int[_rails.Count];
-                for (int i = 0; i < _rails.Count; ++i) {
+                var nameIndexes = new int[_rails.Length];
+                for (int i = 0; i < _rails.Length; ++i) {
                     var name = _rails[i].name;
                     if (GUIUtilities.RailNameRegex.IsMatch (name)) {
                         if (int.TryParse (name.Split (' ') [1], out int res)) {
@@ -532,15 +530,15 @@ namespace Railcam2D {
 
                 var index = nameIndexes.Length < 1 ? 0 : nameIndexes.Max () + 1;
 
-                AddRailObjectAsChild (railManager.gameObject, index);
+                AddRailToScene (index);
             }
 
             GUI.enabled = true;
         }
 
         private void RenderRailPopup () {
-            var railNames = new string[_rails.Count];
-            for (var i = 0; i < _rails.Count; ++i) {
+            var railNames = new string[_rails.Length];
+            for (var i = 0; i < _rails.Length; ++i) {
                 railNames[i] = _rails[i].name;
             }
 
@@ -598,7 +596,7 @@ namespace Railcam2D {
         /// <param name="rail">The Rail component whose game object to destroy</param>
         private void RemoveRail (Rail rail) {
             if (rail.Nodes.Count < 3 || EditorUtility.DisplayDialog ("Remove Rail?", "Do you really want to remove " + rail.gameObject.name + " from the scene?", "Remove", "Cancel")) {
-                _currentRailIndex = _currentRailIndex == 0 && _rails.Count > 1 ? 0 : _currentRailIndex - 1;
+                _currentRailIndex = _currentRailIndex == 0 && _rails.Length > 1 ? 0 : _currentRailIndex - 1;
                 GUIUtilities.RemoveChildObject (rail.gameObject);
             }
         }

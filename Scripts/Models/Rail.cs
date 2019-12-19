@@ -7,10 +7,8 @@ namespace Railcam2D {
         public List<RailNode> Nodes = new List<RailNode> ();
 
         private void Awake () {
-            if (transform.parent == null) {
-                Debug.LogError ("The game object " + gameObject.name + " has no parent. Rail components require a parent object with a Railcam2DCore component.");
-            } else if (GetComponentInParent<Railcam2DCore> () == null) {
-                Debug.LogError ("Railcam2DCore component not found on parent of game object " + gameObject.name + ". Rail components require a parent object with a Railcam2DCore component.");
+            if (Object.FindObjectsOfType<Railcam2DCore> ().Length < 1) {
+                Debug.LogError ("Railcam2DCore component not found in scene. Railcam2D Rail components require a Railcam2DCore component to be present.");
             }
         }
     }
