@@ -5,6 +5,7 @@ namespace Railcam2D {
     [DisallowMultipleComponent]
     public class Rail : MonoBehaviour {
         public List<RailNode> Nodes = new List<RailNode> ();
+        public List<Effect> Effects = new List<Effect> ();
 
         private void Awake () {
             if (Object.FindObjectsOfType<Railcam2DCore> ().Length < 1) {

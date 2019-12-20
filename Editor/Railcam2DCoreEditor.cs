@@ -286,8 +286,6 @@ namespace Railcam2D {
             EditorGUILayout.Space ();
         }
 
-        /// <summary>Draws a Popup representing Railcam2D.StartOnRail</summary>
-        /// <param name="railcam2DCore">The Railcam2DCore component selected in the Inspector</param>
         private void DrawStartOnRailPopup (Railcam2DCore railcam2DCore) {
             var labels = new List<GUIContent> () {
                 new GUIContent ("-")

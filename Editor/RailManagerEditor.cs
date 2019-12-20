@@ -536,6 +536,7 @@ namespace Railcam2D {
             GUI.enabled = true;
         }
 
+        // TODO: investigate if we can use dropdownButton for this instead of popup
         private void RenderRailPopup () {
             var railNames = new string[_rails.Length];
             for (var i = 0; i < _rails.Length; ++i) {
@@ -701,7 +702,73 @@ namespace Railcam2D {
             }
         }
 
-        private void RenderEffectsTab () { }
+        // TODO: potentially combine Position and Advanced Tabs into "Nodes" tab, and create reorderable list of nodes
+
+        private void RenderEffectsTab () {
+
+            if (_currentRailIndex < 0) {
+                return;
+            }
+
+            var rail = _rails[_currentRailIndex];
+
+            if (rail == null) {
+                return;
+            }
+
+            var nodeLabels = new List<GUIContent> () {
+                new GUIContent ("-")
+            };
+            for (int i = 0; i < rail.Nodes.Count; ++i) {
+                nodeLabels.Add (new GUIContent (i.ToString ()));
+            }
+
+            EditorGUILayout.BeginHorizontal ();
+            EditorGUILayout.LabelField ("Effect", GUILayout.Width (30f));
+            EditorGUILayout.EndHorizontal ();
+
+            var effects = rail.Effects;
+
+            for (var i = 0; i < effects.Count; ++i) {
+                var effect = effects[i];
+
+                EditorGUILayout.BeginVertical ();
+
+                EditorGUILayout.LabelField (i.ToString (), GUILayout.Width (30f));
+
+                var newNodeIndexPlusOne = EditorGUILayout.Popup (new GUIContent ("Node", "The rail node to apply this effect to"), effect.NodeIndex + 1, nodeLabels.ToArray ());
+                if (effect.NodeIndex + 1 != newNodeIndexPlusOne) {
+                    Undo.RecordObject (rail, "Change effect node");
+                    effect.NodeIndex = newNodeIndexPlusOne - 1;
+                }
+
+                var newCameraPosition = EditorGUILayout.Slider (new GUIContent ("Camera Position", ""), effect.CameraPosition, 0f, 1f);
+                if (effect.CameraPosition != newCameraPosition) {
+                    Undo.RecordObject (rail, "Change effect camera position");
+                    effect.CameraPosition = newCameraPosition;
+                }
+
+                var newTargetPosition = EditorGUILayout.Slider (new GUIContent ("Target Position", ""), effect.TargetPosition, 0f, 1f);
+                if (effect.TargetPosition != newTargetPosition) {
+                    Undo.RecordObject (rail, "Change effect target position");
+                    effect.TargetPosition = newTargetPosition;
+                }
+
+                if (GUILayout.Button (new GUIContent ("\u2212", "Delete effect"), EditorStyles.miniButton, GUILayout.MinWidth (18f))) {
+                    Undo.RecordObject (rail, "Remove effect");
+                    rail.Effects.RemoveAt (i);
+                    _repaintScene = true;
+                }
+
+                EditorGUILayout.EndVertical ();
+            }
+
+            if (GUILayout.Button (new GUIContent ("\u002b", "Add Effect"), EditorStyles.miniButton, GUILayout.MinWidth (18f))) {
+                Undo.RecordObject (rail, "Add effect");
+                rail.Effects.Add (new Effect ());
+                _repaintScene = true;
+            }
+        }
 
         private void RenderAdvancedTab () {
             if (_currentRailIndex < 0) {
