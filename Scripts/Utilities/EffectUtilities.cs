@@ -3,6 +3,8 @@ using UnityEngine;
 namespace Railcam2D {
     public static class EffectUtilities {
 
+        // TODO: take into account tracking axis when curved rail, as t does not look accurate
+
         public static float GetEffectedPosition(Effect[] effects, float t) {
             if (effects == null) {
                 return t;

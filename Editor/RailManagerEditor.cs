@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEditor;
+using UnityEditorInternal;
 using UnityEngine;
 
 namespace Railcam2D {
@@ -16,36 +17,95 @@ namespace Railcam2D {
     public class RailManagerEditor : Editor {
         public static Regex RailNameRegex = new Regex(@"^Rail [\d]+$");
 
-        // Used for labels and tooltips
-        private GUIContent _content;
-
-        // All Rail components managed by the Rail Manager
         private Rail[] _rails;
-
-        // The index of the rail currently being edited
-        private int _currentRailIndex = -1;
-
-        // Forces SceneView.RepaintAll() due to SceneGUI of other editors being influenced by this editor
+        private List<Effect> _railEffects = new List<Effect>();
+        private ReorderableList _railEffectsReorderableList;
+        private int _railIndex = -1;
         private bool _repaintScene;
-
-        private bool _isAdvancedEditorVisible = false;
-
         private ViewType _viewType = ViewType.Position;
-
         private SerializedObject _settings;
 
         public void OnEnable() {
-            var railManager = (RailManager)target;
-            if (target == null) {
-                return;
-            }
-
             _settings = Railcam2DSettings.GetSerializedSettings();
-            _rails = Utilities.GetRails();
 
+            _rails = RailUtilities.GetRails();
             if (_rails.Length > 0) {
-                _currentRailIndex = 0;
+                _railIndex = 0;
             }
+
+            _railEffectsReorderableList = new ReorderableList(_railEffects, typeof(Effect)) {
+                headerHeight = 0,
+                    onAddCallback = (list) => {
+                        if (_railIndex != -1) {
+                            _rails[_railIndex].Effects.Add(new Effect());
+                        }
+                    },
+                    drawElementCallback = (rect, index, isActive, isFocused) => {
+
+                        rect.y += 4;
+
+                        var effect = (Effect)_railEffectsReorderableList.list[index];
+
+                        var nodeLabels = new List<GUIContent>() {
+                            new GUIContent("-")
+                        };
+                        if (_rails.Length > 0 && _railIndex > -1) {
+                            for (int i = 0; i < _rails[_railIndex].Nodes.Count - 1; ++i) {
+                                nodeLabels.Add(new GUIContent(i.ToString()));
+                            }
+                        }
+
+                        EditorGUI.PrefixLabel(new Rect(rect.x, rect.y, 80, 10), new GUIContent("Active", ""));
+                        var newActive = EditorGUI.Toggle(
+                            new Rect(
+                                rect.x + 80,
+                                rect.y,
+                                16,
+                                EditorGUIUtility.singleLineHeight),
+                            effect.Active);
+                        if (effect.Active != newActive) {
+                            Undo.RecordObject(_rails[_railIndex], "Change effect active");
+                            effect.Active = newActive;
+                        }
+
+                        EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + EditorGUIUtility.singleLineHeight + 4, 80, 10), new GUIContent("Node", ""));
+                        var newNodeIndexPlusOne = EditorGUI.Popup(
+                            new Rect(
+                                rect.x + 80,
+                                rect.y + EditorGUIUtility.singleLineHeight + 4,
+                                rect.width - 80,
+                                EditorGUIUtility.singleLineHeight),
+                            effect.NodeIndex + 1, nodeLabels.ToArray());
+                        if (effect.NodeIndex + 1 != newNodeIndexPlusOne) {
+                            Undo.RecordObject(_rails[_railIndex], "Change effect node");
+                            effect.NodeIndex = newNodeIndexPlusOne - 1;
+                        }
+
+                        EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + (EditorGUIUtility.singleLineHeight + 4) * 2, 80, 10), new GUIContent("Cam Pos", ""));
+                        var newCameraPosition = EditorGUI.Slider(new Rect(
+                                rect.x + 80,
+                                rect.y + (EditorGUIUtility.singleLineHeight + 4) * 2,
+                                rect.width - 80,
+                                EditorGUIUtility.singleLineHeight),
+                            effect.CameraPosition, 0, 1);
+                        if (effect.CameraPosition != newCameraPosition) {
+                            Undo.RecordObject(_rails[_railIndex], "Change effect camera position");
+                            effect.CameraPosition = newCameraPosition;
+                        }
+
+                        EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + (EditorGUIUtility.singleLineHeight + 4) * 3, 80, 10), new GUIContent("Target Pos", ""));
+                        var newTargetPosition = EditorGUI.Slider(new Rect(
+                                rect.x + 80,
+                                rect.y + (EditorGUIUtility.singleLineHeight + 4) * 3,
+                                rect.width - 80,
+                                EditorGUIUtility.singleLineHeight),
+                            effect.TargetPosition, 0, 1);
+                        if (effect.TargetPosition != newTargetPosition) {
+                            Undo.RecordObject(_rails[_railIndex], "Change effect target position");
+                            effect.TargetPosition = newTargetPosition;
+                        }
+                    }
+            };
         }
 
         public void OnSceneGUI() {
@@ -54,7 +114,7 @@ namespace Railcam2D {
                 return;
             }
 
-            _rails = Utilities.GetRails();
+            _rails = RailUtilities.GetRails();
 
             var isNodeDeleteModeOn = Event.current.shift;
             var isGridSnapOn = Event.current.control;
@@ -77,7 +137,7 @@ namespace Railcam2D {
             }
 
             // Sync editor values with scene if rail is displayed in editor
-            if (_currentRailIndex != -1) {
+            if (_railIndex != -1) {
                 Repaint();
             }
         }
@@ -423,25 +483,27 @@ namespace Railcam2D {
         }
 
         public override void OnInspectorGUI() {
+
+            serializedObject.Update();
+
             var railManager = (RailManager)target;
             if (railManager == null) {
                 return;
             }
 
-            _rails = Utilities.GetRails();
+            _rails = RailUtilities.GetRails();
 
-            // Prevents index out of range exceptions if the adding of a rail is undone
-            // while its values are displayed in the editor
-            if (_currentRailIndex >= _rails.Length) {
-                _currentRailIndex = -1;
+            if (_railIndex >= _rails.Length) {
+                _railIndex = -1;
             }
 
-            if (_currentRailIndex == -1 && _rails.Length > 0) {
-                _currentRailIndex = 0;
+            if (_railIndex == -1 && _rails.Length > 0) {
+                _railIndex = 0;
             }
 
-            if (_rails.Length < 1) {
-                _viewType = ViewType.Position;
+            if (_railIndex > -1) {
+                _railEffects = _rails[_railIndex].Effects;
+                _railEffectsReorderableList.list = _railEffects;
             }
 
             // Occurs when values have been changed that are represented visually on the Scene View
@@ -452,8 +514,6 @@ namespace Railcam2D {
             }
 
             // Editor Layout
-
-            EditorGUILayout.Space();
             EditorGUILayout.Space();
 
             EditorGUILayout.BeginHorizontal();
@@ -466,18 +526,17 @@ namespace Railcam2D {
                 RenderHelpText();
             }
 
-            if (_rails.Length > 0 && _currentRailIndex > -1) {
+            if (_rails.Length > 0 && _railIndex > -1) {
                 RenderActionButtons();
             }
 
             EditorGUILayout.EndHorizontal();
 
-            if (_rails.Length > 0 && _currentRailIndex > -1) {
+            if (_rails.Length > 0 && _railIndex > -1) {
                 EditorGUILayout.Space();
                 EditorGUILayout.BeginHorizontal();
                 RenderTabs();
                 EditorGUILayout.EndHorizontal();
-                EditorGUILayout.Space();
                 EditorGUILayout.Space();
 
                 if (_viewType == ViewType.Advanced) {
@@ -490,7 +549,8 @@ namespace Railcam2D {
             }
 
             EditorGUILayout.Space();
-            EditorGUILayout.Space();
+
+            serializedObject.ApplyModifiedProperties();
         }
 
         private void RenderHelpText() {
@@ -517,8 +577,7 @@ namespace Railcam2D {
                 GUI.enabled = false;
             }
 
-            _content = new GUIContent("New Rail", "Add a new rail object to the scene");
-            if (GUILayout.Button(_content, GUILayout.Width(96f), GUILayout.Height(24f))) {
+            if (GUILayout.Button(new GUIContent("New Rail", "Add a new rail object to the scene"), GUILayout.Width(96f), GUILayout.Height(24f))) {
                 var nameIndexes = new int[_rails.Length];
                 for (int i = 0; i < _rails.Length; ++i) {
                     var name = _rails[i].name;
@@ -550,9 +609,9 @@ namespace Railcam2D {
             EditorStyles.popup.fontSize = 17;
             EditorStyles.popup.fixedHeight = 26f;
 
-            var railIndex = EditorGUILayout.Popup(_currentRailIndex, railNames, GUILayout.Height(24f));
-            if (_currentRailIndex != railIndex) {
-                _currentRailIndex = railIndex;
+            var railIndex = EditorGUILayout.Popup(_railIndex, railNames, GUILayout.Height(24f));
+            if (_railIndex != railIndex) {
+                _railIndex = railIndex;
             }
 
             EditorStyles.popup.fontSize = prevFontSize;
@@ -560,7 +619,7 @@ namespace Railcam2D {
         }
 
         private void RenderActionButtons() {
-            var rail = _rails[_currentRailIndex];
+            var rail = _rails[_railIndex];
 
             // Button to find rail in Scene View
             if (GUILayout.Button(new GUIContent("Show", "Move the scene view to this rail's position"), GUILayout.Height(24f))) {
@@ -598,7 +657,7 @@ namespace Railcam2D {
         /// <param name="rail">The Rail component whose game object to destroy</param>
         private void RemoveRail(Rail rail) {
             if (rail.Nodes.Count < 3 || EditorUtility.DisplayDialog("Remove Rail?", "Do you really want to remove " + rail.gameObject.name + " from the scene?", "Remove", "Cancel")) {
-                _currentRailIndex = _currentRailIndex == 0 && _rails.Length > 1 ? 0 : _currentRailIndex - 1;
+                _railIndex = _railIndex == 0 && _rails.Length > 1 ? 0 : _railIndex - 1;
                 GUIUtilities.RemoveChildObject(rail.gameObject);
             }
         }
@@ -639,11 +698,11 @@ namespace Railcam2D {
         }
 
         private void RenderPositionTab() {
-            if (_currentRailIndex < 0) {
+            if (_railIndex < 0) {
                 return;
             }
 
-            var rail = _rails[_currentRailIndex];
+            var rail = _rails[_railIndex];
 
             if (rail == null) {
                 return;
@@ -706,100 +765,22 @@ namespace Railcam2D {
         // TODO: potentially combine Position and Advanced Tabs into "Nodes" tab, and create reorderable list of nodes
 
         private void RenderEffectsTab() {
-            var margin = EditorGUIUtility.standardVerticalSpacing * 4;
-
-            if (_currentRailIndex < 0) {
+            if (_railIndex < 0) {
                 return;
             }
 
-            var rail = _rails[_currentRailIndex];
-
-            if (rail == null) {
-                return;
+            if (_railEffectsReorderableList != null) {
+                _railEffectsReorderableList.elementHeight = _rails[_railIndex].Effects.Count < 1 ? EditorGUIUtility.singleLineHeight : (EditorGUIUtility.singleLineHeight + 4) * 4 + 4;
+                _railEffectsReorderableList.DoLayoutList();
             }
-
-            var nodeLabels = new List<GUIContent>() {
-                new GUIContent("-")
-            };
-            for (int i = 0; i < rail.Nodes.Count; ++i) {
-                nodeLabels.Add(new GUIContent(i.ToString()));
-            }
-
-            var effects = rail.Effects;
-
-            if (GUILayout.Button(new GUIContent("\u002b", "Add Effect"), GUILayout.MinWidth(18f), GUILayout.Height(18f))) {
-                Undo.RecordObject(rail, "Add effect");
-                rail.Effects.Add(new Effect());
-                _repaintScene = true;
-            }
-
-            for (var i = 0; i < effects.Count; ++i) {
-                var effect = effects[i];
-
-                GUIUtilities.StartListItem(3, i, 110);
-
-                GUILayout.BeginHorizontal();
-                EditorGUILayout.LabelField("Node", GUILayout.Width(96f));
-                var newNodeIndexPlusOne = EditorGUILayout.Popup(effect.NodeIndex + 1, nodeLabels.ToArray());
-                if (effect.NodeIndex + 1 != newNodeIndexPlusOne) {
-                    Undo.RecordObject(rail, "Change effect node");
-                    effect.NodeIndex = newNodeIndexPlusOne - 1;
-                }
-                EditorGUILayout.EndHorizontal();
-
-                GUILayout.BeginHorizontal();
-                EditorGUILayout.LabelField("Camera Position", GUILayout.Width(96f));
-                var newCameraPosition = EditorGUILayout.Slider(effect.CameraPosition, 0f, 1f);
-                if (effect.CameraPosition != newCameraPosition) {
-                    Undo.RecordObject(rail, "Change effect camera position");
-                    effect.CameraPosition = newCameraPosition;
-                }
-                EditorGUILayout.EndHorizontal();
-
-                GUILayout.BeginHorizontal();
-                EditorGUILayout.LabelField("Target Position", GUILayout.Width(96f));
-                var newTargetPosition = EditorGUILayout.Slider(effect.TargetPosition, 0f, 1f);
-                if (effect.TargetPosition != newTargetPosition) {
-                    Undo.RecordObject(rail, "Change effect target position");
-                    effect.TargetPosition = newTargetPosition;
-                }
-                EditorGUILayout.EndHorizontal();
-                EditorGUILayout.EndVertical();
-
-                EditorGUILayout.BeginVertical(GUILayout.Width(20f));
-                EditorGUILayout.LabelField("", GUILayout.Height(2f), GUILayout.Width(0));
-                if (GUILayout.Button(new GUIContent("\u25b2", "Move up"), GUILayout.Width(20f), GUILayout.ExpandHeight(true))) {
-                    Undo.RecordObject(rail, "Reorder effect");
-                    rail.Effects.RemoveAt(i);
-                }
-
-                if (GUILayout.Button(new GUIContent("\u25bc", "Move down"), GUILayout.Width(20f), GUILayout.ExpandHeight(true))) {
-                    Undo.RecordObject(rail, "Reorder effect");
-                    rail.Effects.RemoveAt(i);
-                }
-                EditorGUILayout.EndVertical();
-
-                EditorGUILayout.BeginVertical(GUILayout.Width(20f));
-                EditorGUILayout.LabelField("", GUILayout.Height(2f), GUILayout.Width(0));
-
-                if (GUILayout.Button(new GUIContent("\u2212", "Delete effect"), GUILayout.Width(20f), GUILayout.ExpandHeight(true))) {
-                    Undo.RecordObject(rail, "Remove effect");
-                    rail.Effects.RemoveAt(i);
-                    _repaintScene = true;
-                }
-
-                GUIUtilities.EndListItem();
-            }
-
-            EditorGUILayout.Space();
         }
 
         private void RenderAdvancedTab() {
-            if (_currentRailIndex < 0) {
+            if (_railIndex < 0) {
                 return;
             }
 
-            var rail = _rails[_currentRailIndex];
+            var rail = _rails[_railIndex];
 
             if (rail == null) {
                 return;

@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace Railcam2D {
     public static class RailUtilities {
+        public static Rail[] GetRails() {
+            return Object.FindObjectsOfType<Rail>().OrderBy(r => r.gameObject.name).ToArray();
+        }
 
         /// <summary>Returns Vector3 representing the position the camera should be on the next frame. Used by Railcam 2D Core.</summary>
         public static Vector2 GetCameraPosition(Rail rail, Vector2 oldCameraPosition, Vector2 targetPosition) {

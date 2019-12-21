@@ -15,12 +15,6 @@ namespace Railcam2D {
         public float SmoothY = 1.5f;
         public Camera Camera { get { return _camera; } }
         private Camera _camera;
-
-        // TODO: make public rails list a readonly collection
-        public Rail[] Rails { get { return _rails; } }
-        private Rail[] _rails;
-
-        // allows SmoothX and SmoothY values to resemble seconds
         // TODO: rewrite smoothing algorithm so it resembles seconds exactly.
         // TODO: add optional smooth functions, exponential, cubic, etc...
         private const float _smoothingConstant = 0.2f;
@@ -33,10 +27,6 @@ namespace Railcam2D {
                     _camera = gameObject.AddComponent<Camera>();
                 }
             }
-
-            _rails = Object.FindObjectsOfType<Rail>();
-
-            // TODO: set _triggers
         }
 
         private void FixedUpdate() {
