@@ -8,7 +8,7 @@ namespace Railcam2D {
         public Vector2[] ControlPoints;
         public CurveType CurveType {
             get {
-                return (CurveType) Mathf.Clamp (ControlPoints.Length, 0, 1);
+                return (CurveType)Mathf.Clamp(ControlPoints.Length, 0, 1);
             }
         }
     }

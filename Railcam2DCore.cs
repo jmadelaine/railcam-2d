@@ -3,12 +3,12 @@ using UnityEngine;
 
 namespace Railcam2D {
     [DisallowMultipleComponent]
-    [RequireComponent (typeof (Camera))]
+    [RequireComponent(typeof(Camera))]
     public class Railcam2DCore : MonoBehaviour {
         public bool Active = true;
         public UpdateMethod UpdateMethod;
         public Rail Rail;
-        public List<CameraTarget> Targets = new List<CameraTarget> ();
+        public List<CameraTarget> Targets = new List<CameraTarget>();
         public float OffsetX;
         public float OffsetY;
         public float SmoothX = 1.5f;
@@ -25,44 +25,44 @@ namespace Railcam2D {
         // TODO: add optional smooth functions, exponential, cubic, etc...
         private const float _smoothingConstant = 0.2f;
 
-        private void Awake () {
+        private void Awake() {
             // Set camera
             if (_camera == null) {
-                _camera = GetComponent<Camera> ();
+                _camera = GetComponent<Camera>();
                 if (_camera == null) {
-                    _camera = gameObject.AddComponent<Camera> ();
+                    _camera = gameObject.AddComponent<Camera>();
                 }
             }
 
-            _rails = Object.FindObjectsOfType<Rail> ();
+            _rails = Object.FindObjectsOfType<Rail>();
 
             // TODO: set _triggers
         }
 
-        private void FixedUpdate () {
+        private void FixedUpdate() {
             if (UpdateMethod == UpdateMethod.FixedUpdate && Active) {
-                UpdatePosition (Time.fixedDeltaTime);
+                UpdatePosition(Time.fixedDeltaTime);
             }
         }
 
-        private void LateUpdate () {
+        private void LateUpdate() {
             if (UpdateMethod == UpdateMethod.LateUpdate && Active) {
-                UpdatePosition (Time.deltaTime);
+                UpdatePosition(Time.deltaTime);
             }
         }
 
-        private void UpdatePosition (float deltaTime) {
+        private void UpdatePosition(float deltaTime) {
             if (Targets.Count < 1) {
                 return;
             }
 
-            var targetPosition = GetTargetsPosition ();
+            var targetPosition = GetTargetsPosition();
 
             var rail = Rail != null && Rail.Nodes.Count > 1 ? Rail : null;
 
-            var newPos = rail != null ?
-                RailUtilities.GetCameraPosition (rail, transform.position, targetPosition) :
-                targetPosition;
+            var newPos = rail != null
+                ? RailUtilities.GetCameraPosition(rail, transform.position, targetPosition)
+                : targetPosition;
 
             if (OffsetX != 0) {
                 newPos.x += OffsetX;
@@ -72,21 +72,21 @@ namespace Railcam2D {
                 newPos.y += OffsetY;
             }
 
-            var distanceToIntendedPos = newPos - (Vector2) transform.position;
+            var distanceToIntendedPos = newPos - (Vector2)transform.position;
 
             if (SmoothX > 0) {
-                newPos.x -= Utilities.ExponentialDecay (distanceToIntendedPos.x, deltaTime, 1f / (SmoothX * _smoothingConstant));
+                newPos.x -= Utilities.ExponentialDecay(distanceToIntendedPos.x, deltaTime, 1f / (SmoothX * _smoothingConstant));
             }
 
             if (SmoothY > 0) {
-                newPos.y -= Utilities.ExponentialDecay (distanceToIntendedPos.y, deltaTime, 1f / (SmoothY * _smoothingConstant));
+                newPos.y -= Utilities.ExponentialDecay(distanceToIntendedPos.y, deltaTime, 1f / (SmoothY * _smoothingConstant));
             }
 
             var zPos = rail == null ? transform.position.z : rail.gameObject.transform.position.z;
-            SetPosition (new Vector3 (newPos.x, newPos.y, zPos));
+            SetPosition(new Vector3(newPos.x, newPos.y, zPos));
         }
 
-        public Vector2 GetTargetsPosition () {
+        public Vector2 GetTargetsPosition() {
             if (Targets.Count < 1) {
                 return transform.position;
             }
@@ -102,7 +102,7 @@ namespace Railcam2D {
                 var target = Targets[i];
 
                 if (target == null || target.Transform == null) {
-                    Targets.RemoveAt (i);
+                    Targets.RemoveAt(i);
                     continue;
                 }
 
@@ -120,8 +120,8 @@ namespace Railcam2D {
             }
 
             if (relevantTargetsForX == 1) {
-                totalInfluenceX = Mathf.Max (totalInfluenceX, 1);
-                totalInfluenceY = Mathf.Max (totalInfluenceY, 1);
+                totalInfluenceX = Mathf.Max(totalInfluenceX, 1);
+                totalInfluenceY = Mathf.Max(totalInfluenceY, 1);
             }
 
             if (totalInfluenceX > 0) {
@@ -132,16 +132,16 @@ namespace Railcam2D {
                 targetY /= totalInfluenceY;
             }
 
-            return new Vector2 (targetX, targetY);
+            return new Vector2(targetX, targetY);
         }
 
-        private void SetPosition (Vector3 position) {
+        private void SetPosition(Vector3 position) {
             transform.position = position;
         }
 
 #if UNITY_EDITOR
 
-        private void OnDrawGizmosSelected () {
+        private void OnDrawGizmosSelected() {
             if (Targets.Count < 1) {
                 return;
             }
