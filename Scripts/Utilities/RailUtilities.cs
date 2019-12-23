@@ -31,7 +31,7 @@ namespace Railcam2D {
                 : QuadraticBezierUtilities.GetClosestTToPoint(targetPosition, proximalNode.Position, proximalNode.CurveControlPoint, nextNode.Position, proximalNode.FollowAxis);
 
             if (rail.Effects != null && rail.Effects.Count > 0) {
-                var proximalNodeEffects = rail.Effects.Where(e => e.Active && nodes.IndexOf(e.Node) == nodes.IndexOf(proximalNode)).ToArray();
+                var proximalNodeEffects = rail.Effects.Where(e => e.Active && e.NodeIndex == nodes.IndexOf(proximalNode)).ToArray();
                 t = EffectUtilities.GetEffectedPosition(proximalNodeEffects, t);
             }
 

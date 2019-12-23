@@ -177,8 +177,7 @@ namespace Railcam2D {
                             SetEffectActive(_rail, effect, newActive);
                         }
 
-                        // TODO: cannot reference node as it is serialized and is destroyed when playing
-                        var nodeIndexPlusOne = effect.Node == null ? 0 : _nodes.IndexOf(effect.Node) + 1;
+                        var nodeIndexPlusOne = effect.NodeIndex + 1;
                         EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + EditorGUIUtility.singleLineHeight + 4, 80, 10), new GUIContent("Node", ""));
                         var newNodeIndexPlusOne = EditorGUI.Popup(
                             new Rect(
@@ -188,8 +187,7 @@ namespace Railcam2D {
                                 EditorGUIUtility.singleLineHeight),
                             nodeIndexPlusOne, nodeLabels.ToArray());
                         if (nodeIndexPlusOne != newNodeIndexPlusOne) {
-                            Debug.Log(_nodes.Count);
-                            SetEffectNode(_rail, effect, newNodeIndexPlusOne == 0 ? null : _nodes[newNodeIndexPlusOne - 1]);
+                            SetEffectNode(_rail, effect, newNodeIndexPlusOne - 1);
                         }
 
                         EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + (EditorGUIUtility.singleLineHeight + 4) * 2, 80, 10), new GUIContent("Cam Pos", ""));
@@ -739,12 +737,29 @@ namespace Railcam2D {
             } else {
                 nodes.Insert(index, newNode);
             }
+
+            foreach (var e in _effects) {
+                if (e.NodeIndex >= index) {
+                    e.NodeIndex += 1;
+                }
+            }
+
+            _shouldRepaintScene = true;
         }
 
-        public void RemoveNode(Rail rail, int i) {
+        public void RemoveNode(Rail rail, int index) {
             if (rail.Nodes.Count > 2) {
                 Undo.RecordObject(rail, "Delete rail node");
-                rail.Nodes.RemoveAt(i);
+                rail.Nodes.RemoveAt(index);
+
+                foreach (var e in _effects) {
+                    if (e.NodeIndex == index) {
+                        e.NodeIndex = -1;
+                    } else if (e.NodeIndex > index) {
+                        e.NodeIndex -= 1;
+                    }
+                }
+
                 _shouldRepaintScene = true;
             }
         }
@@ -754,6 +769,17 @@ namespace Railcam2D {
             var node = rail.Nodes[oldIndex];
             rail.Nodes.RemoveAt(oldIndex);
             rail.Nodes.Insert(newIndex, node);
+
+            foreach (var e in _effects) {
+                if (e.NodeIndex == oldIndex) {
+                    e.NodeIndex = newIndex;
+                } else if (e.NodeIndex < oldIndex && e.NodeIndex >= newIndex) {
+                    e.NodeIndex += 1;
+                } else if (e.NodeIndex > oldIndex && e.NodeIndex <= newIndex) {
+                    e.NodeIndex -= 1;
+                }
+            }
+
             _shouldRepaintScene = true;
         }
 
@@ -804,9 +830,9 @@ namespace Railcam2D {
             effect.Active = active;
         }
 
-        public void SetEffectNode(Rail rail, Effect effect, Node node) {
+        public void SetEffectNode(Rail rail, Effect effect, int nodeIndex) {
             Undo.RecordObject(_rail, "Change effect node");
-            effect.Node = node;
+            effect.NodeIndex = nodeIndex;
         }
 
         public void SetEffectCameraPosition(Rail rail, Effect effect, float position) {
