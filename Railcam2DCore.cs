@@ -48,8 +48,7 @@ namespace Railcam2D {
 
             var targetPosition = GetTargetsPosition();
 
-            var rail = Rail != null && Rail.Nodes.Count > 1 ? Rail : null;
-
+            var rail = Rail?.Nodes != null && Rail.Nodes.Count > 1 ? Rail : null;
             var newPos = rail != null
                 ? RailUtilities.GetCameraPosition(rail, transform.position, targetPosition)
                 : targetPosition;
@@ -62,18 +61,17 @@ namespace Railcam2D {
                 newPos.y += OffsetY;
             }
 
-            var distanceToIntendedPos = newPos - (Vector2)transform.position;
+            var displacementFromIntendedPos = newPos - (Vector2)transform.position;
 
             if (SmoothX > 0) {
-                newPos.x -= Utilities.ExponentialDecay(distanceToIntendedPos.x, deltaTime, 1f / (SmoothX * _smoothingConstant));
+                newPos.x -= Utilities.ExponentialDecay(displacementFromIntendedPos.x, deltaTime, 1f / (SmoothX * _smoothingConstant));
             }
 
             if (SmoothY > 0) {
-                newPos.y -= Utilities.ExponentialDecay(distanceToIntendedPos.y, deltaTime, 1f / (SmoothY * _smoothingConstant));
+                newPos.y -= Utilities.ExponentialDecay(displacementFromIntendedPos.y, deltaTime, 1f / (SmoothY * _smoothingConstant));
             }
 
-            var zPos = rail == null ? transform.position.z : rail.gameObject.transform.position.z;
-            SetPosition(new Vector3(newPos.x, newPos.y, zPos));
+            SetPosition(new Vector3(newPos.x, newPos.y, transform.position.z));
         }
 
         public Vector2 GetTargetsPosition() {

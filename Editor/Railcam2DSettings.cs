@@ -56,9 +56,12 @@ namespace Railcam2D {
         private bool on_create_rail_node_inherit_curve_type;
         [SerializeField]
         private bool on_create_rail_node_inherit_follow_axis;
-
         [SerializeField]
         private bool is_antialiasing_enabled;
+        [SerializeField]
+        private Color rail_effect_camera_point_color;
+        [SerializeField]
+        private Color rail_effect_target_point_color;
 
         internal static Railcam2DSettings GetOrCreateSettings() {
             var settings = AssetDatabase.LoadAssetAtPath<Railcam2DSettings>(railcam2DSettingsPath);
@@ -92,6 +95,8 @@ namespace Railcam2D {
                 settings.on_create_rail_node_inherit_curve_type = true;
                 settings.on_create_rail_node_inherit_follow_axis = true;
                 settings.is_antialiasing_enabled = true;
+                settings.rail_effect_camera_point_color = new Color(1f, 1f, 1f);
+                settings.rail_effect_target_point_color = new Color(1f, 1f, 1f);
 
                 AssetDatabase.CreateAsset(settings, railcam2DSettingsPath);
                 AssetDatabase.SaveAssets();
@@ -159,6 +164,8 @@ namespace Railcam2D {
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_name_text_background_color"), new GUIContent("Name background"));
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_node_index_text_color"), new GUIContent("Node index text"));
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_node_index_text_background_color"), new GUIContent("Node index background"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_effect_camera_point_color"), new GUIContent("Effect camera point color"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_effect_target_point_color"), new GUIContent("Effect target point color"));
                         EditorGUILayout.Space();
                         EditorGUILayout.Space();
                         EditorGUILayout.EndVertical();

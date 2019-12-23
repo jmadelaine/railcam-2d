@@ -86,7 +86,11 @@ namespace Railcam2D {
 
         public static Node GetAdjustedProximalNodeToPoint(Vector2 p, Node n0, List<Node> nodes) {
             var n0Index = nodes.IndexOf(n0);
-            // TODO: if n0index == nodes.Count, return
+
+            if (n0Index > nodes.Count - 2) {
+                return n0;
+            }
+
             var n1 = nodes[n0Index + 1];
 
             // TODO: This is the current position, already calculated, so we should pass it in? maybe
