@@ -8,8 +8,6 @@ namespace Railcam2D {
         private static EditorApplication.CallbackFunction callbackRemoveObject = new EditorApplication.CallbackFunction(Remove);
         private static GameObject childObjectToDelete;
 
-        public static Regex RailNameRegex = new Regex(@"^Rail [\d]+$");
-
         private static void Remove() {
             Undo.DestroyObjectImmediate(childObjectToDelete);
             EditorApplication.delayCall -= callbackRemoveObject;

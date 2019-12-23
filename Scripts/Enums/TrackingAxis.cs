@@ -1,5 +1,5 @@
 ﻿namespace Railcam2D {
-    public enum TrackingAxis {
+    public enum FollowAxis {
         XY,
         X,
         Y

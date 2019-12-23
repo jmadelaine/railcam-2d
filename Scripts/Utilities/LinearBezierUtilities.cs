@@ -7,12 +7,12 @@ namespace Railcam2D {
                 + a1 * t;
         }
 
-        public static float GetClosestTToPoint(Vector2 p, Vector2 a0, Vector2 a1, TrackingAxis axis = TrackingAxis.XY) {
-            if (axis == TrackingAxis.X) {
+        public static float GetClosestTToPoint(Vector2 p, Vector2 a0, Vector2 a1, FollowAxis axis = FollowAxis.XY) {
+            if (axis == FollowAxis.X) {
                 return Mathf.InverseLerp(a0.x, a1.x, p.x);
             }
 
-            if (axis == TrackingAxis.Y) {
+            if (axis == FollowAxis.Y) {
                 return Mathf.InverseLerp(a0.y, a1.y, p.y);
             }
 

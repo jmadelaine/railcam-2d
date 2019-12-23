@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEditor;
@@ -7,52 +8,161 @@ using UnityEngine;
 
 namespace Railcam2D {
 
-    public enum ViewType {
-        Position,
-        Advanced,
+    public enum TabViewType {
+        Nodes,
         Effects
     }
 
     [CustomEditor(typeof(RailManager))]
     public class RailManagerEditor : Editor {
         public static Regex RailNameRegex = new Regex(@"^Rail [\d]+$");
-
+        private static EditorApplication.CallbackFunction callbackRemoveObject = new EditorApplication.CallbackFunction(DestroyImmediate);
+        private static GameObject railObjectToDestroy;
         private Rail[] _rails;
-        private List<Effect> _railEffects = new List<Effect>();
-        private ReorderableList _railEffectsReorderableList;
-        private int _railIndex = -1;
-        private bool _repaintScene;
-        private ViewType _viewType = ViewType.Position;
+        private Rail _rail;
+        private List<Effect> _effects = new List<Effect>();
+        private ReorderableList _effectsList;
+        private List<Node> _nodes = new List<Node>();
+        private ReorderableList _nodesList;
+        private bool _shouldRepaintScene;
+        private TabViewType _currentTabViewType;
         private SerializedObject _settings;
 
         public void OnEnable() {
             _settings = Railcam2DSettings.GetSerializedSettings();
 
             _rails = RailUtilities.GetRails();
-            if (_rails.Length > 0) {
-                _railIndex = 0;
+            _rail = _rails.Length > 0 ? _rails[0] : null;
+
+            if (_rail != null) {
+                _nodes = _rail.Nodes;
+                _effects = _rail.Effects;
             }
 
-            _railEffectsReorderableList = new ReorderableList(_railEffects, typeof(Effect)) {
+            _nodesList = new ReorderableList(_nodes, typeof(Node)) {
                 headerHeight = 0,
                     onAddCallback = (list) => {
-                        if (_railIndex != -1) {
-                            _rails[_railIndex].Effects.Add(new Effect());
-                        }
+                        var nodes = _rail.Nodes;
+                        AddNode(_rail, nodes.Count, nodes[nodes.Count - 1].Position + new Vector2(10f, 10f));
+                        _shouldRepaintScene = true;
+                    },
+                    onRemoveCallback = (list) => {
+                        RemoveNode(_rail, list.index);
+                    },
+                    onCanRemoveCallback = (list) => {
+                        return _rail.Nodes.Count > 2;
+                    },
+                    onReorderCallbackWithDetails = (list, oldIndex, newIndex) => {
+                        // list has already been reordered, so we need to reverse the reorder,
+                        // then reorder again but utilizing ability to undo.
+                        var oldNode = _rail.Nodes[newIndex];
+                        _rail.Nodes.RemoveAt(newIndex);
+                        _rail.Nodes.Insert(oldIndex, oldNode);
+                        SetNodeOrder(_rail, oldIndex, newIndex);
                     },
                     drawElementCallback = (rect, index, isActive, isFocused) => {
-
                         rect.y += 4;
 
-                        var effect = (Effect)_railEffectsReorderableList.list[index];
+                        var node = (Node)_nodesList.list[index];
+
+                        // var nodeLabels = new List<GUIContent>();
+                        // if (_rails.Length > 0 && _railIndex > -1) {
+                        //     for (int i = 0; i < _rail.Nodes.Count - 1; ++i) {
+                        //         nodeLabels.Add(new GUIContent(i.ToString()));
+                        //     }
+                        // }
+
+                        var xyColor = _settings.FindProperty("rail_node_follow_xy_color").colorValue;
+                        var xColor = _settings.FindProperty("rail_node_follow_x_color").colorValue;
+                        var yColor = _settings.FindProperty("rail_node_follow_y_color").colorValue;
+
+                        var oldGUIColor = GUI.color;
+                        GUI.color = node.FollowAxis == FollowAxis.XY
+                            ? xyColor
+                            : node.FollowAxis == FollowAxis.X
+                            ? xColor
+                            : yColor;
+
+                        EditorGUI.PrefixLabel(new Rect(rect.x, rect.y, 80, 10), new GUIContent("Follow Axis", ""));
+                        var newFollowAxis = (FollowAxis)EditorGUI.EnumPopup(
+                            new Rect(
+                                rect.x + 80,
+                                rect.y,
+                                rect.width - 80,
+                                EditorGUIUtility.singleLineHeight),
+                            node.FollowAxis);
+                        if (node.FollowAxis != newFollowAxis) {
+                            SetNodeFollowAxis(_rail, node, newFollowAxis);
+                        }
+
+                        GUI.color = oldGUIColor;
+
+                        EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + EditorGUIUtility.singleLineHeight + 4, 80, 10), new GUIContent("Position", ""));
+                        var newPosition = EditorGUI.Vector2Field(
+                            new Rect(
+                                rect.x + 80,
+                                rect.y + EditorGUIUtility.singleLineHeight + 4,
+                                rect.width - 80,
+                                EditorGUIUtility.singleLineHeight),
+                            "",
+                            node.Position);
+                        if (node.Position != newPosition) {
+                            SetNodePosition(_rail, node, newPosition);
+                        }
+
+                        EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + (EditorGUIUtility.singleLineHeight + 4) * 2, 80, 10), new GUIContent("Curve Type", ""));
+                        var newCurveType = (CurveType)EditorGUI.EnumPopup(new Rect(
+                                rect.x + 80,
+                                rect.y + (EditorGUIUtility.singleLineHeight + 4) * 2,
+                                rect.width - 80,
+                                EditorGUIUtility.singleLineHeight),
+                            node.CurveType);
+                        if (node.CurveType != newCurveType) {
+                            SetNodeCurveType(_rail, node, newCurveType);
+                        }
+
+                        if (node.CurveType == CurveType.Quadratic) {
+                            EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + (EditorGUIUtility.singleLineHeight + 4) * 3, 80, 10), new GUIContent("CP Pos", ""));
+                            var newCurveControlPoint = EditorGUI.Vector2Field(new Rect(
+                                    rect.x + 80,
+                                    rect.y + (EditorGUIUtility.singleLineHeight + 4) * 3,
+                                    rect.width - 80,
+                                    EditorGUIUtility.singleLineHeight),
+                                "",
+                                node.CurveControlPoint);
+                            if (node.CurveControlPoint != newCurveControlPoint) {
+                                SetNodeCurveControlPoint(_rail, node, newCurveControlPoint);
+                            }
+                        }
+                    }
+            };
+
+            _effectsList = new ReorderableList(_effects, typeof(Effect)) {
+                headerHeight = 0,
+                    onAddCallback = (list) => {
+                        AddEffect(_rail);
+                    },
+                    onRemoveCallback = (list) => {
+                        RemoveEffect(_rail, list.index);
+                    },
+                    onReorderCallbackWithDetails = (list, oldIndex, newIndex) => {
+                        // list has already been reordered, so we need to reverse the reorder,
+                        // then reorder again but utilizing ability to undo.
+                        var oldEffect = _rail.Effects[newIndex];
+                        _rail.Effects.RemoveAt(newIndex);
+                        _rail.Effects.Insert(oldIndex, oldEffect);
+                        SetEffectOrder(_rail, oldIndex, newIndex);
+                    },
+                    drawElementCallback = (rect, index, isActive, isFocused) => {
+                        rect.y += 4;
+
+                        var effect = (Effect)_effectsList.list[index];
 
                         var nodeLabels = new List<GUIContent>() {
                             new GUIContent("-")
                         };
-                        if (_rails.Length > 0 && _railIndex > -1) {
-                            for (int i = 0; i < _rails[_railIndex].Nodes.Count - 1; ++i) {
-                                nodeLabels.Add(new GUIContent(i.ToString()));
-                            }
+                        for (int i = 0; i < _rail.Nodes.Count; ++i) {
+                            nodeLabels.Add(new GUIContent(i.ToString()));
                         }
 
                         EditorGUI.PrefixLabel(new Rect(rect.x, rect.y, 80, 10), new GUIContent("Active", ""));
@@ -64,10 +174,11 @@ namespace Railcam2D {
                                 EditorGUIUtility.singleLineHeight),
                             effect.Active);
                         if (effect.Active != newActive) {
-                            Undo.RecordObject(_rails[_railIndex], "Change effect active");
-                            effect.Active = newActive;
+                            SetEffectActive(_rail, effect, newActive);
                         }
 
+                        // TODO: cannot reference node as it is serialized and is destroyed when playing
+                        var nodeIndexPlusOne = effect.Node == null ? 0 : _nodes.IndexOf(effect.Node) + 1;
                         EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + EditorGUIUtility.singleLineHeight + 4, 80, 10), new GUIContent("Node", ""));
                         var newNodeIndexPlusOne = EditorGUI.Popup(
                             new Rect(
@@ -75,10 +186,10 @@ namespace Railcam2D {
                                 rect.y + EditorGUIUtility.singleLineHeight + 4,
                                 rect.width - 80,
                                 EditorGUIUtility.singleLineHeight),
-                            effect.NodeIndex + 1, nodeLabels.ToArray());
-                        if (effect.NodeIndex + 1 != newNodeIndexPlusOne) {
-                            Undo.RecordObject(_rails[_railIndex], "Change effect node");
-                            effect.NodeIndex = newNodeIndexPlusOne - 1;
+                            nodeIndexPlusOne, nodeLabels.ToArray());
+                        if (nodeIndexPlusOne != newNodeIndexPlusOne) {
+                            Debug.Log(_nodes.Count);
+                            SetEffectNode(_rail, effect, newNodeIndexPlusOne == 0 ? null : _nodes[newNodeIndexPlusOne - 1]);
                         }
 
                         EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + (EditorGUIUtility.singleLineHeight + 4) * 2, 80, 10), new GUIContent("Cam Pos", ""));
@@ -89,8 +200,7 @@ namespace Railcam2D {
                                 EditorGUIUtility.singleLineHeight),
                             effect.CameraPosition, 0, 1);
                         if (effect.CameraPosition != newCameraPosition) {
-                            Undo.RecordObject(_rails[_railIndex], "Change effect camera position");
-                            effect.CameraPosition = newCameraPosition;
+                            SetEffectCameraPosition(_rail, effect, newCameraPosition);
                         }
 
                         EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + (EditorGUIUtility.singleLineHeight + 4) * 3, 80, 10), new GUIContent("Target Pos", ""));
@@ -101,23 +211,20 @@ namespace Railcam2D {
                                 EditorGUIUtility.singleLineHeight),
                             effect.TargetPosition, 0, 1);
                         if (effect.TargetPosition != newTargetPosition) {
-                            Undo.RecordObject(_rails[_railIndex], "Change effect target position");
-                            effect.TargetPosition = newTargetPosition;
+                            SetEffectTargetPosition(_rail, effect, newTargetPosition);
                         }
                     }
             };
         }
 
         public void OnSceneGUI() {
-            var railManager = (RailManager)target;
-            if (target == null) {
-                return;
-            }
-
             _rails = RailUtilities.GetRails();
 
             var isNodeDeleteModeOn = Event.current.shift;
             var isGridSnapOn = Event.current.control;
+
+            // TODO: possibly don't render full rail here if not current rail
+            // TODO: possibly render an edit button for any rail that is not current rail
 
             for (int i = 0; i < _rails.Length; i++) {
                 var rail = _rails[i];
@@ -137,7 +244,7 @@ namespace Railcam2D {
             }
 
             // Sync editor values with scene if rail is displayed in editor
-            if (_railIndex != -1) {
+            if (_rail != null) {
                 Repaint();
             }
         }
@@ -153,9 +260,9 @@ namespace Railcam2D {
             }
 
             var oldHandleColor = Handles.color;
-            var xyColor = _settings.FindProperty("rail_node_tracking_xy_color").colorValue;
-            var xColor = _settings.FindProperty("rail_node_tracking_x_color").colorValue;
-            var yColor = _settings.FindProperty("rail_node_tracking_y_color").colorValue;
+            var xyColor = _settings.FindProperty("rail_node_follow_xy_color").colorValue;
+            var xColor = _settings.FindProperty("rail_node_follow_x_color").colorValue;
+            var yColor = _settings.FindProperty("rail_node_follow_y_color").colorValue;
             var width = _settings.FindProperty("rail_width").floatValue;
             var isAntialiasingEnabled = _settings.FindProperty("is_antialiasing_enabled").boolValue;
 
@@ -172,16 +279,16 @@ namespace Railcam2D {
             for (var i = 0; i < nodes.Count - 1; ++i) {
                 var node = nodes[i];
                 var nextNode = nodes[i + 1];
-                var controlPoints = node.ControlPoints;
 
-                Handles.color = node.TrackingAxis == TrackingAxis.XY ? xyColor : node.TrackingAxis == TrackingAxis.X ? xColor : yColor;
+                Handles.color = node.FollowAxis == FollowAxis.XY ? xyColor : node.FollowAxis == FollowAxis.X ? xColor : yColor;
                 var nodePosV3 = new Vector3(node.Position.x, node.Position.y, zPos);
                 var nextNodePosV3 = new Vector3(nextNode.Position.x, nextNode.Position.y, zPos);
 
-                if (controlPoints.Length == 0) {
+                if (node.CurveType == CurveType.Linear) {
                     Handles.DrawAAPolyLine(lineTex, width, nodePosV3, nextNodePosV3);
                 } else {
-                    var controlPointPosV3 = new Vector3(node.ControlPoints[0].x, node.ControlPoints[0].y, zPos);
+                    var controlPoint = node.CurveControlPoint;
+                    var controlPointPosV3 = new Vector3(node.CurveControlPoint.x, node.CurveControlPoint.y, zPos);
                     Handles.DrawBezier(nodePosV3, nextNodePosV3, nodePosV3 + ((controlPointPosV3 - nodePosV3) * 2 / 3), nextNodePosV3 + ((controlPointPosV3 - nextNodePosV3) * 2 / 3), Handles.color, lineTex, width);
                 }
             }
@@ -242,7 +349,7 @@ namespace Railcam2D {
             for (int i = 0; i < nodes.Count; ++i) {
                 var posV3 = new Vector3(nodes[i].Position.x, nodes[i].Position.y, zPos);
                 if (Handles.Button(posV3, Quaternion.identity, size, size, Handles.DotHandleCap)) {
-                    RemoveRailNode(rail, i);
+                    RemoveNode(rail, i);
                 }
             }
 
@@ -292,13 +399,13 @@ namespace Railcam2D {
                     var posV3 = new Vector3(pos.x, pos.y, zPos);
 
                     if (Handles.Button(posV3, Quaternion.identity, size, size, Handles.RectangleHandleCap)) {
-                        InsertRailNode(rail, 0, pos);
+                        AddNode(rail, 0, pos);
                     }
                 }
 
                 if (i < nodes.Count - 1) {
-                    var pos = node.ControlPoints.Length > 0
-                        ? QuadraticBezierUtilities.GetPoint(node.Position, node.ControlPoints[0], nodes[i + 1].Position, 0.5f)
+                    var pos = node.CurveType == CurveType.Quadratic
+                        ? QuadraticBezierUtilities.GetPoint(node.Position, node.CurveControlPoint, nodes[i + 1].Position, 0.5f)
                         : (nodes[i].Position + nodes[i + 1].Position) / 2;
 
                     if (isGridSnapOn) {
@@ -309,7 +416,7 @@ namespace Railcam2D {
                     var posV3 = new Vector3(pos.x, pos.y, zPos);
 
                     if (Handles.Button(posV3, Quaternion.identity, size, size, Handles.RectangleHandleCap)) {
-                        InsertRailNode(rail, i + 1, pos);
+                        AddNode(rail, i + 1, pos);
                     }
                 }
 
@@ -317,32 +424,26 @@ namespace Railcam2D {
                     var pos = nodes[i].Position + new Vector2(buttonOffset.x, buttonOffset.y);
                     var posV3 = new Vector3(pos.x, pos.y, zPos);
                     if (Handles.Button(posV3, Quaternion.identity, size, size, Handles.RectangleHandleCap)) {
-                        InsertRailNode(rail, nodes.Count, pos);
+                        AddNode(rail, nodes.Count, pos);
                     }
                 }
             }
 
             Handles.color = oldHandleColor;
-
         }
 
         public void RenderNodesControlPointsPositionHandles(Rail rail, bool isGridSnapOn) {
             var oldHandleColor = Handles.color;
-
             var handleColor = _settings.FindProperty("control_point_handle_color").colorValue;
             var line1Color = _settings.FindProperty("control_point_line_1_color").colorValue;
             var line2Color = _settings.FindProperty("control_point_line_2_color").colorValue;
             var size = _settings.FindProperty("control_point_handle_size").floatValue * HandleUtility.GetHandleSize(Vector2.zero);
             var width = _settings.FindProperty("control_point_line_width").floatValue;
             var snapSize = _settings.FindProperty("grid_snap_size").vector2Value;
-
-            var nodes = rail.Nodes;
-
             var isAntialiasingEnabled = _settings.FindProperty("is_antialiasing_enabled").boolValue;
-
             var lineTex = new Texture2D(1, 3);
-
             var zPos = rail.gameObject.transform.position.z;
+            var nodes = rail.Nodes;
 
             if (isAntialiasingEnabled) {
                 lineTex.SetPixels(new Color[] { new Color(1, 1, 1, 0), new Color(0.75f, 0.75f, 0.75f, 1), new Color(1, 1, 1, 1) }, 0);
@@ -354,19 +455,16 @@ namespace Railcam2D {
                 var node = nodes[i];
                 var nextNode = nodes[i + 1];
 
-                if (node.ControlPoints.Length > 0) {
-
-                    var controlPointPosV3 = new Vector3(node.ControlPoints[0].x, node.ControlPoints[0].y, zPos);
+                if (node.CurveType == CurveType.Quadratic) {
+                    var controlPointPosV3 = new Vector3(node.CurveControlPoint.x, node.CurveControlPoint.y, zPos);
                     var nodePosV3 = new Vector3(node.Position.x, node.Position.y, zPos);
                     var nextNodePosV3 = new Vector3(nextNode.Position.x, nextNode.Position.y, zPos);
 
                     Handles.color = handleColor;
-                    var newControlPoint0 = (Vector2)Handles.FreeMoveHandle(controlPointPosV3, Quaternion.identity, size, snapSize, Handles.CircleHandleCap);
-                    if (node.ControlPoints[0] != newControlPoint0) {
-                        Undo.RecordObject(rail, "Move control point");
-                        node.ControlPoints[0] = newControlPoint0;
+                    var newControlPoint = (Vector2)Handles.FreeMoveHandle(controlPointPosV3, Quaternion.identity, size, snapSize, Handles.CircleHandleCap);
+                    if (node.CurveControlPoint != newControlPoint) {
+                        SetNodeCurveControlPoint(rail, node, newControlPoint);
                     }
-
                     Handles.color = line1Color;
                     Handles.DrawAAPolyLine(lineTex, width, nodePosV3, controlPointPosV3);
                     Handles.color = line2Color;
@@ -379,173 +477,73 @@ namespace Railcam2D {
 
         public void RenderNodesPositionHandles(Rail rail) {
             var nodes = rail.Nodes;
-
             var oldHandleColor = Handles.color;
             Handles.color = _settings.FindProperty("rail_node_handle_color").colorValue;
             var size = _settings.FindProperty("rail_node_handle_size").floatValue * HandleUtility.GetHandleSize(Vector2.zero);
             var snapSize = _settings.FindProperty("grid_snap_size").vector2Value;
-
             var zPos = rail.gameObject.transform.position.z;
 
             for (int i = 0; i < nodes.Count; ++i) {
                 var node = nodes[i];
                 var nodePosV3 = new Vector3(node.Position.x, node.Position.y, zPos);
 
-                Vector2 newNodePosition = Handles.FreeMoveHandle(nodePosV3, Quaternion.identity, size, snapSize, Handles.RectangleHandleCap);
-                if (nodes[i].Position != newNodePosition) {
-                    Undo.RecordObject(rail, "Move node");
-                    nodes[i].Position = newNodePosition;
+                Vector2 newPosition = Handles.FreeMoveHandle(nodePosV3, Quaternion.identity, size, snapSize, Handles.RectangleHandleCap);
+                if (node.Position != newPosition) {
+                    SetNodePosition(rail, node, newPosition);
                 }
             }
 
             Handles.color = oldHandleColor;
         }
 
-        public void AddRailToScene(int newIndex) {
-            var obj = new GameObject();
-            obj.name = "Rail " + newIndex.ToString();
-
-            var rail = obj.AddComponent<Rail>();
-            Vector2 node1Pos = GUIUtilities.GetRoundedScenePivot();
-
-            InsertRailNode(rail, 0, node1Pos);
-            InsertRailNode(rail, 1, node1Pos + new Vector2(10f, 0f));
-
-            Undo.RegisterCreatedObjectUndo(obj, "Add Rail Object");
-        }
-
-        public void InsertRailNode(Rail rail, int index, Vector2 position) {
-            var nodes = rail.Nodes;
-
-            var defaultTrackingAxis = (TrackingAxis)_settings.FindProperty("rail_node_default_tracking_axis").enumValueIndex;
-            var shouldInheritTrackingAxis = _settings.FindProperty("on_create_rail_node_inherit_tracking_axis").boolValue;
-            var defaultCurveType = (CurveType)_settings.FindProperty("rail_node_default_curve_type").enumValueIndex;
-            var shouldInheritCurveType = _settings.FindProperty("on_create_rail_node_inherit_curve_type").boolValue;
-
-            var newNode = new RailNode() {
-                Position = position
-            };
-
-            Undo.RecordObject(rail, "Insert rail node");
-
-            if (nodes.Count > 0) {
-                if (index == nodes.Count) {
-                    nodes[index - 1].ControlPoints = CreateControlPoints(nodes[nodes.Count - 1].Position, position, shouldInheritCurveType && nodes.Count > 1 ? nodes[index - 2].CurveType : defaultCurveType);
-                    nodes[index - 1].TrackingAxis = shouldInheritTrackingAxis && nodes.Count > 1 ? nodes[index - 2].TrackingAxis : defaultTrackingAxis;
-                } else if (index == 0) {
-                    newNode.ControlPoints = CreateControlPoints(position, nodes[index].Position, shouldInheritCurveType ? nodes[0].CurveType : defaultCurveType);
-                    newNode.TrackingAxis = shouldInheritTrackingAxis ? nodes[0].TrackingAxis : defaultTrackingAxis;
-                } else {
-                    newNode.ControlPoints = CreateControlPoints(position, nodes[index].Position, shouldInheritCurveType ? nodes[index - 1].CurveType : defaultCurveType);
-                    newNode.TrackingAxis = shouldInheritTrackingAxis ? nodes[index - 1].TrackingAxis : defaultTrackingAxis;
-                }
-            } else {
-                newNode.ControlPoints = CreateControlPoints(position, position + new Vector2(10f, 0f), defaultCurveType);
-                newNode.TrackingAxis = defaultTrackingAxis;
-            }
-
-            if (index == nodes.Count) {
-                nodes.Add(newNode);
-            } else {
-                nodes.Insert(index, newNode);
-            }
-        }
-
-        public Vector2[] CreateControlPoints(Vector2 a0, Vector2 a1, CurveType curveType) {
-            if (curveType == CurveType.Linear) {
-                return new Vector2[0];
-            } else {
-                return new Vector2[1] {
-                    Vector2.zero
-                };
-            }
-        }
-
-        public void RemoveRailNode(Rail rail, int i) {
-            Undo.RecordObject(rail, "Delete rail node");
-            rail.Nodes.RemoveAt(i);
-        }
-
-        public void UpdateRailNodeCurve(RailNode node, CurveType curveType) {
-            if ((curveType == CurveType.Linear && node.ControlPoints.Length == 0)
-                || (curveType == CurveType.Quadratic && node.ControlPoints.Length > 0)) {
-                return;
-            }
-
-            if (curveType == CurveType.Linear) {
-                node.ControlPoints = new Vector2[0];
-            } else {
-                // TODO: create new control point at appropriate position
-                node.ControlPoints = new Vector2[] {
-                    Vector2.zero
-                };
-            }
-        }
-
         public override void OnInspectorGUI() {
-
             serializedObject.Update();
 
-            var railManager = (RailManager)target;
-            if (railManager == null) {
+            _rails = RailUtilities.GetRails();
+            if (_rail == null && _rails.Length > 0 && _rails[0].gameObject != null && _rails[0].gameObject != railObjectToDestroy) {
+                _rail = _rails[0];
+            }
+
+            if (_rail != null) {
+                _nodesList.list = _rail.Nodes;
+                _effectsList.list = _rail.Effects;
+            } else {
+                _nodesList.list = new List<Node>();
+                _effectsList.list = new List<Effect>();
+            }
+
+            if (_shouldRepaintScene) {
+
+                SceneView.RepaintAll();
+                _shouldRepaintScene = false;
+            }
+
+            EditorGUILayout.Space();
+            EditorGUILayout.BeginHorizontal();
+            RenderNewRailButton();
+
+            if (_rail == null || _rails.Length < 1) {
+                RenderNoRailsText();
+                EditorGUILayout.EndHorizontal();
                 return;
             }
 
-            _rails = RailUtilities.GetRails();
-
-            if (_railIndex >= _rails.Length) {
-                _railIndex = -1;
-            }
-
-            if (_railIndex == -1 && _rails.Length > 0) {
-                _railIndex = 0;
-            }
-
-            if (_railIndex > -1) {
-                _railEffects = _rails[_railIndex].Effects;
-                _railEffectsReorderableList.list = _railEffects;
-            }
-
-            // Occurs when values have been changed that are represented visually on the Scene View
-            if (_repaintScene) {
-
-                SceneView.RepaintAll();
-                _repaintScene = false;
-            }
-
-            // Editor Layout
-            EditorGUILayout.Space();
-
-            EditorGUILayout.BeginHorizontal();
-
-            AddNewRailButton(railManager);
-
-            if (_rails.Length > 0) {
-                RenderRailPopup();
-            } else {
-                RenderHelpText();
-            }
-
-            if (_rails.Length > 0 && _railIndex > -1) {
-                RenderActionButtons();
-            }
+            RenderRailPopup();
+            RenderActionButtons();
 
             EditorGUILayout.EndHorizontal();
 
-            if (_rails.Length > 0 && _railIndex > -1) {
-                EditorGUILayout.Space();
-                EditorGUILayout.BeginHorizontal();
-                RenderTabs();
-                EditorGUILayout.EndHorizontal();
-                EditorGUILayout.Space();
+            EditorGUILayout.Space();
+            EditorGUILayout.BeginHorizontal();
+            RenderTabSwitcher();
+            EditorGUILayout.EndHorizontal();
+            EditorGUILayout.Space();
+            EditorGUILayout.Space();
 
-                if (_viewType == ViewType.Advanced) {
-                    RenderAdvancedTab();
-                } else if (_viewType == ViewType.Effects) {
-                    RenderEffectsTab();
-                } else {
-                    RenderPositionTab();
-                }
+            if (_currentTabViewType == TabViewType.Effects) {
+                RenderEffectsTab();
+            } else {
+                RenderNodesTab();
             }
 
             EditorGUILayout.Space();
@@ -553,26 +551,7 @@ namespace Railcam2D {
             serializedObject.ApplyModifiedProperties();
         }
 
-        private void RenderHelpText() {
-            GUILayout.BeginVertical();
-            var headerStyle = new GUIStyle("Label") {
-                fontSize = 13,
-                alignment = TextAnchor.MiddleCenter
-            };
-            GUILayout.Label("Looks like you don't have any rails yet.", headerStyle);
-
-            var bodyStyle = new GUIStyle("Label") {
-                fontSize = 11,
-                alignment = TextAnchor.MiddleCenter
-            };
-            GUILayout.Label("Add one using the 'New Rail' button.", bodyStyle);
-
-            GUILayout.EndVertical();
-        }
-
-        /// <summary>Creates a Button that adds a child object with a Rail component to the game object</summary>
-        /// <param name="railManager">The RailManager component selected in the Inspector</param>
-        private void AddNewRailButton(RailManager railManager) {
+        private void RenderNewRailButton() {
             if (EditorApplication.isPlaying) {
                 GUI.enabled = false;
             }
@@ -581,7 +560,7 @@ namespace Railcam2D {
                 var nameIndexes = new int[_rails.Length];
                 for (int i = 0; i < _rails.Length; ++i) {
                     var name = _rails[i].name;
-                    if (GUIUtilities.RailNameRegex.IsMatch(name)) {
+                    if (RailNameRegex.IsMatch(name)) {
                         if (int.TryParse(name.Split(' ')[1], out int res)) {
                             nameIndexes[i] = res;
                         }
@@ -589,267 +568,255 @@ namespace Railcam2D {
                 }
 
                 var index = nameIndexes.Length < 1 ? 0 : nameIndexes.Max() + 1;
-
-                AddRailToScene(index);
+                CreateRail(index);
             }
 
             GUI.enabled = true;
         }
 
-        // TODO: investigate if we can use dropdownButton for this instead of popup
+        private void RenderNoRailsText() {
+            GUILayout.BeginVertical();
+            var headerStyle = new GUIStyle("Label") {
+                fontSize = 13,
+                alignment = TextAnchor.MiddleCenter
+            };
+            GUILayout.Label("Add a rail using the button", headerStyle, GUILayout.Height(24f));
+
+            GUILayout.EndVertical();
+        }
+
         private void RenderRailPopup() {
             var railNames = new string[_rails.Length];
             for (var i = 0; i < _rails.Length; ++i) {
                 railNames[i] = _rails[i].name;
             }
 
-            var prevFontSize = EditorStyles.popup.fontSize;
-            var prevFixedHeight = EditorStyles.popup.fixedHeight;
+            var style = new GUIStyle("popup");
+            style.fixedHeight = 24f;
+            style.fontSize = 17;
 
-            EditorStyles.popup.fontSize = 17;
-            EditorStyles.popup.fixedHeight = 26f;
-
-            var railIndex = EditorGUILayout.Popup(_railIndex, railNames, GUILayout.Height(24f));
-            if (_railIndex != railIndex) {
-                _railIndex = railIndex;
+            var railIndex = Array.IndexOf(_rails, _rail);
+            var newRailIndex = EditorGUILayout.Popup(railIndex, railNames, style, GUILayout.Height(24f));
+            if (railIndex != newRailIndex) {
+                _rail = _rails[newRailIndex];
             }
-
-            EditorStyles.popup.fontSize = prevFontSize;
-            EditorStyles.popup.fixedHeight = prevFixedHeight;
         }
 
         private void RenderActionButtons() {
-            var rail = _rails[_railIndex];
-
-            // Button to find rail in Scene View
             if (GUILayout.Button(new GUIContent("Show", "Move the scene view to this rail's position"), GUILayout.Height(24f))) {
-                FindInScene(rail);
-            }
+                if (_rail.Nodes.Count > 1 && SceneView.lastActiveSceneView != null) {
+                    float sceneViewHeight = 0f;
+                    float sceneViewPadding = 1.5f;
+                    float railDisplacementX = Mathf.Abs(_rail.Nodes[0].Position.x - _rail.Nodes[_rail.Nodes.Count - 1].Position.x);
+                    float railDisplacementY = Mathf.Abs(_rail.Nodes[0].Position.y - _rail.Nodes[_rail.Nodes.Count - 1].Position.y);
+                    if (railDisplacementX != 0f || railDisplacementY != 0f) {
+                        if (railDisplacementX / SceneView.lastActiveSceneView.camera.aspect > railDisplacementY)
+                            sceneViewHeight = railDisplacementX / SceneView.lastActiveSceneView.camera.aspect;
+                        else
+                            sceneViewHeight = railDisplacementY;
 
-            // Button to delete rail from Scene
-            if (GUILayout.Button(new GUIContent("Delete", "Remove this rail's game object from the scene"), GUILayout.Height(24f))) {
-                RemoveRail(rail);
-            }
-        }
-
-        /// <summary>Moves the Scene View to the specified rail</summary>
-        /// <param name="rail">The rail to find in Scene</param>
-        private void FindInScene(Rail rail) {
-            if (rail.Nodes.Count > 1 && SceneView.lastActiveSceneView != null) {
-                float sceneViewHeight = 0f;
-                float sceneViewPadding = 1.5f;
-                float railDisplacementX = Mathf.Abs(rail.Nodes[0].Position.x - rail.Nodes[rail.Nodes.Count - 1].Position.x);
-                float railDisplacementY = Mathf.Abs(rail.Nodes[0].Position.y - rail.Nodes[rail.Nodes.Count - 1].Position.y);
-                if (railDisplacementX != 0f || railDisplacementY != 0f) {
-                    if (railDisplacementX / SceneView.lastActiveSceneView.camera.aspect > railDisplacementY)
-                        sceneViewHeight = railDisplacementX / SceneView.lastActiveSceneView.camera.aspect;
-                    else
-                        sceneViewHeight = railDisplacementY;
-
-                    if (sceneViewHeight != 0)
-                        SceneView.lastActiveSceneView.size = sceneViewHeight * sceneViewPadding;
+                        if (sceneViewHeight != 0)
+                            SceneView.lastActiveSceneView.size = sceneViewHeight * sceneViewPadding;
+                    }
+                    SceneView.lastActiveSceneView.pivot = (_rail.Nodes[0].Position + _rail.Nodes[_rail.Nodes.Count - 1].Position) * 0.5f;
                 }
-                SceneView.lastActiveSceneView.pivot = (rail.Nodes[0].Position + rail.Nodes[rail.Nodes.Count - 1].Position) * 0.5f;
+            }
+
+            if (GUILayout.Button(new GUIContent("Delete", "Remove this rail's game object from the scene"), GUILayout.Height(24f))) {
+                DestroyRail(_rail);
             }
         }
 
-        /// <summary>Destroys a game object with the specified Rail component attached</summary>
-        /// <param name="rail">The Rail component whose game object to destroy</param>
-        private void RemoveRail(Rail rail) {
-            if (rail.Nodes.Count < 3 || EditorUtility.DisplayDialog("Remove Rail?", "Do you really want to remove " + rail.gameObject.name + " from the scene?", "Remove", "Cancel")) {
-                _railIndex = _railIndex == 0 && _rails.Length > 1 ? 0 : _railIndex - 1;
-                GUIUtilities.RemoveChildObject(rail.gameObject);
-            }
-        }
-
-        private void RenderTabs() {
+        private void RenderTabSwitcher() {
             var oldGUIColor = GUI.color;
             var activeColor = new Color32(154, 181, 217, 255);
 
-            if (_viewType == ViewType.Position) {
+            if (_currentTabViewType == TabViewType.Nodes) {
                 GUI.color = activeColor;
             }
 
-            if (GUILayout.Button(new GUIContent("Position", "Show position editor"), EditorStyles.miniButtonLeft, GUILayout.Height(18f))) {
-                _viewType = ViewType.Position;
+            if (GUILayout.Button(new GUIContent("Nodes", "Show nodes editor"), EditorStyles.miniButtonLeft, GUILayout.Height(18f))) {
+                _currentTabViewType = TabViewType.Nodes;
             }
 
-            if (_viewType == ViewType.Advanced) {
-                GUI.color = activeColor;
-            } else {
-                GUI.color = oldGUIColor;
-            }
-
-            if (GUILayout.Button(new GUIContent("Advanced", "Show advanced editor"), EditorStyles.miniButtonMid, GUILayout.Height(18f))) {
-                _viewType = ViewType.Advanced;
-            }
-
-            if (_viewType == ViewType.Effects) {
+            if (_currentTabViewType == TabViewType.Effects) {
                 GUI.color = activeColor;
             } else {
                 GUI.color = oldGUIColor;
             }
 
             if (GUILayout.Button(new GUIContent("Effects", "Show effects editor"), EditorStyles.miniButtonRight, GUILayout.Height(18f))) {
-                _viewType = ViewType.Effects;
+                _currentTabViewType = TabViewType.Effects;
             }
 
             GUI.color = oldGUIColor;
         }
 
-        private void RenderPositionTab() {
-            if (_railIndex < 0) {
+        private void RenderNodesTab() {
+            if (_rail == null) {
                 return;
             }
 
-            var rail = _rails[_railIndex];
-
-            if (rail == null) {
-                return;
-            }
-
-            // Column Labels
-            EditorGUILayout.BeginHorizontal();
-            EditorGUILayout.LabelField("Node", GUILayout.Width(30f));
-            EditorGUILayout.LabelField("", GUILayout.Width(18f));
-            EditorGUILayout.LabelField("Position", GUILayout.MinWidth(120f));
-            EditorGUILayout.LabelField("", GUILayout.Width(36f));
-            EditorGUILayout.EndHorizontal();
-
-            var nodes = rail.Nodes;
-
-            for (int i = 0; i < nodes.Count; ++i) {
-                var node = nodes[i];
-                EditorGUILayout.BeginHorizontal();
-
-                // Row Label
-                EditorGUILayout.LabelField(i.ToString(), GUILayout.Width(30f));
-
-                if (GUILayout.Button(new GUIContent("\u002b", "Insert node before"), EditorStyles.miniButton, GUILayout.Width(18f))) {
-                    var newNodePos = i == 0
-                        ? nodes[i].Position - new Vector2(2f, 2f)
-                        : (nodes[i].Position + nodes[i - 1].Position) * 0.5f;
-
-                    Undo.RecordObject(rail, "Add rail node");
-                    InsertRailNode(rail, i, newNodePos);
-                    _repaintScene = true;
-                }
-
-                // Position Start
-                var newNodePosition = EditorGUILayout.Vector2Field(GUIContent.none, node.Position, GUILayout.MinWidth(120f));
-                if (node.Position != newNodePosition) {
-                    Undo.RecordObject(rail, "Move rail node");
-                    node.Position = newNodePosition;
-                    _repaintScene = true;
-                }
-
-                if (GUILayout.Button(new GUIContent("\u002b", "Insert node after"), EditorStyles.miniButton, GUILayout.Width(18f))) {
-                    var newNodePos = i == nodes.Count - 1
-                        ? nodes[i].Position + new Vector2(2f, 2f)
-                        : (nodes[i].Position + nodes[i + 1].Position) * 0.5f;
-
-                    Undo.RecordObject(rail, "Add rail node");
-                    InsertRailNode(rail, i + 1, newNodePos);
-                    _repaintScene = true;
-                }
-
-                if (nodes.Count > 2 && GUILayout.Button(new GUIContent("\u2212", "Delete node"), EditorStyles.miniButton, GUILayout.Width(18f))) {
-                    RemoveRailNode(rail, i);
-                    _repaintScene = true;
-                }
-
-                EditorGUILayout.EndHorizontal();
+            if (_nodesList != null) {
+                _nodesList.elementHeight = _rail.Nodes.Count < 1 ? EditorGUIUtility.singleLineHeight : (EditorGUIUtility.singleLineHeight + 4) * 4 + 8;
+                _nodesList.DoLayoutList();
             }
         }
-
-        // TODO: potentially combine Position and Advanced Tabs into "Nodes" tab, and create reorderable list of nodes
 
         private void RenderEffectsTab() {
-            if (_railIndex < 0) {
+            if (_rail == null) {
                 return;
             }
 
-            if (_railEffectsReorderableList != null) {
-                _railEffectsReorderableList.elementHeight = _rails[_railIndex].Effects.Count < 1 ? EditorGUIUtility.singleLineHeight : (EditorGUIUtility.singleLineHeight + 4) * 4 + 4;
-                _railEffectsReorderableList.DoLayoutList();
+            if (_effectsList != null) {
+                _effectsList.elementHeight = _rail.Effects.Count < 1 ? EditorGUIUtility.singleLineHeight : (EditorGUIUtility.singleLineHeight + 4) * 4 + 8;
+                _effectsList.DoLayoutList();
             }
         }
 
-        private void RenderAdvancedTab() {
-            if (_railIndex < 0) {
-                return;
+        public void CreateRail(int newIndex) {
+            var obj = new GameObject();
+            obj.name = "Rail " + newIndex.ToString();
+
+            var rail = obj.AddComponent<Rail>();
+            Vector2 node1Pos = GUIUtilities.GetRoundedScenePivot();
+
+            AddNode(rail, 0, node1Pos);
+            AddNode(rail, 1, node1Pos + new Vector2(10f, 0f));
+
+            _rail = rail;
+
+            Undo.RegisterCreatedObjectUndo(obj, "Add Rail Object");
+        }
+
+        private void DestroyRail(Rail rail) {
+            if (rail.Nodes.Count < 3 || EditorUtility.DisplayDialog("Remove Rail?", "Do you really want to remove " + rail.gameObject.name + " from the scene?", "Remove", "Cancel")) {
+                var railIndex = Array.IndexOf(_rails, rail);
+                _rail = _rails.Length == 1 ? null : railIndex == 0 ? _rails[Array.IndexOf(_rails, rail) + 1] : _rails[Array.IndexOf(_rails, rail) - 1];
+                railObjectToDestroy = rail.gameObject;
+                EditorApplication.delayCall += callbackRemoveObject;
+                GUIUtility.ExitGUI();
             }
+        }
 
-            var rail = _rails[_railIndex];
-
-            if (rail == null) {
-                return;
+        private static void DestroyImmediate() {
+            if (railObjectToDestroy != null) {
+                Undo.DestroyObjectImmediate(railObjectToDestroy);
             }
+            EditorApplication.delayCall -= callbackRemoveObject;
+        }
 
-            EditorGUILayout.BeginHorizontal();
-            EditorGUILayout.LabelField("Node", GUILayout.Width(30f));
-            EditorGUILayout.LabelField("Tracking", GUILayout.Width(60f));
-            EditorGUILayout.LabelField("Curve", GUILayout.Width(60f));
-            EditorGUILayout.EndHorizontal();
-
-            var xyColor = _settings.FindProperty("rail_node_tracking_xy_color").colorValue;
-            var xColor = _settings.FindProperty("rail_node_tracking_x_color").colorValue;
-            var yColor = _settings.FindProperty("rail_node_tracking_y_color").colorValue;
+        public void AddNode(Rail rail, int index, Vector2 position) {
+            Undo.RecordObject(rail, "Insert rail node");
 
             var nodes = rail.Nodes;
+            var defaultFollowAxis = (FollowAxis)_settings.FindProperty("rail_node_default_follow_axis").enumValueIndex;
+            var shouldInheritFollowAxis = _settings.FindProperty("on_create_rail_node_inherit_follow_axis").boolValue;
+            var defaultCurveType = (CurveType)_settings.FindProperty("rail_node_default_curve_type").enumValueIndex;
+            var shouldInheritCurveType = _settings.FindProperty("on_create_rail_node_inherit_curve_type").boolValue;
 
-            var curveTypes = CurveType.GetValues(typeof(CurveType))
-                .Cast<int>()
-                .Select(x => ((CurveType)x).ToString())
-                .ToArray();
-
-            var bodyStyle = new GUIStyle("Label") {
-                fontSize = 11,
-                alignment = TextAnchor.MiddleCenter
+            var newNode = new Node() {
+                Position = position
             };
 
-            for (int i = 0; i < nodes.Count - 1; ++i) {
-                var node = nodes[i];
-                EditorGUILayout.BeginHorizontal();
-
-                EditorGUILayout.LabelField(i.ToString(), GUILayout.Width(30f));
-
-                var oldGUIColor = GUI.color;
-                GUI.color = node.TrackingAxis == TrackingAxis.XY
-                    ? xyColor
-                    : node.TrackingAxis == TrackingAxis.X
-                    ? xColor
-                    : yColor;
-
-                var newTrackingAxis = (TrackingAxis)EditorGUILayout.EnumPopup(node.TrackingAxis, GUILayout.Width(60f));
-                if (node.TrackingAxis != newTrackingAxis) {
-                    Undo.RecordObject(rail, "Change node tracking axis");
-                    node.TrackingAxis = newTrackingAxis;
-                    _repaintScene = true;
-                }
-
-                GUI.color = oldGUIColor;
-
-                var newCurveType = (int)EditorGUILayout.Popup(Mathf.Clamp(node.ControlPoints.Length, 0, 1), curveTypes, GUILayout.Width(75f));
-                if (node.ControlPoints.Length != newCurveType) {
-                    Undo.RecordObject(rail, "Change node curve type");
-                    UpdateRailNodeCurve(node, (CurveType)newCurveType);
-                    _repaintScene = true;
-                }
-
-                if (node.ControlPoints.Length == 0) {
-                    GUILayout.Label("No control point", bodyStyle);
-                } else {
-                    var newControlPoint0 = EditorGUILayout.Vector2Field(GUIContent.none, node.ControlPoints[0], GUILayout.MinWidth(120f));
-                    if (node.ControlPoints[0] != newControlPoint0) {
-                        Undo.RecordObject(rail, "Move control point");
-                        node.ControlPoints[0] = newControlPoint0;
-                        _repaintScene = true;
-                    }
-                }
-
-                EditorGUILayout.EndHorizontal();
+            if (nodes.Count > 0 && shouldInheritFollowAxis) {
+                newNode.FollowAxis = index == 0 ? nodes[0].FollowAxis : nodes[index - 1].FollowAxis;
+            } else {
+                newNode.FollowAxis = defaultFollowAxis;
             }
+
+            if (nodes.Count > 0 && shouldInheritCurveType) {
+                newNode.CurveType = index == 0 ? nodes[0].CurveType : nodes[index - 1].CurveType;
+            } else {
+                newNode.CurveType = defaultCurveType;
+            }
+
+            // TODO: create at correct place
+            newNode.CurveControlPoint = Vector2.zero;
+
+            if (index == nodes.Count) {
+                nodes.Add(newNode);
+            } else {
+                nodes.Insert(index, newNode);
+            }
+        }
+
+        public void RemoveNode(Rail rail, int i) {
+            if (rail.Nodes.Count > 2) {
+                Undo.RecordObject(rail, "Delete rail node");
+                rail.Nodes.RemoveAt(i);
+                _shouldRepaintScene = true;
+            }
+        }
+
+        public void SetNodeOrder(Rail rail, int oldIndex, int newIndex) {
+            Undo.RecordObject(_rail, "Set node order");
+            var node = rail.Nodes[oldIndex];
+            rail.Nodes.RemoveAt(oldIndex);
+            rail.Nodes.Insert(newIndex, node);
+            _shouldRepaintScene = true;
+        }
+
+        public void SetNodeFollowAxis(Rail rail, Node node, FollowAxis followAxis) {
+            Undo.RecordObject(rail, "Set node follow axis");
+            node.FollowAxis = followAxis;
+            _shouldRepaintScene = true;
+        }
+
+        public void SetNodePosition(Rail rail, Node node, Vector2 position) {
+            Undo.RecordObject(rail, "Set node position");
+            node.Position = position;
+            _shouldRepaintScene = true;
+        }
+
+        public void SetNodeCurveType(Rail rail, Node node, CurveType curveType) {
+            Undo.RecordObject(rail, "Set node curve type");
+            node.CurveType = curveType;
+            _shouldRepaintScene = true;
+            // TODO: if updating from linear to quadratic, should we reposition the control point?
+        }
+
+        public void SetNodeCurveControlPoint(Rail rail, Node node, Vector2 curveControlPoint) {
+            Undo.RecordObject(rail, "Set node curve control point");
+            node.CurveControlPoint = curveControlPoint;
+            _shouldRepaintScene = true;
+        }
+
+        public void AddEffect(Rail rail) {
+            Undo.RecordObject(rail, "Add effect");
+            rail.Effects.Add(new Effect());
+        }
+
+        public void RemoveEffect(Rail rail, int index) {
+            Undo.RecordObject(rail, "Remove effect");
+            rail.Effects.RemoveAt(index);
+        }
+
+        public void SetEffectOrder(Rail rail, int oldIndex, int newIndex) {
+            Undo.RecordObject(_rail, "Set effect order");
+            var effect = rail.Effects[oldIndex];
+            rail.Effects.RemoveAt(oldIndex);
+            rail.Effects.Insert(newIndex, effect);
+        }
+
+        public void SetEffectActive(Rail rail, Effect effect, bool active) {
+            Undo.RecordObject(rail, "Change effect active");
+            effect.Active = active;
+        }
+
+        public void SetEffectNode(Rail rail, Effect effect, Node node) {
+            Undo.RecordObject(_rail, "Change effect node");
+            effect.Node = node;
+        }
+
+        public void SetEffectCameraPosition(Rail rail, Effect effect, float position) {
+            Undo.RecordObject(_rail, "Change effect camera position");
+            effect.CameraPosition = position;
+        }
+
+        public void SetEffectTargetPosition(Rail rail, Effect effect, float position) {
+            Undo.RecordObject(_rail, "Change effect target position");
+            effect.TargetPosition = position;
         }
     }
 }

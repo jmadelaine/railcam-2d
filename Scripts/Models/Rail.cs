@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Railcam2D {
     [DisallowMultipleComponent]
     public class Rail : MonoBehaviour {
-        public List<RailNode> Nodes = new List<RailNode>();
+        public List<Node> Nodes = new List<Node>();
         public List<Effect> Effects = new List<Effect>();
 
         private void Awake() {

@@ -9,9 +9,9 @@ namespace Railcam2D {
                 + a1 * t * t;
         }
 
-        public static float GetClosestTToPoint(Vector2 p, Vector2 a0, Vector2 c0, Vector2 a1, TrackingAxis axis = TrackingAxis.XY) {
+        public static float GetClosestTToPoint(Vector2 p, Vector2 a0, Vector2 c0, Vector2 a1, FollowAxis axis = FollowAxis.XY) {
 
-            if (axis == TrackingAxis.X || axis == TrackingAxis.Y) {
+            if (axis == FollowAxis.X || axis == FollowAxis.Y) {
                 return GetClosestTToPointSingleAxis(p, a0, c0, a1, axis);
             }
 
@@ -48,13 +48,13 @@ namespace Railcam2D {
             return closestT;
         }
 
-        public static float GetClosestTToPointSingleAxis(Vector2 p, Vector2 a0, Vector2 c0, Vector2 a1, TrackingAxis axis) {
+        public static float GetClosestTToPointSingleAxis(Vector2 p, Vector2 a0, Vector2 c0, Vector2 a1, FollowAxis axis) {
 
-            if (axis == TrackingAxis.XY) {
+            if (axis == FollowAxis.XY) {
                 return 0;
             }
 
-            var ts = axis == TrackingAxis.X ? GetTForCoordinate(p.x, a0.x, c0.x, a1.x) : GetTForCoordinate(p.y, a0.y, c0.y, a1.y);
+            var ts = axis == FollowAxis.X ? GetTForCoordinate(p.x, a0.x, c0.x, a1.x) : GetTForCoordinate(p.y, a0.y, c0.y, a1.y);
 
             var closestT = float.MaxValue;
             var dMin = float.MaxValue;
@@ -63,7 +63,7 @@ namespace Railcam2D {
                 var t = ts[i];
                 if (t >= 0 && t <= 1) {
                     var point = GetPoint(a0, c0, a1, t);
-                    var d = Mathf.Abs(axis == TrackingAxis.X ? p.y - point.y : p.x - point.x);
+                    var d = Mathf.Abs(axis == FollowAxis.X ? p.y - point.y : p.x - point.x);
                     if (d <= dMin) {
                         closestT = t;
                         dMin = d;
@@ -71,8 +71,8 @@ namespace Railcam2D {
                 }
             }
 
-            var pToA0 = Mathf.Abs(axis == TrackingAxis.X ? p.x - a0.x : p.y - a0.y);
-            var pToA1 = Mathf.Abs(axis == TrackingAxis.X ? p.x - a1.x : p.y - a1.y);
+            var pToA0 = Mathf.Abs(axis == FollowAxis.X ? p.x - a0.x : p.y - a0.y);
+            var pToA1 = Mathf.Abs(axis == FollowAxis.X ? p.x - a1.x : p.y - a1.y);
 
             return closestT != float.MaxValue ? closestT : pToA0 < pToA1 ? 0 : 1;
         }

@@ -18,7 +18,7 @@ namespace Railcam2D {
 
             var proximalNode = GetProximalNodeToPoint(targetPosition, nodes);
 
-            if (proximalNode.TrackingAxis != TrackingAxis.XY) {
+            if (proximalNode.FollowAxis != FollowAxis.XY) {
                 proximalNode = GetAdjustedProximalNodeToPoint(targetPosition, proximalNode, nodes);
             }
 
@@ -27,25 +27,25 @@ namespace Railcam2D {
             var nextNode = nodes[nodes.IndexOf(proximalNode) + 1];
 
             var t = proximalNode.CurveType == CurveType.Linear
-                ? LinearBezierUtilities.GetClosestTToPoint(targetPosition, proximalNode.Position, nextNode.Position, proximalNode.TrackingAxis)
-                : QuadraticBezierUtilities.GetClosestTToPoint(targetPosition, proximalNode.Position, proximalNode.ControlPoints[0], nextNode.Position, proximalNode.TrackingAxis);
+                ? LinearBezierUtilities.GetClosestTToPoint(targetPosition, proximalNode.Position, nextNode.Position, proximalNode.FollowAxis)
+                : QuadraticBezierUtilities.GetClosestTToPoint(targetPosition, proximalNode.Position, proximalNode.CurveControlPoint, nextNode.Position, proximalNode.FollowAxis);
 
             if (rail.Effects != null && rail.Effects.Count > 0) {
-                var proximalNodeEffects = rail.Effects.Where(e => e.Active && e.NodeIndex == nodes.IndexOf(proximalNode)).ToArray();
+                var proximalNodeEffects = rail.Effects.Where(e => e.Active && nodes.IndexOf(e.Node) == nodes.IndexOf(proximalNode)).ToArray();
                 t = EffectUtilities.GetEffectedPosition(proximalNodeEffects, t);
             }
 
             return proximalNode.CurveType == CurveType.Linear
                 ? LinearBezierUtilities.GetPoint(proximalNode.Position, nextNode.Position, t)
-                : QuadraticBezierUtilities.GetPoint(proximalNode.Position, proximalNode.ControlPoints[0], nextNode.Position, t);
+                : QuadraticBezierUtilities.GetPoint(proximalNode.Position, proximalNode.CurveControlPoint, nextNode.Position, t);
         }
 
-        public static RailNode GetProximalNodeToPoint(Vector2 p, List<RailNode> nodes) {
+        public static Node GetProximalNodeToPoint(Vector2 p, List<Node> nodes) {
             if (nodes.Count < 2) {
                 return null;
             }
 
-            RailNode proximalNode = null;
+            Node proximalNode = null;
             var sqMagMin = float.MaxValue;
 
             for (var i = 0; i < nodes.Count - 1; ++i) {
@@ -53,7 +53,7 @@ namespace Railcam2D {
                 var nextNode = nodes[i + 1];
                 var curveType = node.CurveType;
 
-                var proximalPoint = GetClosestPointOnCurveByCurveTypeAndTrackingAxis(p, node, nextNode);
+                var proximalPoint = GetClosestPointOnCurveByCurveTypeAndFollowAxis(p, node, nextNode);
 
                 var sqMag = (proximalPoint - p).sqrMagnitude;
 
@@ -66,41 +66,41 @@ namespace Railcam2D {
             return proximalNode;
         }
 
-        public static Vector2 GetClosestPointOnCurveByCurveTypeAndTrackingAxis(Vector2 p, RailNode n0, RailNode n1) {
+        public static Vector2 GetClosestPointOnCurveByCurveTypeAndFollowAxis(Vector2 p, Node n0, Node n1) {
             return n0.CurveType == CurveType.Linear
                 ? LinearBezierUtilities.GetPoint(
                     n0.Position,
                     n1.Position,
-                    LinearBezierUtilities.GetClosestTToPoint(p, n0.Position, n1.Position, n0.TrackingAxis)
+                    LinearBezierUtilities.GetClosestTToPoint(p, n0.Position, n1.Position, n0.FollowAxis)
                 )
                 : QuadraticBezierUtilities.GetPoint(
                     n0.Position,
-                    n0.ControlPoints[0],
+                    n0.CurveControlPoint,
                     n1.Position,
                     QuadraticBezierUtilities.GetClosestTToPoint(
                         p,
                         n0.Position,
-                        n0.ControlPoints[0],
-                        n1.Position, n0.TrackingAxis));
+                        n0.CurveControlPoint,
+                        n1.Position, n0.FollowAxis));
         }
 
-        public static RailNode GetAdjustedProximalNodeToPoint(Vector2 p, RailNode n0, List<RailNode> nodes) {
+        public static Node GetAdjustedProximalNodeToPoint(Vector2 p, Node n0, List<Node> nodes) {
             var n0Index = nodes.IndexOf(n0);
             // TODO: if n0index == nodes.Count, return
             var n1 = nodes[n0Index + 1];
 
             // TODO: This is the current position, already calculated, so we should pass it in? maybe
-            var adjustedProximalPoint = GetClosestPointOnCurveByCurveTypeAndTrackingAxis(p, n0, n1);
+            var adjustedProximalPoint = GetClosestPointOnCurveByCurveTypeAndFollowAxis(p, n0, n1);
 
             if (n0Index > 0 && adjustedProximalPoint == n0.Position) {
-                // Loop backwards through nodes of same tracking axis
+                // Loop backwards through nodes of same follow axis
                 for (var i = n0Index; i > 0; --i) {
                     if (adjustedProximalPoint == n0.Position) {
                         var prevNode = nodes[i - 1];
-                        if (TrackingAxisIsCompatible(prevNode.TrackingAxis, n0.TrackingAxis)) {
+                        if (IsFollowAxisCompatible(prevNode.FollowAxis, n0.FollowAxis)) {
                             n0 = prevNode;
                             n1 = nodes[i];
-                            adjustedProximalPoint = GetClosestPointOnCurveByCurveTypeAndTrackingAxis(p, n0, n1);
+                            adjustedProximalPoint = GetClosestPointOnCurveByCurveTypeAndFollowAxis(p, n0, n1);
                         } else {
                             break;
                         }
@@ -109,13 +109,13 @@ namespace Railcam2D {
                     }
                 }
             } else if (n0Index < nodes.Count - 2 && adjustedProximalPoint == n1.Position) {
-                // Loop forwards through nodes of same tracking axis
+                // Loop forwards through nodes of same follow axis
                 for (var i = n0Index; i < nodes.Count - 2; ++i) {
                     if (adjustedProximalPoint == n1.Position) {
-                        if (TrackingAxisIsCompatible(n0.TrackingAxis, n1.TrackingAxis)) {
+                        if (IsFollowAxisCompatible(n0.FollowAxis, n1.FollowAxis)) {
                             n0 = n1;
                             n1 = nodes[i + 2];
-                            adjustedProximalPoint = GetClosestPointOnCurveByCurveTypeAndTrackingAxis(p, n0, n1);
+                            adjustedProximalPoint = GetClosestPointOnCurveByCurveTypeAndFollowAxis(p, n0, n1);
                         } else {
                             break;
                         }
@@ -127,8 +127,8 @@ namespace Railcam2D {
             return n0;
         }
 
-        private static bool TrackingAxisIsCompatible(TrackingAxis currentAxis, TrackingAxis axisToTest) {
-            return currentAxis == TrackingAxis.XY || axisToTest == TrackingAxis.XY || currentAxis == axisToTest;
+        private static bool IsFollowAxisCompatible(FollowAxis axis0, FollowAxis axis1) {
+            return axis0 == FollowAxis.XY || axis1 == FollowAxis.XY || axis0 == axis1;
         }
     }
 }

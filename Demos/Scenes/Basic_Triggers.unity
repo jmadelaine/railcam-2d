@@ -2080,7 +2080,6 @@ GameObject:
   - component: {fileID: 1873784165}
   - component: {fileID: 1873784164}
   - component: {fileID: 1873784166}
-  - component: {fileID: 1873784169}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -2118,7 +2117,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Active: 1
   UpdateMethod: 0
-  Rail: {fileID: 1906383847}
+  Rail: {fileID: 0}
   Targets:
   - Transform: {fileID: 1077912649}
     InfluenceX: 1
@@ -2183,79 +2182,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_RootOrder: 0
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1873784169
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1873784163}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b272f106554fa7e4f86b480e05cc7c15, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!1 &1906383846
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1906383848}
-  - component: {fileID: 1906383847}
-  m_Layer: 0
-  m_Name: Rail 0
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1906383847
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1906383846}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e788597fb834543948408761c6769e46, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  Nodes:
-  - Position: {x: -40.074486, y: 12.984838}
-    TrackingAxis: 0
-    ControlPoints: []
-  - Position: {x: -22.07268, y: 12.986641}
-    TrackingAxis: 0
-    ControlPoints: []
-  - Position: {x: 24.604412, y: 13.036476}
-    TrackingAxis: 0
-    ControlPoints: []
-  - Position: {x: 44.13954, y: 13.09909}
-    TrackingAxis: 0
-    ControlPoints: []
-  Effects:
-  - NodeIndex: 1
-    TargetPosition: 0.3
-    CameraPosition: 0.7
-    Active: 1
---- !u!4 &1906383848
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1906383846}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -23.5}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_RootOrder: 4
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1980997094
 GameObject:

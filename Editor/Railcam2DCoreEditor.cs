@@ -106,9 +106,9 @@ namespace Railcam2D {
             }
 
             var oldHandleColor = Handles.color;
-            var xyColor = _settings.FindProperty("rail_node_tracking_xy_color").colorValue;
-            var xColor = _settings.FindProperty("rail_node_tracking_x_color").colorValue;
-            var yColor = _settings.FindProperty("rail_node_tracking_y_color").colorValue;
+            var xyColor = _settings.FindProperty("rail_node_follow_xy_color").colorValue;
+            var xColor = _settings.FindProperty("rail_node_follow_x_color").colorValue;
+            var yColor = _settings.FindProperty("rail_node_follow_y_color").colorValue;
             var width = _settings.FindProperty("rail_width").floatValue;
             var isAntialiasingEnabled = _settings.FindProperty("is_antialiasing_enabled").boolValue;
 
@@ -125,16 +125,16 @@ namespace Railcam2D {
             for (var i = 0; i < nodes.Count - 1; ++i) {
                 var node = nodes[i];
                 var nextNode = nodes[i + 1];
-                var controlPoints = node.ControlPoints;
 
-                Handles.color = node.TrackingAxis == TrackingAxis.XY ? xyColor : node.TrackingAxis == TrackingAxis.X ? xColor : yColor;
+                Handles.color = node.FollowAxis == FollowAxis.XY ? xyColor : node.FollowAxis == FollowAxis.X ? xColor : yColor;
                 var nodePosV3 = new Vector3(node.Position.x, node.Position.y, zPos);
                 var nextNodePosV3 = new Vector3(nextNode.Position.x, nextNode.Position.y, zPos);
 
-                if (controlPoints.Length == 0) {
+                if (node.CurveType == CurveType.Linear) {
                     Handles.DrawAAPolyLine(lineTex, width, nodePosV3, nextNodePosV3);
                 } else {
-                    var controlPointPosV3 = new Vector3(node.ControlPoints[0].x, node.ControlPoints[0].y, zPos);
+                    var controlPoint = node.CurveControlPoint;
+                    var controlPointPosV3 = new Vector3(node.CurveControlPoint.x, node.CurveControlPoint.y, zPos);
                     Handles.DrawBezier(nodePosV3, nextNodePosV3, nodePosV3 + ((controlPointPosV3 - nodePosV3) * 2 / 3), nextNodePosV3 + ((controlPointPosV3 - nextNodePosV3) * 2 / 3), Handles.color, lineTex, width);
                 }
             }
@@ -185,7 +185,7 @@ namespace Railcam2D {
             // Target
 
             if (_cameraTargetsReorderableList != null) {
-                _cameraTargetsReorderableList.elementHeight = _railcam2dCore.Targets.Count < 1 ? EditorGUIUtility.singleLineHeight : (EditorGUIUtility.singleLineHeight + 4) * 3 + 4;
+                _cameraTargetsReorderableList.elementHeight = _railcam2dCore.Targets.Count < 1 ? EditorGUIUtility.singleLineHeight : (EditorGUIUtility.singleLineHeight + 4) * 3 + 8;
                 EditorGUILayout.LabelField(new GUIContent("Targets", "Object transforms the camera will follow"));
                 _cameraTargetsReorderableList.DoLayoutList();
             }

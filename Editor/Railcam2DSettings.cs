@@ -17,11 +17,11 @@ namespace Railcam2D {
         [SerializeField]
         private float control_point_handle_size;
         [SerializeField]
-        private Color rail_node_tracking_xy_color;
+        private Color rail_node_follow_xy_color;
         [SerializeField]
-        private Color rail_node_tracking_x_color;
+        private Color rail_node_follow_x_color;
         [SerializeField]
-        private Color rail_node_tracking_y_color;
+        private Color rail_node_follow_y_color;
         [SerializeField]
         private Color rail_node_create_button_color;
         [SerializeField]
@@ -51,11 +51,11 @@ namespace Railcam2D {
         [SerializeField]
         private CurveType rail_node_default_curve_type;
         [SerializeField]
-        private TrackingAxis rail_node_default_tracking_axis;
+        private FollowAxis rail_node_default_follow_axis;
         [SerializeField]
         private bool on_create_rail_node_inherit_curve_type;
         [SerializeField]
-        private bool on_create_rail_node_inherit_tracking_axis;
+        private bool on_create_rail_node_inherit_follow_axis;
 
         [SerializeField]
         private bool is_antialiasing_enabled;
@@ -71,9 +71,9 @@ namespace Railcam2D {
                 settings.rail_node_create_button_size = 0.05f;
                 settings.control_point_line_width = 3f;
                 settings.control_point_handle_size = 0.1f;
-                settings.rail_node_tracking_xy_color = new Color(1f, 0.8235294f, 0.1176471f);
-                settings.rail_node_tracking_x_color = new Color(1f, 0.2470588f, 0.5215687f);
-                settings.rail_node_tracking_y_color = new Color(0.1176471f, 0.7333333f, 1f);
+                settings.rail_node_follow_xy_color = new Color(1f, 0.8235294f, 0.1176471f);
+                settings.rail_node_follow_x_color = new Color(1f, 0.2470588f, 0.5215687f);
+                settings.rail_node_follow_y_color = new Color(0.1176471f, 0.7333333f, 1f);
                 settings.rail_node_handle_color = new Color(1f, 1f, 1f);
                 settings.rail_node_create_button_color = new Color(1f, 1f, 1f);
                 settings.rail_node_delete_button_color = new Color(1f, 0f, 0f);
@@ -88,9 +88,9 @@ namespace Railcam2D {
                 settings.rail_node_index_text_background_color = new Color(0f, 0f, 0f, 0f);
                 settings.grid_snap_size = new Vector2(1, 1);
                 settings.rail_node_default_curve_type = CurveType.Linear;
-                settings.rail_node_default_tracking_axis = TrackingAxis.XY;
+                settings.rail_node_default_follow_axis = FollowAxis.XY;
                 settings.on_create_rail_node_inherit_curve_type = true;
-                settings.on_create_rail_node_inherit_tracking_axis = true;
+                settings.on_create_rail_node_inherit_follow_axis = true;
                 settings.is_antialiasing_enabled = true;
 
                 AssetDatabase.CreateAsset(settings, railcam2DSettingsPath);
@@ -129,36 +129,36 @@ namespace Railcam2D {
                         EditorGUILayout.LabelField("Rail", headingStyle);
                         EditorGUILayout.Space();
                         EditorGUILayout.LabelField("General", subheadingStyle);
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_default_curve_type"), new GUIContent("node default curve type"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_default_tracking_axis"), new GUIContent("node default tracking axis"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("on_create_rail_node_inherit_curve_type"), new GUIContent("inherit curve type on create"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("on_create_rail_node_inherit_tracking_axis"), new GUIContent("inherit tracking axis on create"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_default_curve_type"), new GUIContent("Node default curve type"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_default_follow_axis"), new GUIContent("Node default follow axis"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("on_create_rail_node_inherit_curve_type"), new GUIContent("Inherit curve type"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("on_create_rail_node_inherit_follow_axis"), new GUIContent("Inherit follow axis"));
                         EditorGUILayout.Space();
                         EditorGUILayout.LabelField("Size", subheadingStyle);
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_width"), new GUIContent("rail"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_handle_size"), new GUIContent("node handle"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_create_button_size"), new GUIContent("node create button"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_line_width"), new GUIContent("control point line"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_handle_size"), new GUIContent("control point handle"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_name_text_size"), new GUIContent("name text"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_index_text_size"), new GUIContent("node index text"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("grid_snap_size"), new GUIContent("grid snap"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_width"), new GUIContent("Rail"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_handle_size"), new GUIContent("Node handle"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_create_button_size"), new GUIContent("Node create button"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_line_width"), new GUIContent("Control point line"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_handle_size"), new GUIContent("Control point handle"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_name_text_size"), new GUIContent("Name text"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_index_text_size"), new GUIContent("Node index text"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("grid_snap_size"), new GUIContent("Grid snap"));
                         EditorGUILayout.Space();
                         EditorGUILayout.LabelField("Color", subheadingStyle);
-                        EditorGUILayout.PropertyField(settings.FindProperty("is_antialiasing_enabled"), new GUIContent("antialiasing"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_tracking_xy_color"), new GUIContent("tracking xy"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_tracking_x_color"), new GUIContent("tracking x"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_tracking_y_color"), new GUIContent("tracking y"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_handle_color"), new GUIContent("node handle"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_create_button_color"), new GUIContent("node create button"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_delete_button_color"), new GUIContent("node delete button"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_handle_color"), new GUIContent("control point handle"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_line_1_color"), new GUIContent("control point line 1"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_line_2_color"), new GUIContent("control point line 2"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_name_text_color"), new GUIContent("name text"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_name_text_background_color"), new GUIContent("name background"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_index_text_color"), new GUIContent("node index text"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_index_text_background_color"), new GUIContent("node index background"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("is_antialiasing_enabled"), new GUIContent("Antialiasing"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_follow_xy_color"), new GUIContent("Follow XY"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_follow_x_color"), new GUIContent("Follow X"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_follow_y_color"), new GUIContent("Follow Y"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_handle_color"), new GUIContent("Node handle"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_create_button_color"), new GUIContent("Node create button"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_delete_button_color"), new GUIContent("Node delete button"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_handle_color"), new GUIContent("Control point handle"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_line_1_color"), new GUIContent("Control point line 1"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_line_2_color"), new GUIContent("Control point line 2"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_name_text_color"), new GUIContent("Name text"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_name_text_background_color"), new GUIContent("Name background"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_index_text_color"), new GUIContent("Node index text"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_node_index_text_background_color"), new GUIContent("Node index background"));
                         EditorGUILayout.Space();
                         EditorGUILayout.Space();
                         EditorGUILayout.EndVertical();
