@@ -9,10 +9,10 @@ namespace Railcam2D {
                 + a1 * t * t;
         }
 
-        public static float GetClosestTToPoint(Vector2 p, Vector2 a0, Vector2 c0, Vector2 a1, FollowAxis axis = FollowAxis.XY) {
+        public static float GetClosestInterpolationToPoint(Vector2 p, Vector2 a0, Vector2 c0, Vector2 a1, FollowAxis axis = FollowAxis.XY) {
 
             if (axis == FollowAxis.X || axis == FollowAxis.Y) {
-                return GetClosestTToPointSingleAxis(p, a0, c0, a1, axis);
+                return GetClosestInterpolationToPointSingleAxis(p, a0, c0, a1, axis);
             }
 
             var a0c0 = c0 - a0;
@@ -48,13 +48,13 @@ namespace Railcam2D {
             return closestT;
         }
 
-        public static float GetClosestTToPointSingleAxis(Vector2 p, Vector2 a0, Vector2 c0, Vector2 a1, FollowAxis axis) {
+        public static float GetClosestInterpolationToPointSingleAxis(Vector2 p, Vector2 a0, Vector2 c0, Vector2 a1, FollowAxis axis) {
 
             if (axis == FollowAxis.XY) {
                 return 0;
             }
 
-            var ts = axis == FollowAxis.X ? GetTForCoordinate(p.x, a0.x, c0.x, a1.x) : GetTForCoordinate(p.y, a0.y, c0.y, a1.y);
+            var ts = axis == FollowAxis.X ? GetInterpolationForCoordinate(p.x, a0.x, c0.x, a1.x) : GetInterpolationForCoordinate(p.y, a0.y, c0.y, a1.y);
 
             var closestT = float.MaxValue;
             var dMin = float.MaxValue;
@@ -77,7 +77,7 @@ namespace Railcam2D {
             return closestT != float.MaxValue ? closestT : pToA0 < pToA1 ? 0 : 1;
         }
 
-        public static float[] GetTForCoordinate(float coord, float a0, float c0, float a1) {
+        public static float[] GetInterpolationForCoordinate(float coord, float a0, float c0, float a1) {
             var a = a0 - 2 * c0 + a1;
             if (a == 0) {
                 a = 0.00000001f;

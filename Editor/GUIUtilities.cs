@@ -19,25 +19,6 @@ namespace Railcam2D {
             GUIUtility.ExitGUI();
         }
 
-        public static void ComponentHelpBox(Component component, string text) {
-            string message = "";
-            MessageType messageType = MessageType.None;
-
-            if (Object.FindObjectsOfType<Railcam2DCore>().Length < 1) {
-                message = "Railcam2DCore component not found in scene. Railcam2D Rail components require a Railcam2DCore component to be present.";
-                messageType = MessageType.Error;
-            } else {
-                message = text;
-                messageType = MessageType.Info;
-            }
-
-            EditorGUILayout.Space();
-            EditorGUILayout.Space();
-            EditorGUILayout.HelpBox(message, messageType);
-            EditorGUILayout.Space();
-            EditorGUILayout.Space();
-        }
-
         public static void EditorHeader(string text) {
             var style = new GUIStyle("Label");
             style.fontSize = 18;

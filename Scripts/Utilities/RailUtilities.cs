@@ -9,38 +9,48 @@ namespace Railcam2D {
         }
 
         /// <summary>Returns Vector3 representing the position the camera should be on the next frame. Used by Railcam 2D Core.</summary>
-        public static Vector2 GetCameraPosition(Rail rail, Vector2 oldCameraPosition, Vector2 targetPosition) {
-            var nodes = rail.Nodes;
+        public static Vector2 GetCameraPosition(Rail rail, Vector2 targetPosition) {
 
-            if (nodes.Count < 2) {
+            if (rail == null) {
+                Debug.LogError("The Railcam2D Rail component was null");
                 return targetPosition;
             }
 
-            var proximalNode = GetProximalNodeToPoint(targetPosition, nodes);
+            var nodes = rail.Nodes;
 
-            if (proximalNode.FollowAxis != FollowAxis.XY) {
-                proximalNode = GetAdjustedProximalNodeToPoint(targetPosition, proximalNode, nodes);
+            if (nodes == null || nodes.Count < 2) {
+                var railName = rail.gameObject != null ? "'" + rail.gameObject.name + "' " : "";
+                Debug.LogError("The Railcam2D Rail component " + railName + "has less than 2 nodes. All rails must have at least 2 nodes.");
+                return targetPosition;
+            }
+
+            var node = GetNodeOfClosestSegmentToTarget(targetPosition, nodes);
+
+            if (node.FollowAxis != FollowAxis.XY) {
+                node = GetNodeAdjustedForFollowAxis(targetPosition, node, nodes);
             }
 
             // TODO: should this t caluclation of effects come before adjusted proximal node?
 
-            var nextNode = nodes[nodes.IndexOf(proximalNode) + 1];
+            var nextNode = nodes[nodes.IndexOf(node) + 1];
 
-            var t = proximalNode.CurveType == CurveType.Linear
-                ? LinearBezierUtilities.GetClosestTToPoint(targetPosition, proximalNode.Position, nextNode.Position, proximalNode.FollowAxis)
-                : QuadraticBezierUtilities.GetClosestTToPoint(targetPosition, proximalNode.Position, proximalNode.CurveControlPoint, nextNode.Position, proximalNode.FollowAxis);
+            var t = node.CurveType == CurveType.Linear
+                ? LinearBezierUtilities.GetClosestInterpolationToPoint(targetPosition, node.Position, nextNode.Position, node.FollowAxis)
+                : QuadraticBezierUtilities.GetClosestInterpolationToPoint(targetPosition, node.Position, node.CurveControlPoint, nextNode.Position, node.FollowAxis);
 
-            if (rail.Effects != null && rail.Effects.Count > 0) {
-                var proximalNodeEffects = rail.Effects.Where(e => e.Active && e.NodeIndex == nodes.IndexOf(proximalNode)).ToArray();
-                t = EffectUtilities.GetEffectedPosition(proximalNodeEffects, t);
+            var effects = rail.Effects;
+
+            if (effects != null && effects.Count > 0) {
+                var nodeActiveEffects = effects.Where(e => e.Active && e.NodeIndex == nodes.IndexOf(node)).ToArray();
+                t = EffectUtilities.GetEffectedInterpolation(nodeActiveEffects, t);
             }
 
-            return proximalNode.CurveType == CurveType.Linear
-                ? LinearBezierUtilities.GetPoint(proximalNode.Position, nextNode.Position, t)
-                : QuadraticBezierUtilities.GetPoint(proximalNode.Position, proximalNode.CurveControlPoint, nextNode.Position, t);
+            return node.CurveType == CurveType.Linear
+                ? LinearBezierUtilities.GetPoint(node.Position, nextNode.Position, t)
+                : QuadraticBezierUtilities.GetPoint(node.Position, node.CurveControlPoint, nextNode.Position, t);
         }
 
-        public static Node GetProximalNodeToPoint(Vector2 p, List<Node> nodes) {
+        public static Node GetNodeOfClosestSegmentToTarget(Vector2 p, List<Node> nodes) {
             if (nodes.Count < 2) {
                 return null;
             }
@@ -71,20 +81,20 @@ namespace Railcam2D {
                 ? LinearBezierUtilities.GetPoint(
                     n0.Position,
                     n1.Position,
-                    LinearBezierUtilities.GetClosestTToPoint(p, n0.Position, n1.Position, n0.FollowAxis)
+                    LinearBezierUtilities.GetClosestInterpolationToPoint(p, n0.Position, n1.Position, n0.FollowAxis)
                 )
                 : QuadraticBezierUtilities.GetPoint(
                     n0.Position,
                     n0.CurveControlPoint,
                     n1.Position,
-                    QuadraticBezierUtilities.GetClosestTToPoint(
+                    QuadraticBezierUtilities.GetClosestInterpolationToPoint(
                         p,
                         n0.Position,
                         n0.CurveControlPoint,
                         n1.Position, n0.FollowAxis));
         }
 
-        public static Node GetAdjustedProximalNodeToPoint(Vector2 p, Node n0, List<Node> nodes) {
+        public static Node GetNodeAdjustedForFollowAxis(Vector2 p, Node n0, List<Node> nodes) {
             var n0Index = nodes.IndexOf(n0);
 
             if (n0Index > nodes.Count - 2) {

@@ -5,7 +5,7 @@ namespace Railcam2D {
 
         // TODO: take into account follow axis when curved rail, as t does not look accurate
 
-        public static float GetEffectedPosition(Effect[] effects, float t) {
+        public static float GetEffectedInterpolation(Effect[] effects, float t) {
             if (effects == null) {
                 return t;
             }

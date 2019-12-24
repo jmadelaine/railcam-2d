@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
+// TODO: create waypoint thing that allows camera to only stop every x and y pixels, e.g. every 16x16.
 namespace Railcam2D {
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Camera))]
@@ -50,7 +51,7 @@ namespace Railcam2D {
 
             var rail = Rail?.Nodes != null && Rail.Nodes.Count > 1 ? Rail : null;
             var newPos = rail != null
-                ? RailUtilities.GetCameraPosition(rail, transform.position, targetPosition)
+                ? RailUtilities.GetCameraPosition(rail, targetPosition)
                 : targetPosition;
 
             if (OffsetX != 0) {
