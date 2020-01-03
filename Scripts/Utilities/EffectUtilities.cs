@@ -2,9 +2,6 @@ using UnityEngine;
 
 namespace Railcam2D {
     public static class EffectUtilities {
-
-        // TODO: take into account follow axis when curved rail, as t does not look accurate
-
         public static float GetEffectedInterpolation(Effect[] effects, float t) {
             if (effects == null) {
                 return t;
@@ -17,8 +14,8 @@ namespace Railcam2D {
                     continue;
                 }
 
-                var cP = Mathf.Clamp(effect.CameraPosition, 0, 1);
-                var tP = Mathf.Clamp(effect.TargetPosition, 0, 1);
+                var cP = Mathf.Clamp(effect.CameraInterpolation, 0, 1);
+                var tP = Mathf.Clamp(effect.TargetInterpolation, 0, 1);
 
                 t = Mathf.Clamp(t, 0, 1);
 

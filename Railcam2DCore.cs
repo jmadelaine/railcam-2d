@@ -1,7 +1,6 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
-// TODO: create waypoint thing that allows camera to only stop every x and y pixels, e.g. every 16x16.
 namespace Railcam2D {
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Camera))]
@@ -16,8 +15,6 @@ namespace Railcam2D {
         public float SmoothY = 1.5f;
         public Camera Camera { get { return _camera; } }
         private Camera _camera;
-        // TODO: rewrite smoothing algorithm so it resembles seconds exactly.
-        // TODO: add optional smooth functions, exponential, cubic, etc...
         private const float _smoothingConstant = 0.2f;
 
         private void Awake() {

@@ -5,11 +5,9 @@ namespace Railcam2D {
     public class Effect {
         public int NodeIndex = -1;
         [RangeAttribute(0f, 1f)]
-        // TODO: rename from position to lerp or interpolation, or something that doesn't sound like a vector
-        public float TargetPosition = 0.25f;
+        public float CameraInterpolation = 0.5f;
         [RangeAttribute(0f, 1f)]
-        // TODO: rename from position to lerp or interpolation, or something that doesn't sound like a vector
-        public float CameraPosition = 0.5f;
+        public float TargetInterpolation = 0.25f;
         public bool Active = true;
     }
 }

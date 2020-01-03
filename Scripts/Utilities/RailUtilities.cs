@@ -30,8 +30,6 @@ namespace Railcam2D {
                 node = GetNodeAdjustedForFollowAxis(targetPosition, node, nodes);
             }
 
-            // TODO: should this t caluclation of effects come before adjusted proximal node?
-
             var nextNode = nodes[nodes.IndexOf(node) + 1];
 
             var t = node.CurveType == CurveType.Linear

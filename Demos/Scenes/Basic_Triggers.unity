@@ -476,7 +476,7 @@ GameObject:
   - component: {fileID: 688973249}
   - component: {fileID: 688973248}
   m_Layer: 0
-  m_Name: Rail 0
+  m_Name: My Rail
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -494,36 +494,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e788597fb834543948408761c6769e46, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  Nodes:
-  - Position: {x: -50, y: 16}
-    FollowAxis: 0
-    CurveControlPoint: {x: -32.11665, y: 26.804451}
-    CurveType: 0
-  - Position: {x: -25, y: 16}
-    FollowAxis: 0
-    CurveControlPoint: {x: 0, y: 0}
-    CurveType: 0
-  - Position: {x: 0, y: 12}
-    FollowAxis: 0
-    CurveControlPoint: {x: 0, y: 0}
-    CurveType: 0
-  - Position: {x: 25, y: 16}
-    FollowAxis: 0
-    CurveControlPoint: {x: 0, y: 0}
-    CurveType: 0
-  - Position: {x: 50, y: 16}
-    FollowAxis: 0
-    CurveControlPoint: {x: 0, y: 0}
-    CurveType: 0
-  Effects:
-  - NodeIndex: 1
-    TargetPosition: 0.25
-    CameraPosition: 1
-    Active: 1
-  - NodeIndex: 2
-    TargetPosition: 0.75
-    CameraPosition: 0
-    Active: 1
+  Nodes: []
+  Effects: []
 --- !u!4 &688973249
 Transform:
   m_ObjectHideFlags: 0
@@ -1176,20 +1148,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1873784163}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0206343e0bce7f34bb59eae5bc81e35f, type: 3}
+  m_Script: {fileID: 11500000, guid: 64f7be9f06707854ea5da1dbb31e3d9b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  Active: 1
-  UpdateMethod: 0
+  Target: {fileID: 1077912649}
+  IsOnRail: 1
   Rail: {fileID: 688973248}
-  Targets:
-  - Transform: {fileID: 1077912649}
-    InfluenceX: 1
-    InfluenceY: 1
-  OffsetX: 0
-  OffsetY: 0
-  SmoothX: 1.5
-  SmoothY: 1.5
 --- !u!20 &1873784167
 Camera:
   m_ObjectHideFlags: 0

@@ -186,25 +186,25 @@ namespace Railcam2D {
                         }
 
                         EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + (EditorGUIUtility.singleLineHeight + 4) * 2, 80, 10), new GUIContent("Cam Pos", ""));
-                        var newCameraPosition = EditorGUI.Slider(new Rect(
+                        var newCameraInterpolation = EditorGUI.Slider(new Rect(
                                 rect.x + 80,
                                 rect.y + (EditorGUIUtility.singleLineHeight + 4) * 2,
                                 rect.width - 80,
                                 EditorGUIUtility.singleLineHeight),
-                            effect.CameraPosition, 0, 1);
-                        if (effect.CameraPosition != newCameraPosition) {
-                            SetEffectCameraPosition(_rail, effect, newCameraPosition);
+                            effect.CameraInterpolation, 0, 1);
+                        if (effect.CameraInterpolation != newCameraInterpolation) {
+                            SetEffectCameraInterpolation(_rail, effect, newCameraInterpolation);
                         }
 
                         EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + (EditorGUIUtility.singleLineHeight + 4) * 3, 80, 10), new GUIContent("Target Pos", ""));
-                        var newTargetPosition = EditorGUI.Slider(new Rect(
+                        var newTargetInterpolation = EditorGUI.Slider(new Rect(
                                 rect.x + 80,
                                 rect.y + (EditorGUIUtility.singleLineHeight + 4) * 3,
                                 rect.width - 80,
                                 EditorGUIUtility.singleLineHeight),
-                            effect.TargetPosition, 0, 1);
-                        if (effect.TargetPosition != newTargetPosition) {
-                            SetEffectTargetPosition(_rail, effect, newTargetPosition);
+                            effect.TargetInterpolation, 0, 1);
+                        if (effect.TargetInterpolation != newTargetInterpolation) {
+                            SetEffectTargetInterpolation(_rail, effect, newTargetInterpolation);
                         }
                     }
             };
@@ -266,15 +266,13 @@ namespace Railcam2D {
                     var node = nodes[effect.NodeIndex];
                     var nextNode = nodes[effect.NodeIndex + 1];
                     var camPos = node.CurveType == CurveType.Linear
-                        ? LinearBezierUtilities.GetPoint(node.Position, nextNode.Position, effect.CameraPosition)
-                        : QuadraticBezierUtilities.GetPoint(node.Position, node.CurveControlPoint, nextNode.Position, effect.CameraPosition);
+                        ? LinearBezierUtilities.GetPoint(node.Position, nextNode.Position, effect.CameraInterpolation)
+                        : QuadraticBezierUtilities.GetPoint(node.Position, node.CurveControlPoint, nextNode.Position, effect.CameraInterpolation);
 
                     var targetPos = node.CurveType == CurveType.Linear
-                        ? LinearBezierUtilities.GetPoint(node.Position, nextNode.Position, effect.TargetPosition)
-                        : QuadraticBezierUtilities.GetPoint(node.Position, node.CurveControlPoint, nextNode.Position, effect.TargetPosition);
+                        ? LinearBezierUtilities.GetPoint(node.Position, nextNode.Position, effect.TargetInterpolation)
+                        : QuadraticBezierUtilities.GetPoint(node.Position, node.CurveControlPoint, nextNode.Position, effect.TargetInterpolation);
 
-                    // TODO: render these slghtly off the line so they don't obstruct node handles, maybe...
-                    // TODO: how do we show if the effect is disabled?
                     var camPosV3 = new Vector3(camPos.x, camPos.y, zPos);
                     var targetPosV3 = new Vector3(targetPos.x, targetPos.y, zPos);
 
@@ -396,9 +394,6 @@ namespace Railcam2D {
         }
 
         public void RenderNodeCreateButtons(Rail rail, bool isGridSnapOn) {
-            // TODO: make first and last buttons appear past end of rail, dependent on direction,
-            // not just at "buttonOffset"
-
             var oldHandleColor = Handles.color;
             Handles.color = _settings.FindProperty("rail_node_create_button_color").colorValue;
             var size = _settings.FindProperty("rail_node_create_button_size").floatValue * HandleUtility.GetHandleSize(Vector2.zero);
@@ -765,8 +760,13 @@ namespace Railcam2D {
                 newNode.CurveType = defaultCurveType;
             }
 
-            // TODO: create control point at correct / suitable place
-            newNode.CurveControlPoint = Vector2.zero;
+            if (index == 0) {
+                newNode.CurveControlPoint = nodes.Count > 0
+                    ? GetInitialControlPointPosition(newNode.Position, nodes[0].Position)
+                    : Vector2.zero;
+            } else {
+                nodes[index - 1].CurveControlPoint = GetInitialControlPointPosition(nodes[index - 1].Position, newNode.Position);
+            }
 
             if (index == nodes.Count) {
                 nodes.Add(newNode);
@@ -781,6 +781,12 @@ namespace Railcam2D {
             }
 
             _shouldRepaintScene = true;
+        }
+
+        public Vector2 GetInitialControlPointPosition(Vector2 a0, Vector2 a1) {
+            var length = a1 - a0;
+            var midpoint = a0 + (length / 2);
+            return midpoint + ((a0 + (a1 - (a0 + Vector2.Perpendicular(length))) / 2) - midpoint) / 2;
         }
 
         public void RemoveNode(Rail rail, int index) {
@@ -839,9 +845,14 @@ namespace Railcam2D {
         public void SetNodeCurveType(Rail rail, Node node, CurveType curveType) {
             SetCurrentRail(rail);
             Undo.RecordObject(rail, "Set node curve type");
+
+            var index = rail.Nodes.IndexOf(node);
+            if (curveType == CurveType.Quadratic && node.CurveType == CurveType.Linear && index < rail.Nodes.Count - 1) {
+                node.CurveControlPoint = GetInitialControlPointPosition(node.Position, rail.Nodes[index + 1].Position);
+            }
+
             node.CurveType = curveType;
             _shouldRepaintScene = true;
-            // TODO: if updating from linear to quadratic, should we reposition the control point?
         }
 
         public void SetNodeCurveControlPoint(Rail rail, Node node, Vector2 curveControlPoint) {
@@ -886,17 +897,17 @@ namespace Railcam2D {
             _shouldRepaintScene = true;
         }
 
-        public void SetEffectCameraPosition(Rail rail, Effect effect, float position) {
+        public void SetEffectCameraInterpolation(Rail rail, Effect effect, float interpolation) {
             SetCurrentRail(rail);
-            Undo.RecordObject(_rail, "Change effect camera position");
-            effect.CameraPosition = position;
+            Undo.RecordObject(_rail, "Change effect camera interpolation");
+            effect.CameraInterpolation = interpolation;
             _shouldRepaintScene = true;
         }
 
-        public void SetEffectTargetPosition(Rail rail, Effect effect, float position) {
+        public void SetEffectTargetInterpolation(Rail rail, Effect effect, float interpolation) {
             SetCurrentRail(rail);
-            Undo.RecordObject(_rail, "Change effect target position");
-            effect.TargetPosition = position;
+            Undo.RecordObject(_rail, "Change effect target interpolation");
+            effect.TargetInterpolation = interpolation;
             _shouldRepaintScene = true;
         }
     }

@@ -24,18 +24,15 @@ namespace Railcam2D {
             var c = 2 * (a0c0.x * a0c0.x + a0c0.y * a0c0.y) + pa0.x * c0_.x + pa0.y * c0_.y;
             var d = pa0.x * a0c0.x + pa0.y * a0c0.y;
 
-            var ts = SolveCubicEquation(a, b, c, d);
-
-            // TODO: clean this up, we are adding 0, and 1 to the ts array.
-            var newArray = new float[ts.Length + 2];
-            Array.Copy(ts, newArray, ts.Length);
-            Array.Copy(new float[] { 0f, 1f }, 0, newArray, ts.Length, 2);
-            ts = newArray;
+            var tVals = SolveCubicEquation(a, b, c, d);
+            var tValsWithMaxAndMin = new float[tVals.Length + 2];
+            Array.Copy(tVals, tValsWithMaxAndMin, tVals.Length);
+            Array.Copy(new float[] { 0f, 1f }, 0, tValsWithMaxAndMin, tVals.Length, 2);
 
             var closestT = float.MaxValue;
             var sqMagMin = float.MaxValue;
-            for (var i = 0; i < ts.Length; ++i) {
-                var t = ts[i];
+            for (var i = 0; i < tValsWithMaxAndMin.Length; ++i) {
+                var t = tValsWithMaxAndMin[i];
                 if (t >= 0 && t <= 1) {
                     var sqMag = (p - GetPoint(a0, c0, a1, t)).sqrMagnitude;
                     if (sqMag <= sqMagMin) {
@@ -54,13 +51,19 @@ namespace Railcam2D {
                 return 0;
             }
 
-            var ts = axis == FollowAxis.X ? GetInterpolationForCoordinate(p.x, a0.x, c0.x, a1.x) : GetInterpolationForCoordinate(p.y, a0.y, c0.y, a1.y);
+            var tVals = axis == FollowAxis.X
+                ? SolveQuadraticEquation(a0.x - 2 * c0.x + a1.x, 2 * (c0.x - a0.x), a0.x - p.x)
+                : SolveQuadraticEquation(a0.y - 2 * c0.y + a1.y, 2 * (c0.y - a0.y), a0.y - p.y);
+
+            var tValsWithMaxAndMin = new float[tVals.Length + 2];
+            Array.Copy(tVals, tValsWithMaxAndMin, tVals.Length);
+            Array.Copy(new float[] { 0f, 1f }, 0, tValsWithMaxAndMin, tVals.Length, 2);
 
             var closestT = float.MaxValue;
             var dMin = float.MaxValue;
 
-            for (var i = 0; i < ts.Length; ++i) {
-                var t = ts[i];
+            for (var i = 0; i < tValsWithMaxAndMin.Length; ++i) {
+                var t = tValsWithMaxAndMin[i];
                 if (t >= 0 && t <= 1) {
                     var point = GetPoint(a0, c0, a1, t);
                     var d = Mathf.Abs(axis == FollowAxis.X ? p.y - point.y : p.x - point.x);
@@ -71,25 +74,15 @@ namespace Railcam2D {
                 }
             }
 
-            var pToA0 = Mathf.Abs(axis == FollowAxis.X ? p.x - a0.x : p.y - a0.y);
-            var pToA1 = Mathf.Abs(axis == FollowAxis.X ? p.x - a1.x : p.y - a1.y);
-
-            return closestT != float.MaxValue ? closestT : pToA0 < pToA1 ? 0 : 1;
-        }
-
-        public static float[] GetInterpolationForCoordinate(float coord, float a0, float c0, float a1) {
-            var a = a0 - 2 * c0 + a1;
-            if (a == 0) {
-                a = 0.00000001f;
-            }
-
-            var b = 2 * (c0 - a0);
-            var c = a0 - coord;
-
-            return SolveQuadraticEquation(a, b, c);
+            return closestT;
         }
 
         private static float[] SolveQuadraticEquation(float a, float b, float c) {
+            if (a == 0) {
+                // prevent divide by zero error
+                a = 0.00000001f;
+            }
+
             var discriminant = b * b - 4f * a * c;
 
             if (discriminant < 0f) {
@@ -102,7 +95,7 @@ namespace Railcam2D {
             }
         }
 
-        // Cardano method see [link here]
+        // Cardano method
         private static float[] SolveCubicEquation(float a, float b, float c, float d) {
             b /= a;
             c /= a;
