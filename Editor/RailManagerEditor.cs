@@ -392,18 +392,26 @@ namespace Railcam2D {
         }
 
         public void RenderNodeCreateButtons(Rail rail, bool isGridSnapOn) {
+            var nodes = rail.Nodes;
+
+            if (nodes.Count < 2) {
+                return;
+            }
+
             var oldHandleColor = Handles.color;
             Handles.color = _settings.FindProperty("rail_node_create_button_color").colorValue;
             var size = _settings.FindProperty("rail_node_create_button_size").floatValue * HandleUtility.GetHandleSize(Vector2.zero);
             var snapSize = _settings.FindProperty("grid_snap_size").vector2Value;
 
-            var nodes = rail.Nodes;
-            var buttonOffsetSize = 4f * size;
-            var buttonOffset = isGridSnapOn
-                ? new Vector2(
-                    Mathf.Max(buttonOffsetSize, Mathf.Round(buttonOffsetSize / snapSize.x) * snapSize.x),
-                    Mathf.Max(buttonOffsetSize, Mathf.Round(buttonOffsetSize / snapSize.y) * snapSize.y))
-                : new Vector2(buttonOffsetSize, buttonOffsetSize);
+            var prependButtonPos = nodes[0].Position - (nodes[1].Position - nodes[0].Position).normalized * HandleUtility.GetHandleSize(Vector2.zero) / 2;
+            var appendButtonPos = nodes[nodes.Count - 1].Position + (nodes[nodes.Count - 1].Position - nodes[nodes.Count - 2].Position).normalized * HandleUtility.GetHandleSize(Vector2.zero) / 2;
+
+            if (isGridSnapOn) {
+                prependButtonPos =
+                    new Vector2(Mathf.Round(prependButtonPos.x / snapSize.x) * snapSize.x, Mathf.Round(prependButtonPos.y / snapSize.y) * snapSize.y);
+                appendButtonPos =
+                    new Vector2(Mathf.Round(appendButtonPos.x / snapSize.x) * snapSize.x, Mathf.Round(appendButtonPos.y / snapSize.y) * snapSize.y);
+            }
 
             var zPos = rail.gameObject.transform.position.z;
 
@@ -412,11 +420,9 @@ namespace Railcam2D {
                 var node = nodes[i];
 
                 if (i == 0) {
-                    var pos = nodes[i].Position - new Vector2(buttonOffset.x, buttonOffset.y);
-                    var posV3 = new Vector3(pos.x, pos.y, zPos);
-
+                    var posV3 = new Vector3(prependButtonPos.x, prependButtonPos.y, zPos);
                     if (Handles.Button(posV3, Quaternion.identity, size, size, Handles.RectangleHandleCap)) {
-                        AddNode(rail, 0, pos);
+                        AddNode(rail, 0, prependButtonPos);
                     }
                 }
 
@@ -431,17 +437,15 @@ namespace Railcam2D {
                     }
 
                     var posV3 = new Vector3(pos.x, pos.y, zPos);
-
                     if (Handles.Button(posV3, Quaternion.identity, size, size, Handles.RectangleHandleCap)) {
                         AddNode(rail, i + 1, pos);
                     }
                 }
 
                 if (i == nodes.Count - 1) {
-                    var pos = nodes[i].Position + new Vector2(buttonOffset.x, buttonOffset.y);
-                    var posV3 = new Vector3(pos.x, pos.y, zPos);
+                    var posV3 = new Vector3(appendButtonPos.x, appendButtonPos.y, zPos);
                     if (Handles.Button(posV3, Quaternion.identity, size, size, Handles.RectangleHandleCap)) {
-                        AddNode(rail, nodes.Count, pos);
+                        AddNode(rail, nodes.Count, appendButtonPos);
                     }
                 }
             }
