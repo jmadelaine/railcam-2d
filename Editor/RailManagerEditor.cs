@@ -60,12 +60,7 @@ namespace Railcam2D {
 
                         var node = (Node)_nodesList.list[index];
 
-                        // var nodeLabels = new List<GUIContent>();
-                        // if (_rails.Length > 0 && _railIndex > -1) {
-                        //     for (int i = 0; i < _rail.Nodes.Count - 1; ++i) {
-                        //         nodeLabels.Add(new GUIContent(i.ToString()));
-                        //     }
-                        // }
+                        EditorGUI.LabelField(new Rect(rect.x, rect.y, rect.width, EditorGUIUtility.singleLineHeight), new GUIContent("Node " + index, ""));
 
                         var xyColor = _settings.FindProperty("rail_node_follow_xy_color").colorValue;
                         var xColor = _settings.FindProperty("rail_node_follow_x_color").colorValue;
@@ -78,11 +73,11 @@ namespace Railcam2D {
                             ? xColor
                             : yColor;
 
-                        EditorGUI.PrefixLabel(new Rect(rect.x, rect.y, 80, 10), new GUIContent("Follow Axis", ""));
+                        EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + EditorGUIUtility.singleLineHeight + 4, 80, 10), new GUIContent("Follow Axis", ""));
                         var newFollowAxis = (FollowAxis)EditorGUI.EnumPopup(
                             new Rect(
                                 rect.x + 80,
-                                rect.y,
+                                rect.y + (EditorGUIUtility.singleLineHeight + 4),
                                 rect.width - 80,
                                 EditorGUIUtility.singleLineHeight),
                             node.FollowAxis);
@@ -92,11 +87,11 @@ namespace Railcam2D {
 
                         GUI.color = oldGUIColor;
 
-                        EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + EditorGUIUtility.singleLineHeight + 4, 80, 10), new GUIContent("Position", ""));
+                        EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + (EditorGUIUtility.singleLineHeight + 4) * 2, 80, 10), new GUIContent("Position", ""));
                         var newPosition = EditorGUI.Vector2Field(
                             new Rect(
                                 rect.x + 80,
-                                rect.y + EditorGUIUtility.singleLineHeight + 4,
+                                rect.y + (EditorGUIUtility.singleLineHeight + 4) * 2,
                                 rect.width - 80,
                                 EditorGUIUtility.singleLineHeight),
                             "",
@@ -105,30 +100,33 @@ namespace Railcam2D {
                             SetNodePosition(_rail, node, newPosition);
                         }
 
-                        EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + (EditorGUIUtility.singleLineHeight + 4) * 2, 80, 10), new GUIContent("Curve Type", ""));
+                        EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + (EditorGUIUtility.singleLineHeight + 4) * 3, 80, 10), new GUIContent("Curve", ""));
                         var newCurveType = (CurveType)EditorGUI.EnumPopup(new Rect(
                                 rect.x + 80,
-                                rect.y + (EditorGUIUtility.singleLineHeight + 4) * 2,
-                                rect.width - 80,
+                                rect.y + (EditorGUIUtility.singleLineHeight + 4) * 3,
+                                (rect.width - 80) / 2 - 1,
                                 EditorGUIUtility.singleLineHeight),
                             node.CurveType);
                         if (node.CurveType != newCurveType) {
                             SetNodeCurveType(_rail, node, newCurveType);
                         }
 
-                        if (node.CurveType == CurveType.Quadratic) {
-                            EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + (EditorGUIUtility.singleLineHeight + 4) * 3, 80, 10), new GUIContent("CP Pos", ""));
-                            var newCurveControlPoint = EditorGUI.Vector2Field(new Rect(
-                                    rect.x + 80,
-                                    rect.y + (EditorGUIUtility.singleLineHeight + 4) * 3,
-                                    rect.width - 80,
-                                    EditorGUIUtility.singleLineHeight),
-                                "",
-                                node.CurveControlPoint);
-                            if (node.CurveControlPoint != newCurveControlPoint) {
-                                SetNodeCurveControlPoint(_rail, node, newCurveControlPoint);
-                            }
+                        if (node.CurveType == CurveType.Linear) {
+                            GUI.enabled = false;
                         }
+
+                        var newCurveControlPoint = EditorGUI.Vector2Field(new Rect(
+                                rect.x + 80 + (rect.width - 80) / 2 + 1,
+                                rect.y + (EditorGUIUtility.singleLineHeight + 4) * 3,
+                                (rect.width - 80) / 2 - 1,
+                                EditorGUIUtility.singleLineHeight),
+                            "",
+                            node.CurveControlPoint);
+                        if (node.CurveControlPoint != newCurveControlPoint) {
+                            SetNodeCurveControlPoint(_rail, node, newCurveControlPoint);
+                        }
+
+                        GUI.enabled = true;
                     }
             };
 
@@ -824,7 +822,6 @@ namespace Railcam2D {
                 if (e.NodeIndex == oldIndex) {
                     e.NodeIndex = newIndex;
                 } else if (e.NodeIndex < oldIndex && e.NodeIndex >= newIndex) {
-                    Debug.Log(e.NodeIndex);
                     e.NodeIndex += 1;
                 } else if (e.NodeIndex > oldIndex && e.NodeIndex <= newIndex) {
                     e.NodeIndex -= 1;
