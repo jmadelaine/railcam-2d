@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 
 namespace Railcam2D {
@@ -23,81 +24,12 @@ namespace Railcam2D {
                 return SolveCubicEquation(a, b, c, d);
             }
 
-            return axis == FollowAxis.X
+            var res = axis == FollowAxis.X
                 ? SolveQuadraticEquation(a0.x - 2 * c0.x + a1.x, 2 * (c0.x - a0.x), a0.x - p.x)
                 : SolveQuadraticEquation(a0.y - 2 * c0.y + a1.y, 2 * (c0.y - a0.y), a0.y - p.y);
 
-        }
-
-        public static float GetClosestInterpolationToPoint(Vector2 p, Vector2 a0, Vector2 c0, Vector2 a1, FollowAxis axis = FollowAxis.XY) {
-
-            if (axis == FollowAxis.X || axis == FollowAxis.Y) {
-                return GetClosestInterpolationToPointSingleAxis(p, a0, c0, a1, axis);
-            }
-
-            var tVals = GetInterpolationValuesThatSatisfyPoint(p, a0, c0, a1, axis);
-
-            var tValsWithMaxAndMin = new float[tVals.Length + 2];
-            Array.Copy(tVals, tValsWithMaxAndMin, tVals.Length);
-            Array.Copy(new float[] { 0f, 1f }, 0, tValsWithMaxAndMin, tVals.Length, 2);
-
-            var closestT = float.MaxValue;
-            var sqMagMin = float.MaxValue;
-            for (var i = 0; i < tValsWithMaxAndMin.Length; ++i) {
-                var t = tValsWithMaxAndMin[i];
-                if (t >= 0 && t <= 1) {
-                    var sqMag = (p - GetPoint(a0, c0, a1, t)).sqrMagnitude;
-                    if (sqMag <= sqMagMin) {
-                        closestT = t;
-                        sqMagMin = sqMag;
-                    }
-                }
-            }
-
-            return closestT;
-        }
-
-        public static float GetClosestInterpolationToPointSingleAxis(Vector2 p, Vector2 a0, Vector2 c0, Vector2 a1, FollowAxis axis) {
-
-            if (axis == FollowAxis.XY) {
-                return 0;
-            }
-
-            var tVals = GetInterpolationValuesThatSatisfyPoint(p, a0, c0, a1, axis);
-
-            var closestT = float.MaxValue;
-            var dMin = float.MaxValue;
-            for (var i = 0; i < tVals.Length; ++i) {
-                var t = tVals[i];
-                if (t >= 0 && t <= 1) {
-                    var point = GetPoint(a0, c0, a1, t);
-                    var d = Mathf.Abs(axis == FollowAxis.X ? p.y - point.y : p.x - point.x);
-                    if (d <= dMin) {
-                        closestT = t;
-                        dMin = d;
-                    }
-                }
-            }
-
-            if (closestT <= 1) {
-                return closestT;
-            }
-
-            var curveBoundT = axis == FollowAxis.X
-                ? GetMaxPointForCurve(a0.x, c0.x, a1.x)
-                : GetMaxPointForCurve(a0.y, c0.y, a1.y);
-
-            var curveBoundPoint = GetPoint(a0, c0, a1, curveBoundT);
-
-            var pToA0 = Mathf.Abs(axis == FollowAxis.X ? p.x - a0.x : p.y - a0.y);
-            var pToA1 = Mathf.Abs(axis == FollowAxis.X ? p.x - a1.x : p.y - a1.y);
-            var pToMaxPoint = Mathf.Abs(axis == FollowAxis.X ? p.x - curveBoundPoint.x : p.y - curveBoundPoint.y);
-
-            return curveBoundT >= 0 && curveBoundT <= 1 && pToMaxPoint < pToA0 && pToMaxPoint < pToA1
-                ? curveBoundT
-                : pToA0 < pToA1
-                ? 0
-                : 1;
+            Debug.Log(string.Join("  ", res.ToList().ConvertAll(v => v.ToString())));
+            return res;
         }
 
         public static float GetMaxPointForCurve(float a0, float c0, float a1) {

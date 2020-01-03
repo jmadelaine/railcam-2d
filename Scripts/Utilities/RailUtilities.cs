@@ -1,21 +1,8 @@
 ﻿using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using UnityEngine;
 
 namespace Railcam2D {
-
-    public class NodeDetails {
-        public Node Node { get; set; }
-        public Vector2 ClosestPoint { get; set; }
-        public float Interpolation { get; set; }
-        public float SqDistance { get; set; }
-
-        public override string ToString() {
-            return "ClosestPoint: " + ClosestPoint + "  SqDistance: " + SqDistance + "  Interpolation: " + Interpolation;
-        }
-    }
-
     public static class RailUtilities {
         public static Rail[] GetRails() {
             return Object.FindObjectsOfType<Rail>().OrderBy(r => r.gameObject.name).ToArray();
@@ -23,12 +10,8 @@ namespace Railcam2D {
 
         /// <summary>Returns Vector2 representing the position the camera should be on the next frame. Used by Railcam 2D Core.</summary>
         public static Vector2 GetCameraPosition(Rail rail, Vector2 targetPosition) {
-            var sw1 = new Stopwatch();
-            var sw2 = new Stopwatch();
-            sw1.Start();
-
             if (rail == null) {
-                UnityEngine.Debug.LogError("The Railcam2D Rail component was null");
+                Debug.LogError("The Railcam2D Rail component was null");
                 return targetPosition;
             }
 
@@ -36,15 +19,11 @@ namespace Railcam2D {
 
             if (nodes == null || nodes.Count < 2) {
                 var railName = rail.gameObject != null ? "'" + rail.gameObject.name + "' " : "";
-                UnityEngine.Debug.LogError("The Railcam2D Rail component " + railName + "has less than 2 nodes. All rails must have at least 2 nodes.");
+                Debug.LogError("The Railcam2D Rail component " + railName + "has less than 2 nodes. All rails must have at least 2 nodes.");
                 return targetPosition;
             }
 
-            sw2.Start();
-
             var nodeDetailsList = CreateNodeDetailsList(rail, targetPosition);
-
-            sw2.Stop();
 
             NodeDetails closestNodeDetails = null;
 
@@ -103,16 +82,11 @@ namespace Railcam2D {
                 t = EffectUtilities.GetEffectedInterpolation(nodeActiveEffects, t);
             }
 
-            var res = t != closestNodeDetails.Interpolation
+            return t != closestNodeDetails.Interpolation
                 ? closestNodeDetails.Node.CurveType == CurveType.Linear
                 ? LinearBezierUtilities.GetPoint(closestNodeDetails.Node.Position, nodeDetailsList[nodeDetailsList.IndexOf(closestNodeDetails)].Node.Position, t)
                 : QuadraticBezierUtilities.GetPoint(closestNodeDetails.Node.Position, closestNodeDetails.Node.CurveControlPoint, nodeDetailsList[nodeDetailsList.IndexOf(closestNodeDetails)].Node.Position, t)
                 : closestNodeDetails.ClosestPoint;
-
-            sw1.Stop();
-            UnityEngine.Debug.Log("1:  " + sw1.Elapsed.Ticks + "  2:  " + sw2.Elapsed.Ticks);
-
-            return res;
         }
 
         private static List<NodeDetails> CreateNodeDetailsList(Rail rail, Vector2 p) {
@@ -204,91 +178,6 @@ namespace Railcam2D {
                 ? (p0 - p1).sqrMagnitude
                 : axis == FollowAxis.X
                 ? (p0.y - p1.y) * (p0.y - p1.y) : (p0.x - p1.x) * (p0.x - p1.x);
-        }
-        public static Node GetNodeOfClosestSegmentToTarget(Vector2 p, List<Node> nodes) {
-            if (nodes.Count < 2) {
-                return null;
-            }
-
-            Node closestNode = null;
-            var sqMagMin = float.MaxValue;
-
-            for (var i = 0; i < nodes.Count - 1; ++i) {
-                var node = nodes[i];
-                var sqMag = (GetClosestPointOnCurveByCurveTypeAndFollowAxis(p, node, nodes[i + 1]) - p).sqrMagnitude;
-
-                if (sqMag <= sqMagMin) {
-                    closestNode = node;
-                    sqMagMin = sqMag;
-                }
-            }
-
-            return closestNode;
-        }
-
-        public static Vector2 GetClosestPointOnCurveByCurveTypeAndFollowAxis(Vector2 p, Node n0, Node n1) {
-            return n0.CurveType == CurveType.Linear
-                ? LinearBezierUtilities.GetPoint(
-                    n0.Position,
-                    n1.Position,
-                    LinearBezierUtilities.GetClosestInterpolationToPoint(p, n0.Position, n1.Position, n0.FollowAxis)
-                )
-                : QuadraticBezierUtilities.GetPoint(
-                    n0.Position,
-                    n0.CurveControlPoint,
-                    n1.Position,
-                    QuadraticBezierUtilities.GetClosestInterpolationToPoint(
-                        p,
-                        n0.Position,
-                        n0.CurveControlPoint,
-                        n1.Position, n0.FollowAxis));
-        }
-
-        public static Node GetNodeAdjustedForFollowAxis(Vector2 p, Node n0, List<Node> nodes) {
-            var n0Index = nodes.IndexOf(n0);
-
-            if (n0Index > nodes.Count - 2) {
-                return n0;
-            }
-
-            var n1 = nodes[n0Index + 1];
-
-            // TODO: This is the current position, already calculated, so we should pass it in? maybe
-            var adjustedProximalPoint = GetClosestPointOnCurveByCurveTypeAndFollowAxis(p, n0, n1);
-
-            if (n0Index > 0 && adjustedProximalPoint == n0.Position) {
-                // Loop backwards through nodes of same follow axis
-                for (var i = n0Index; i > 0; --i) {
-                    if (adjustedProximalPoint == n0.Position) {
-                        var prevNode = nodes[i - 1];
-                        if (CanFirstFollowAxisGoToSecondFollowAxis(prevNode.FollowAxis, n0.FollowAxis)) {
-                            n0 = prevNode;
-                            n1 = nodes[i];
-                            adjustedProximalPoint = GetClosestPointOnCurveByCurveTypeAndFollowAxis(p, n0, n1);
-                        } else {
-                            break;
-                        }
-                    } else {
-                        break;
-                    }
-                }
-            } else if (n0Index < nodes.Count - 2 && adjustedProximalPoint == n1.Position) {
-                // Loop forwards through nodes of same follow axis
-                for (var i = n0Index; i < nodes.Count - 2; ++i) {
-                    if (adjustedProximalPoint == n1.Position) {
-                        if (CanFirstFollowAxisGoToSecondFollowAxis(n0.FollowAxis, n1.FollowAxis)) {
-                            n0 = n1;
-                            n1 = nodes[i + 2];
-                            adjustedProximalPoint = GetClosestPointOnCurveByCurveTypeAndFollowAxis(p, n0, n1);
-                        } else {
-                            break;
-                        }
-                    } else {
-                        break;
-                    }
-                }
-            }
-            return n0;
         }
 
         private static bool CanFirstFollowAxisGoToSecondFollowAxis(FollowAxis axis0, FollowAxis axis1) {

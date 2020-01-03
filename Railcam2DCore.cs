@@ -62,11 +62,11 @@ namespace Railcam2D {
             var displacementFromIntendedPos = newPos - (Vector2)transform.position;
 
             if (SmoothX > 0) {
-                newPos.x -= Utilities.ExponentialDecay(displacementFromIntendedPos.x, deltaTime, 1f / (SmoothX * _smoothingConstant));
+                newPos.x -= ExponentialDecay(displacementFromIntendedPos.x, deltaTime, 1f / (SmoothX * _smoothingConstant));
             }
 
             if (SmoothY > 0) {
-                newPos.y -= Utilities.ExponentialDecay(displacementFromIntendedPos.y, deltaTime, 1f / (SmoothY * _smoothingConstant));
+                newPos.y -= ExponentialDecay(displacementFromIntendedPos.y, deltaTime, 1f / (SmoothY * _smoothingConstant));
             }
 
             SetPosition(new Vector3(newPos.x, newPos.y, transform.position.z));
@@ -123,6 +123,10 @@ namespace Railcam2D {
 
         private void SetPosition(Vector3 position) {
             transform.position = position;
+        }
+
+        private static float ExponentialDecay(float value, float time, float rate) {
+            return value * Mathf.Exp(-time * rate);
         }
 
 #if UNITY_EDITOR

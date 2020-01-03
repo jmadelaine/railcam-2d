@@ -2,6 +2,7 @@
 
 public class ExistingCamera : MonoBehaviour {
 
+    // TODO: delete this file!!!
     public Transform Target;
     public bool IsOnRail;
     public Railcam2D.Rail Rail;
