@@ -9,22 +9,34 @@ namespace Railcam2D {
                 + a1 * t * t;
         }
 
+        public static float[] GetInterpolationValuesThatSatisfyPoint(Vector2 p, Vector2 a0, Vector2 c0, Vector2 a1, FollowAxis axis) {
+            if (axis == FollowAxis.XY) {
+                var a0c0 = c0 - a0;
+                var c0_ = a1 - c0 - a0c0;
+                var pa0 = a0 - p;
+
+                var a = c0_.x * c0_.x + c0_.y * c0_.y;
+                var b = 3 * (a0c0.x * c0_.x + a0c0.y * c0_.y);
+                var c = 2 * (a0c0.x * a0c0.x + a0c0.y * a0c0.y) + pa0.x * c0_.x + pa0.y * c0_.y;
+                var d = pa0.x * a0c0.x + pa0.y * a0c0.y;
+
+                return SolveCubicEquation(a, b, c, d);
+            }
+
+            return axis == FollowAxis.X
+                ? SolveQuadraticEquation(a0.x - 2 * c0.x + a1.x, 2 * (c0.x - a0.x), a0.x - p.x)
+                : SolveQuadraticEquation(a0.y - 2 * c0.y + a1.y, 2 * (c0.y - a0.y), a0.y - p.y);
+
+        }
+
         public static float GetClosestInterpolationToPoint(Vector2 p, Vector2 a0, Vector2 c0, Vector2 a1, FollowAxis axis = FollowAxis.XY) {
 
             if (axis == FollowAxis.X || axis == FollowAxis.Y) {
                 return GetClosestInterpolationToPointSingleAxis(p, a0, c0, a1, axis);
             }
 
-            var a0c0 = c0 - a0;
-            var c0_ = a1 - c0 - a0c0;
-            var pa0 = a0 - p;
+            var tVals = GetInterpolationValuesThatSatisfyPoint(p, a0, c0, a1, axis);
 
-            var a = c0_.x * c0_.x + c0_.y * c0_.y;
-            var b = 3 * (a0c0.x * c0_.x + a0c0.y * c0_.y);
-            var c = 2 * (a0c0.x * a0c0.x + a0c0.y * a0c0.y) + pa0.x * c0_.x + pa0.y * c0_.y;
-            var d = pa0.x * a0c0.x + pa0.y * a0c0.y;
-
-            var tVals = SolveCubicEquation(a, b, c, d);
             var tValsWithMaxAndMin = new float[tVals.Length + 2];
             Array.Copy(tVals, tValsWithMaxAndMin, tVals.Length);
             Array.Copy(new float[] { 0f, 1f }, 0, tValsWithMaxAndMin, tVals.Length, 2);
@@ -51,9 +63,7 @@ namespace Railcam2D {
                 return 0;
             }
 
-            var tVals = axis == FollowAxis.X
-                ? SolveQuadraticEquation(a0.x - 2 * c0.x + a1.x, 2 * (c0.x - a0.x), a0.x - p.x)
-                : SolveQuadraticEquation(a0.y - 2 * c0.y + a1.y, 2 * (c0.y - a0.y), a0.y - p.y);
+            var tVals = GetInterpolationValuesThatSatisfyPoint(p, a0, c0, a1, axis);
 
             var closestT = float.MaxValue;
             var dMin = float.MaxValue;
@@ -90,7 +100,7 @@ namespace Railcam2D {
                 : 1;
         }
 
-        private static float GetMaxPointForCurve(float a0, float c0, float a1) {
+        public static float GetMaxPointForCurve(float a0, float c0, float a1) {
             if (2 * c0 == a0 + a1) {
                 return -1f;
             }
@@ -127,12 +137,6 @@ namespace Railcam2D {
             if (p == 0) {
                 return new float[1] {
                 GetRealCubeRoot(-q)
-                };
-            }
-
-            if (q == 0) {
-                return new float[2] {
-                Mathf.Sqrt(-p), -Mathf.Sqrt(-p)
                 };
             }
 
