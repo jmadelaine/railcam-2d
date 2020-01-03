@@ -40,6 +40,7 @@ namespace Railcam2D {
             return (c0 - a0) / (2 * c0 - a0 - a1);
         }
 
+        // TODO: returns 0 when rail position at n1.position.x == -10, n1.controlPoint.x == 0, n2.position.x == 10
         private static float[] SolveQuadraticEquation(float a, float b, float c) {
             if (a == 0) {
                 // prevent divide by zero error

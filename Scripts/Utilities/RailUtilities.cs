@@ -146,6 +146,11 @@ namespace Railcam2D {
                             ? GetSqDistanceToPointByFollowAxis(p, curveBoundPoint, node.FollowAxis)
                             : float.MaxValue;
 
+                        // TODO: if within bounds, should get distance using y vals for Horizontal, if outside of bounds
+                        // use x val and y val?? I don't know
+
+                        // Camera jumps to end of rail if outside of bounds and curve over 90 degrees
+
                         if (sqDistanceToBoundPoint <= sqDistanceToNode && sqDistanceToBoundPoint <= sqDistanceToNextNode) {
                             t = curveBoundT;
                             sqDistance = sqDistanceToBoundPoint;
