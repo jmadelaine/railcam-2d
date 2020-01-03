@@ -24,11 +24,17 @@ namespace Railcam2D {
                 return SolveCubicEquation(a, b, c, d);
             }
 
-            var res = axis == FollowAxis.X
-                ? SolveQuadraticEquation(a0.x - 2 * c0.x + a1.x, 2 * (c0.x - a0.x), a0.x - p.x)
-                : SolveQuadraticEquation(a0.y - 2 * c0.y + a1.y, 2 * (c0.y - a0.y), a0.y - p.y);
+            // TODO: clean this up
+            var aQuad = axis == FollowAxis.X ? a0.x - 2 * c0.x + a1.x : a0.y - 2 * c0.y + a1.y;
+            var bQuad = axis == FollowAxis.X ? 2 * (c0.x - a0.x) : 2 * (c0.y - a0.y);
+            var cQuad = axis == FollowAxis.X ? a0.x - p.x : a0.y - p.y;
 
-            Debug.Log(string.Join("  ", res.ToList().ConvertAll(v => v.ToString())));
+            if (-bQuad + Mathf.Sqrt(bQuad * bQuad - 4f * aQuad * cQuad) == 0 || -bQuad + Mathf.Sqrt(bQuad * bQuad - 4f * aQuad * cQuad) == 0) {
+                aQuad = axis == FollowAxis.X ? a0.x + 0.001f - 2 * c0.x + a1.x : a0.y + 0.001f - 2 * c0.y + a1.y;
+            }
+
+            var res = SolveQuadraticEquation(aQuad, bQuad, cQuad);
+
             return res;
         }
 
@@ -40,7 +46,6 @@ namespace Railcam2D {
             return (c0 - a0) / (2 * c0 - a0 - a1);
         }
 
-        // TODO: returns 0 when rail position at n1.position.x == -10, n1.controlPoint.x == 0, n2.position.x == 10
         private static float[] SolveQuadraticEquation(float a, float b, float c) {
             if (a == 0) {
                 // prevent divide by zero error
