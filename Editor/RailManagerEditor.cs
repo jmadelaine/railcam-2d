@@ -403,8 +403,12 @@ namespace Railcam2D {
             var size = _settings.FindProperty("rail_node_create_button_size").floatValue * HandleUtility.GetHandleSize(Vector2.zero);
             var snapSize = _settings.FindProperty("grid_snap_size").vector2Value;
 
-            var prependButtonPos = nodes[0].Position - (nodes[1].Position - nodes[0].Position).normalized * HandleUtility.GetHandleSize(Vector2.zero) / 2;
-            var appendButtonPos = nodes[nodes.Count - 1].Position + (nodes[nodes.Count - 1].Position - nodes[nodes.Count - 2].Position).normalized * HandleUtility.GetHandleSize(Vector2.zero) / 2;
+            var prependButtonPos = nodes[0].CurveType == CurveType.Quadratic
+                ? nodes[0].Position - (nodes[0].CurveControlPoint - nodes[0].Position).normalized * HandleUtility.GetHandleSize(Vector2.zero) / 2
+                : nodes[0].Position - (nodes[1].Position - nodes[0].Position).normalized * HandleUtility.GetHandleSize(Vector2.zero) / 2;
+            var appendButtonPos = nodes[nodes.Count - 2].CurveType == CurveType.Quadratic
+                ? nodes[nodes.Count - 1].Position + (nodes[nodes.Count - 1].Position - nodes[nodes.Count - 2].CurveControlPoint).normalized * HandleUtility.GetHandleSize(Vector2.zero) / 2
+                : nodes[nodes.Count - 1].Position + (nodes[nodes.Count - 1].Position - nodes[nodes.Count - 2].Position).normalized * HandleUtility.GetHandleSize(Vector2.zero) / 2;
 
             if (isGridSnapOn) {
                 prependButtonPos =
