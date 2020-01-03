@@ -519,8 +519,14 @@ namespace Railcam2D {
             serializedObject.Update();
 
             _rails = RailUtilities.GetRails();
-            if (_rail == null && _rails.Length > 0 && _rails[0].gameObject != null && _rails[0].gameObject != railObjectToDestroy) {
-                SetCurrentRail(_rails[0]);
+            if (_rail == null && _rails.Length > 0) {
+                for (var i = 0; i < _rails.Length; ++i) {
+                    var rail = _rails[i];
+                    if (rail.gameObject != null && rail.gameObject != railObjectToDestroy) {
+                        SetCurrentRail(rail);
+                        break;
+                    }
+                }
             }
 
             if (_rail != null) {
@@ -541,7 +547,7 @@ namespace Railcam2D {
             EditorGUILayout.BeginHorizontal();
             RenderNewRailButton();
 
-            if (_rail == null || _rails.Length < 1) {
+            if (_rail == null) {
                 RenderNoRailsText();
                 EditorGUILayout.EndHorizontal();
                 return;
