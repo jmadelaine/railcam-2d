@@ -995,14 +995,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Nodes:
-  - Position: {x: 8.064404, y: 3.4342918}
-    FollowAxis: 2
-    CurveControlPoint: {x: 32.85466, y: 11.998254}
+  - Position: {x: -22.570148, y: 12.753439}
+    FollowAxis: 1
+    CurveControlPoint: {x: -16.421288, y: -0.56788254}
     CurveType: 1
-  - Position: {x: 9.52657, y: 14.861625}
-    FollowAxis: 2
+  - Position: {x: -3.7744465, y: 13.636583}
+    FollowAxis: 1
+    CurveControlPoint: {x: 3.410469, y: 2.193554}
+    CurveType: 1
+  - Position: {x: 16.703524, y: 11.661537}
+    FollowAxis: 0
+    CurveControlPoint: {x: 26.769642, y: -2.1975555}
+    CurveType: 1
+  - Position: {x: 34.722687, y: 13.161236}
+    FollowAxis: 0
     CurveControlPoint: {x: 0, y: 0}
-    CurveType: 0
+    CurveType: 1
   Effects: []
 --- !u!4 &1714104166
 Transform:

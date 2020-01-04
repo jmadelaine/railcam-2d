@@ -4,6 +4,7 @@ namespace Railcam2D {
 
     // TODO: delete this file!!!
     public static class TickUtilities {
+        private static int frameBuffer = 60;
         private static float total;
         private static int count;
         private static Stopwatch sw = new Stopwatch();
@@ -14,8 +15,9 @@ namespace Railcam2D {
 
         public static void StopTiming() {
             sw.Stop();
-
-            if (sw.Elapsed.Ticks < 300) {
+            if (frameBuffer > 0) {
+                --frameBuffer;
+            } else {
                 ++count;
                 total += sw.Elapsed.Ticks;
             }

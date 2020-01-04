@@ -7,6 +7,7 @@ namespace Railcam2D {
 
         /// <summary>Returns Vector2 representing the position the camera should be on the next frame. Used by Railcam 2D Core.</summary>
         public static Vector2 GetCameraPosition(Rail rail, Vector2 targetPosition) {
+
             if (rail == null) {
                 Debug.LogError("The Railcam2D Rail component was null");
                 return targetPosition;
@@ -22,13 +23,9 @@ namespace Railcam2D {
 
             var nodeDetailsList = CreateNodeDetailsList(rail, targetPosition);
             var closestNodeDetails = GetClosestNodeDetailsToPoint(targetPosition, nodeDetailsList);
-
-            if (closestNodeDetails.Node.FollowAxis != FollowAxis.XY) {
-                closestNodeDetails = AdjustClosestNodeDetailsForCompatibleFollowAxis(nodes, nodeDetailsList, nodeDetailsList.IndexOf(closestNodeDetails));
-            }
+            closestNodeDetails = AdjustClosestNodeDetailsForCompatibleFollowAxis(targetPosition, nodes, nodeDetailsList, nodeDetailsList.IndexOf(closestNodeDetails));
 
             var t = closestNodeDetails.Interpolation;
-
             var effects = rail.Effects;
 
             if (effects != null && effects.Count > 0) {
@@ -69,8 +66,9 @@ namespace Railcam2D {
                 if (node.CurveType == CurveType.Linear) {
                     t = GetClosestInterpolationToPoint(p, node.Position, nextNode.Position, node.FollowAxis);
                     point = GetPointOnLinearCurve(node.Position, nextNode.Position, t);
-                    sqDistance = GetSqDistanceToPointByFollowAxisUseOppositeAxis(p, point, node.FollowAxis);
+                    sqDistance = GetSqDistanceToPoint(p, point, node.FollowAxis);
                 } else {
+
                     var tVals = GetInterpolationValuesThatSatisfyPoint(p, node.Position, node.CurveControlPoint, nextNode.Position, node.FollowAxis);
 
                     for (var j = 0; j < tVals.Length; ++j) {
@@ -78,19 +76,18 @@ namespace Railcam2D {
                         var tVal = tVals[j];
                         if (tVal >= 0 && tVal <= 1) {
                             var currentPoint = GetPointOnQuadraticCurve(node.Position, node.CurveControlPoint, nextNode.Position, tVal);
-                            var currentSqDistance = GetSqDistanceToPointByFollowAxisUseOppositeAxis(p, currentPoint, node.FollowAxis);
+                            var currentSqDistance = GetSqDistanceToPoint(p, currentPoint, node.FollowAxis);
                             if (currentSqDistance <= sqDistance) {
                                 t = tVal;
                                 sqDistance = currentSqDistance;
                                 point = currentPoint;
                             }
                         }
-
                     }
 
                     if (t < 0) {
-                        var sqDistanceToNode = GetSqDistanceToPointByFollowAxisUseSameAxis(p, node.Position, node.FollowAxis);
-                        var sqDistanceToNextNode = GetSqDistanceToPointByFollowAxisUseSameAxis(p, nextNode.Position, node.FollowAxis);
+                        var sqDistanceToNode = GetSqDistanceToPointOnFollowAxis(p, node.Position, node.FollowAxis);
+                        var sqDistanceToNextNode = GetSqDistanceToPointOnFollowAxis(p, nextNode.Position, node.FollowAxis);
                         var sqDistanceToBoundPoint = float.MaxValue;
                         var curveBoundT = -1f;
                         var curveBoundPoint = Vector2.zero;
@@ -103,21 +100,21 @@ namespace Railcam2D {
                             curveBoundPoint = GetPointOnQuadraticCurve(node.Position, node.CurveControlPoint, nextNode.Position, curveBoundT);
 
                             if (curveBoundT >= 0 && curveBoundT <= 1) {
-                                sqDistanceToBoundPoint = GetSqDistanceToPointByFollowAxisUseSameAxis(p, curveBoundPoint, node.FollowAxis);
+                                sqDistanceToBoundPoint = GetSqDistanceToPointOnFollowAxis(p, curveBoundPoint, node.FollowAxis);
                             }
                         }
 
                         if (sqDistanceToBoundPoint <= sqDistanceToNode && sqDistanceToBoundPoint <= sqDistanceToNextNode) {
                             t = curveBoundT;
-                            sqDistance = GetSqDistanceToPointByFollowAxisUseOppositeAxis(p, curveBoundPoint, node.FollowAxis);
+                            sqDistance = GetSqDistanceToPoint(p, curveBoundPoint, node.FollowAxis);
                             point = curveBoundPoint;
                         } else if (sqDistanceToNode < sqDistanceToNextNode) {
                             t = 0;
-                            sqDistance = GetSqDistanceToPointByFollowAxisUseOppositeAxis(p, node.Position, node.FollowAxis);
+                            sqDistance = GetSqDistanceToPoint(p, node.Position, node.FollowAxis);
                             point = node.Position;
                         } else {
                             t = 1;
-                            sqDistance = GetSqDistanceToPointByFollowAxisUseOppositeAxis(p, nextNode.Position, node.FollowAxis);
+                            sqDistance = GetSqDistanceToPoint(p, nextNode.Position, node.FollowAxis);
                             point = nextNode.Position;
                         }
                     }
@@ -127,7 +124,8 @@ namespace Railcam2D {
                     Node = node,
                         ClosestPoint = point,
                         Interpolation = t,
-                        SqDistance = sqDistance
+                        SqDistance = sqDistance,
+                        SqDistanceOnFollowAxis = GetSqDistanceToPointOnFollowAxis(p, point, node.FollowAxis)
                 });
             }
 
@@ -136,7 +134,6 @@ namespace Railcam2D {
 
         private static NodeDetails GetClosestNodeDetailsToPoint(Vector2 p, List<NodeDetails> list) {
             NodeDetails details = null;
-
             for (var i = 0; i < list.Count; ++i) {
                 var d = list[i];
                 if (details == null || d.SqDistance <= details.SqDistance) {
@@ -147,59 +144,65 @@ namespace Railcam2D {
             return details;
         }
 
-        private static NodeDetails AdjustClosestNodeDetailsForCompatibleFollowAxis(List<Node> nodes, List<NodeDetails> list, int i) {
-            var details = list[i];
-            Debug.Log(i);
+        private static NodeDetails AdjustClosestNodeDetailsForCompatibleFollowAxis(Vector2 p, List<Node> nodes, List<NodeDetails> list, int i) {
+            var original = list[i];
 
-            if (i > 0 && details.ClosestPoint == details.Node.Position) {
-                var node = nodes[i];
-                var prevNode = nodes[i - 1];
-                var isFollowAxisCompatible = CanWeMoveFromFirstFollowAxisToSecondFollowAxis(node.FollowAxis, prevNode.FollowAxis);
-                while (i > 0 && isFollowAxisCompatible && details.ClosestPoint == details.Node.Position) {
-                    details = list[i - 1];
-                    --i;
-                    if (i > 0) {
-                        node = nodes[i];
-                        prevNode = nodes[i - 1];
-                        isFollowAxisCompatible = CanWeMoveFromFirstFollowAxisToSecondFollowAxis(node.FollowAxis, prevNode.FollowAxis);
+            if (original.SqDistanceOnFollowAxis < 0.01f) {
+                return original;
+            }
+
+            // TODO: also let move if original is XY, but once we find either an X or a Y, that is the only type we can now move to.
+
+            var listOfPossibilities = new List<NodeDetails>();
+            var testDown = original;
+            var j = i;
+            if (j > 0) {
+                var prev = list[j - 1];
+                while (j >= 0 && (prev.Node.FollowAxis == testDown.Node.FollowAxis || prev.Node.FollowAxis == FollowAxis.XY)) {
+                    if (prev.SqDistanceOnFollowAxis < testDown.SqDistanceOnFollowAxis && prev.Node.FollowAxis == testDown.Node.FollowAxis) {
+                        listOfPossibilities.Add(prev);
                     }
-                }
-            } else if (i < list.Count - 1) {
-                var node = nodes[i];
-                var nextNode = nodes[i + 1];
-                var isFollowAxisCompatible = CanWeMoveFromFirstFollowAxisToSecondFollowAxis(node.FollowAxis, nextNode.FollowAxis);
-                if (details.ClosestPoint == nextNode.Position) {
-                    while (i < list.Count - 1 && isFollowAxisCompatible && details.ClosestPoint == nextNode.Position) {
-                        details = list[i + 1];
-                        ++i;
-                        if (i < list.Count - 1) {
-                            node = nodes[i];
-                            nextNode = nodes[i + 1];
-                            isFollowAxisCompatible = CanWeMoveFromFirstFollowAxisToSecondFollowAxis(node.FollowAxis, nextNode.FollowAxis);
-                        }
+                    testDown = prev;
+                    --j;
+                    if (j > 0) {
+                        prev = list[j - 1];
                     }
                 }
             }
 
-            return details;
+            var testUp = original;
+            var k = i;
+            if (k < list.Count - 1) {
+                Debug.Log(k);
+                var next = list[k + 1];
+                while (k < list.Count - 1 && (next.Node.FollowAxis == testUp.Node.FollowAxis || next.Node.FollowAxis == FollowAxis.XY)) {
+                    if (next.SqDistanceOnFollowAxis < testUp.SqDistanceOnFollowAxis && next.Node.FollowAxis == testUp.Node.FollowAxis) {
+                        listOfPossibilities.Add(next);
+                    }
+                    testUp = next;
+                    ++k;
+                    if (k < list.Count - 1) {
+                        next = list[k - 1];
+                    }
+                }
+            }
+
+            if (listOfPossibilities.Count > 0) {
+                return GetClosestNodeDetailsToPoint(p, listOfPossibilities);
+            }
+
+            return original;
         }
 
-        private static float GetSqDistanceToPointByFollowAxisUseOppositeAxis(Vector2 p0, Vector2 p1, FollowAxis axis) {
-            return axis == FollowAxis.XY
-                ? (p0 - p1).sqrMagnitude
-                : axis == FollowAxis.X
-                ? (p0.y - p1.y) * (p0.y - p1.y) : (p0.x - p1.x) * (p0.x - p1.x);
+        private static float GetSqDistanceToPoint(Vector2 p0, Vector2 p1, FollowAxis axis) {
+            return (p0 - p1).sqrMagnitude;
         }
 
-        private static float GetSqDistanceToPointByFollowAxisUseSameAxis(Vector2 p0, Vector2 p1, FollowAxis axis) {
+        private static float GetSqDistanceToPointOnFollowAxis(Vector2 p0, Vector2 p1, FollowAxis axis) {
             return axis == FollowAxis.XY
                 ? (p0 - p1).sqrMagnitude
                 : axis == FollowAxis.X
                 ? (p0.x - p1.x) * (p0.x - p1.x) : (p0.y - p1.y) * (p0.y - p1.y);
-        }
-
-        private static bool CanWeMoveFromFirstFollowAxisToSecondFollowAxis(FollowAxis axis0, FollowAxis axis1) {
-            return axis1 == FollowAxis.XY || axis1 == axis0;
         }
 
         private static float GetClosestInterpolationToPoint(Vector2 p, Vector2 a0, Vector2 a1, FollowAxis axis = FollowAxis.XY) {

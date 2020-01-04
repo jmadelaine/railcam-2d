@@ -1641,21 +1641,13 @@ MonoBehaviour:
     FollowAxis: 1
     CurveControlPoint: {x: -28.5, y: 4.25}
     CurveType: 0
-  - Position: {x: -5, y: 10}
-    FollowAxis: 1
-    CurveControlPoint: {x: 0, y: 0}
-    CurveType: 0
-  - Position: {x: 6, y: 12}
+  - Position: {x: 9.650064, y: 8.106596}
     FollowAxis: 2
     CurveControlPoint: {x: 7, y: 9}
     CurveType: 0
-  - Position: {x: 6, y: 40}
+  - Position: {x: 4.9049807, y: 40.243336}
     FollowAxis: 1
     CurveControlPoint: {x: 15, y: 35.5}
-    CurveType: 0
-  - Position: {x: 15, y: 42}
-    FollowAxis: 1
-    CurveControlPoint: {x: 0, y: 0}
     CurveType: 0
   - Position: {x: 43, y: 42}
     FollowAxis: 1
