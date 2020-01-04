@@ -30,8 +30,6 @@ namespace Railcam2D {
                 t = GetEffectedInterpolation(effects.ToArray(), nodeDetailsList.IndexOf(closestNodeDetails), t);
             }
 
-            Debug.Log(t);
-
             var res =
                 closestNodeDetails.Node.CurveType == CurveType.Linear
                 ? GetPointOnLinearCurve(closestNodeDetails.Node.Position, nodes[nodeDetailsList.IndexOf(closestNodeDetails) + 1].Position, t)
@@ -69,8 +67,11 @@ namespace Railcam2D {
                     sqDistance = GetSqDistanceToPoint(p, point, node.FollowAxis);
                 } else {
                     var tVals = GetInterpolationValuesThatSatisfyPoint(p, node.Position, node.CurveControlPoint, nextNode.Position, node.FollowAxis);
-
-                    for (var j = 0; j < tVals.Length; ++j) {
+                    if (node.FollowAxis == FollowAxis.XY) {
+                        tVals.Add(0f);
+                        tVals.Add(1f);
+                    }
+                    for (var j = 0; j < tVals.Count; ++j) {
                         // Find correct t value
                         var tVal = tVals[j];
                         if (tVal >= 0 && tVal <= 1) {
@@ -213,7 +214,7 @@ namespace Railcam2D {
             return Mathf.Clamp(Vector2.Dot(p - a0, a0a1) / a0a1.sqrMagnitude, 0, 1);
         }
 
-        private static float[] GetInterpolationValuesThatSatisfyPoint(Vector2 p, Vector2 a0, Vector2 c0, Vector2 a1, FollowAxis axis) {
+        private static List<float> GetInterpolationValuesThatSatisfyPoint(Vector2 p, Vector2 a0, Vector2 c0, Vector2 a1, FollowAxis axis) {
             if (axis == FollowAxis.XY) {
                 var a0c0 = c0 - a0;
                 var c0_ = a1 - c0 - a0c0;
@@ -246,9 +247,9 @@ namespace Railcam2D {
             return -b / a;
         }
 
-        private static float[] SolveQuadraticEquation(float a, float b, float c) {
+        private static List<float> SolveQuadraticEquation(float a, float b, float c) {
             if (a == 0) {
-                return new float[] {
+                return new List<float> {
                 SolveLinearEquation(b, c)
                 };
             }
@@ -257,9 +258,9 @@ namespace Railcam2D {
             var rootD = Mathf.Sqrt(discriminant);
 
             if (discriminant < 0f) {
-                return new float[0];
+                return new List<float>();
             } else {
-                return new float[2] {
+                return new List<float> {
                     (-b + rootD) / (2 * a),
                     (-b - rootD) / (2 * a)
                 };
@@ -267,7 +268,7 @@ namespace Railcam2D {
         }
 
         // Cardano method
-        private static float[] SolveCubicEquation(float a, float b, float c, float d) {
+        private static List<float> SolveCubicEquation(float a, float b, float c, float d) {
             if (a == 0) {
                 return SolveQuadraticEquation(b, c, d);
             }
@@ -279,7 +280,7 @@ namespace Railcam2D {
             var q = (2 * b * b * b - 9 * b * c + 27 * d) / 27;
 
             if (p == 0) {
-                return new float[1] {
+                return new List<float> {
                 GetRealCubeRoot(-q)
                 };
             }
@@ -287,16 +288,16 @@ namespace Railcam2D {
             var discriminant = q * q / 4 + p * p * p / 27;
 
             if (discriminant == 0) {
-                return new float[1] {
+                return new List<float> {
                 GetRealCubeRoot(q / 2) - b / 3
                 };
             }
 
             if (discriminant > 0) {
-                return new float[1] {
+                return new List<float> {
                     GetRealCubeRoot(-(q / 2) + Mathf.Sqrt(discriminant))
-                        - GetRealCubeRoot((q / 2) + Mathf.Sqrt(discriminant))
-                        - b / 3
+                    - GetRealCubeRoot((q / 2) + Mathf.Sqrt(discriminant))
+                    - b / 3
                 };
             }
 
@@ -304,10 +305,10 @@ namespace Railcam2D {
             var phi = Mathf.Acos(-(q / (2 * r)));
             var s = 2 * GetRealCubeRoot(r);
 
-            return new float[3] {
+            return new List<float> {
                 s * Mathf.Cos(phi / 3) - b / 3,
-                    s * Mathf.Cos((phi + 2 * Mathf.PI) / 3) - b / 3,
-                    s * Mathf.Cos((phi + 4 * Mathf.PI) / 3) - b / 3
+                s * Mathf.Cos((phi + 2 * Mathf.PI) / 3) - b / 3,
+                s * Mathf.Cos((phi + 4 * Mathf.PI) / 3) - b / 3
             };
         }
 
