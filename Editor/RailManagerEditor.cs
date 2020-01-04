@@ -264,12 +264,12 @@ namespace Railcam2D {
                     var node = nodes[effect.NodeIndex];
                     var nextNode = nodes[effect.NodeIndex + 1];
                     var camPos = node.CurveType == CurveType.Linear
-                        ? LinearBezierUtilities.GetPoint(node.Position, nextNode.Position, effect.CameraInterpolation)
-                        : QuadraticBezierUtilities.GetPoint(node.Position, node.CurveControlPoint, nextNode.Position, effect.CameraInterpolation);
+                        ? RailUtilities.GetPointOnStarightLine(node.Position, nextNode.Position, effect.CameraInterpolation)
+                        : RailUtilities.GetPointOnQuadratic(node.Position, node.CurveControlPoint, nextNode.Position, effect.CameraInterpolation);
 
                     var targetPos = node.CurveType == CurveType.Linear
-                        ? LinearBezierUtilities.GetPoint(node.Position, nextNode.Position, effect.TargetInterpolation)
-                        : QuadraticBezierUtilities.GetPoint(node.Position, node.CurveControlPoint, nextNode.Position, effect.TargetInterpolation);
+                        ? RailUtilities.GetPointOnStarightLine(node.Position, nextNode.Position, effect.TargetInterpolation)
+                        : RailUtilities.GetPointOnQuadratic(node.Position, node.CurveControlPoint, nextNode.Position, effect.TargetInterpolation);
 
                     var camPosV3 = new Vector3(camPos.x, camPos.y, zPos);
                     var targetPosV3 = new Vector3(targetPos.x, targetPos.y, zPos);
@@ -432,7 +432,7 @@ namespace Railcam2D {
 
                 if (i < nodes.Count - 1) {
                     var pos = node.CurveType == CurveType.Quadratic
-                        ? QuadraticBezierUtilities.GetPoint(node.Position, node.CurveControlPoint, nodes[i + 1].Position, 0.5f)
+                        ? RailUtilities.GetPointOnQuadratic(node.Position, node.CurveControlPoint, nodes[i + 1].Position, 0.5f)
                         : (nodes[i].Position + nodes[i + 1].Position) / 2;
 
                     if (isGridSnapOn) {

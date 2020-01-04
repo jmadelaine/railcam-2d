@@ -40,7 +40,7 @@ namespace Railcam2D {
         }
 
         private void UpdatePosition(float deltaTime) {
-            if (Targets.Count < 1) {
+            if (!Active || Targets == null || Targets.Count < 1) {
                 return;
             }
 
