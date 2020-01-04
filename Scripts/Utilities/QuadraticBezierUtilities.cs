@@ -1,5 +1,3 @@
-using System;
-using System.Linq;
 using UnityEngine;
 
 namespace Railcam2D {
@@ -22,20 +20,13 @@ namespace Railcam2D {
                 var d = pa0.x * a0c0.x + pa0.y * a0c0.y;
 
                 return SolveCubicEquation(a, b, c, d);
+            } else {
+                var a = axis == FollowAxis.X ? a0.x - 2 * c0.x + a1.x : a0.y - 2 * c0.y + a1.y;
+                var b = axis == FollowAxis.X ? 2 * (c0.x - a0.x) : 2 * (c0.y - a0.y);
+                var c = axis == FollowAxis.X ? a0.x - p.x : a0.y - p.y;
+
+                return SolveQuadraticEquation(a, b, c);
             }
-
-            // TODO: clean this up
-            var aQuad = axis == FollowAxis.X ? a0.x - 2 * c0.x + a1.x : a0.y - 2 * c0.y + a1.y;
-            var bQuad = axis == FollowAxis.X ? 2 * (c0.x - a0.x) : 2 * (c0.y - a0.y);
-            var cQuad = axis == FollowAxis.X ? a0.x - p.x : a0.y - p.y;
-
-            if (-bQuad + Mathf.Sqrt(bQuad * bQuad - 4f * aQuad * cQuad) == 0 || -bQuad + Mathf.Sqrt(bQuad * bQuad - 4f * aQuad * cQuad) == 0) {
-                aQuad = axis == FollowAxis.X ? a0.x + 0.001f - 2 * c0.x + a1.x : a0.y + 0.001f - 2 * c0.y + a1.y;
-            }
-
-            var res = SolveQuadraticEquation(aQuad, bQuad, cQuad);
-
-            return res;
         }
 
         public static float GetMaxPointForCurve(float a0, float c0, float a1) {
@@ -46,26 +37,36 @@ namespace Railcam2D {
             return (c0 - a0) / (2 * c0 - a0 - a1);
         }
 
+        private static float SolveLinearEquation(float a, float b) {
+            return -b / a;
+        }
+
         private static float[] SolveQuadraticEquation(float a, float b, float c) {
             if (a == 0) {
-                // prevent divide by zero error
-                a = 0.00000001f;
+                return new float[] {
+                SolveLinearEquation(b, c)
+                };
             }
 
             var discriminant = b * b - 4f * a * c;
+            var rootD = Mathf.Sqrt(discriminant);
 
             if (discriminant < 0f) {
                 return new float[0];
             } else {
                 return new float[2] {
-                    (-b + Mathf.Sqrt(discriminant)) / (2f * a),
-                    (-b - Mathf.Sqrt(discriminant)) / (2f * a)
+                    (-b + rootD) / (2 * a),
+                    (-b - rootD) / (2 * a)
                 };
             }
         }
 
         // Cardano method
         private static float[] SolveCubicEquation(float a, float b, float c, float d) {
+            if (a == 0) {
+                return SolveQuadraticEquation(b, c, d);
+            }
+
             b /= a;
             c /= a;
             d /= a;
