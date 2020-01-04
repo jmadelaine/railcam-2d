@@ -31,7 +31,7 @@ namespace Railcam2D {
         public void OnEnable() {
             _settings = Railcam2DSettings.GetSerializedSettings();
 
-            _rails = RailUtilities.GetRails();
+            _rails = GetRailsOrderedByName();
             SetCurrentRail(_rails.Length > 0 ? _rails[0] : null);
 
             _nodesList = new ReorderableList(_nodes, typeof(Node)) {
@@ -209,7 +209,7 @@ namespace Railcam2D {
         }
 
         public void OnSceneGUI() {
-            _rails = RailUtilities.GetRails();
+            _rails = GetRailsOrderedByName();
 
             var isNodeDeleteModeOn = Event.current.shift;
             var isGridSnapOn = Event.current.control;
@@ -241,6 +241,10 @@ namespace Railcam2D {
             }
         }
 
+        public Rail[] GetRailsOrderedByName() {
+            return UnityEngine.Object.FindObjectsOfType<Rail>().OrderBy(r => r.gameObject.name).ToArray();
+        }
+
         public void RenderEffectHandles(Rail rail) {
             if (rail == null || rail.gameObject == null) {
                 return;
@@ -264,12 +268,12 @@ namespace Railcam2D {
                     var node = nodes[effect.NodeIndex];
                     var nextNode = nodes[effect.NodeIndex + 1];
                     var camPos = node.CurveType == CurveType.Linear
-                        ? RailUtilities.GetPointOnStarightLine(node.Position, nextNode.Position, effect.CameraInterpolation)
-                        : RailUtilities.GetPointOnQuadratic(node.Position, node.CurveControlPoint, nextNode.Position, effect.CameraInterpolation);
+                        ? RailUtilities.GetPointOnLinearCurve(node.Position, nextNode.Position, effect.CameraInterpolation)
+                        : RailUtilities.GetPointOnQuadraticCurve(node.Position, node.CurveControlPoint, nextNode.Position, effect.CameraInterpolation);
 
                     var targetPos = node.CurveType == CurveType.Linear
-                        ? RailUtilities.GetPointOnStarightLine(node.Position, nextNode.Position, effect.TargetInterpolation)
-                        : RailUtilities.GetPointOnQuadratic(node.Position, node.CurveControlPoint, nextNode.Position, effect.TargetInterpolation);
+                        ? RailUtilities.GetPointOnLinearCurve(node.Position, nextNode.Position, effect.TargetInterpolation)
+                        : RailUtilities.GetPointOnQuadraticCurve(node.Position, node.CurveControlPoint, nextNode.Position, effect.TargetInterpolation);
 
                     var camPosV3 = new Vector3(camPos.x, camPos.y, zPos);
                     var targetPosV3 = new Vector3(targetPos.x, targetPos.y, zPos);
@@ -432,7 +436,7 @@ namespace Railcam2D {
 
                 if (i < nodes.Count - 1) {
                     var pos = node.CurveType == CurveType.Quadratic
-                        ? RailUtilities.GetPointOnQuadratic(node.Position, node.CurveControlPoint, nodes[i + 1].Position, 0.5f)
+                        ? RailUtilities.GetPointOnQuadraticCurve(node.Position, node.CurveControlPoint, nodes[i + 1].Position, 0.5f)
                         : (nodes[i].Position + nodes[i + 1].Position) / 2;
 
                     if (isGridSnapOn) {
@@ -524,7 +528,7 @@ namespace Railcam2D {
         public override void OnInspectorGUI() {
             serializedObject.Update();
 
-            _rails = RailUtilities.GetRails();
+            _rails = GetRailsOrderedByName();
             if (_rail == null && _rails.Length > 0) {
                 for (var i = 0; i < _rails.Length; ++i) {
                     var rail = _rails[i];

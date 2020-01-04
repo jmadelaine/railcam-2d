@@ -4,9 +4,6 @@ using UnityEngine;
 
 namespace Railcam2D {
     public static class RailUtilities {
-        public static Rail[] GetRails() {
-            return Object.FindObjectsOfType<Rail>().OrderBy(r => r.gameObject.name).ToArray();
-        }
 
         /// <summary>Returns Vector2 representing the position the camera should be on the next frame. Used by Railcam 2D Core.</summary>
         public static Vector2 GetCameraPosition(Rail rail, Vector2 targetPosition) {
@@ -41,9 +38,20 @@ namespace Railcam2D {
 
             return t != closestNodeDetails.Interpolation
                 ? closestNodeDetails.Node.CurveType == CurveType.Linear
-                ? GetPointOnStarightLine(closestNodeDetails.Node.Position, nodeDetailsList[nodeDetailsList.IndexOf(closestNodeDetails)].Node.Position, t)
-                : GetPointOnQuadratic(closestNodeDetails.Node.Position, closestNodeDetails.Node.CurveControlPoint, nodeDetailsList[nodeDetailsList.IndexOf(closestNodeDetails)].Node.Position, t)
+                ? GetPointOnLinearCurve(closestNodeDetails.Node.Position, nodeDetailsList[nodeDetailsList.IndexOf(closestNodeDetails)].Node.Position, t)
+                : GetPointOnQuadraticCurve(closestNodeDetails.Node.Position, closestNodeDetails.Node.CurveControlPoint, nodeDetailsList[nodeDetailsList.IndexOf(closestNodeDetails)].Node.Position, t)
                 : closestNodeDetails.ClosestPoint;
+        }
+
+        public static Vector2 GetPointOnLinearCurve(Vector2 a0, Vector2 a1, float t) {
+            return a0 * (1 - t)
+                + a1 * t;
+        }
+
+        public static Vector2 GetPointOnQuadraticCurve(Vector2 a0, Vector2 c0, Vector2 a1, float t) {
+            return a0 * (1 - t) * (1 - t)
+                + c0 * 2 * t * (1 - t)
+                + a1 * t * t;
         }
 
         private static List<NodeDetails> CreateNodeDetailsList(Rail rail, Vector2 p) {
@@ -60,7 +68,7 @@ namespace Railcam2D {
 
                 if (node.CurveType == CurveType.Linear) {
                     t = GetClosestInterpolationToPoint(p, node.Position, nextNode.Position, node.FollowAxis);
-                    point = GetPointOnStarightLine(node.Position, nextNode.Position, t);
+                    point = GetPointOnLinearCurve(node.Position, nextNode.Position, t);
                     sqDistance = GetSqDistanceToPointByFollowAxisUseOppositeAxis(p, point, node.FollowAxis);
                 } else {
                     var tVals = GetInterpolationValuesThatSatisfyPoint(p, node.Position, node.CurveControlPoint, nextNode.Position, node.FollowAxis);
@@ -69,7 +77,7 @@ namespace Railcam2D {
                         // Find correct t value
                         var tVal = tVals[j];
                         if (tVal >= 0 && tVal <= 1) {
-                            var currentPoint = GetPointOnQuadratic(node.Position, node.CurveControlPoint, nextNode.Position, tVal);
+                            var currentPoint = GetPointOnQuadraticCurve(node.Position, node.CurveControlPoint, nextNode.Position, tVal);
                             var currentSqDistance = GetSqDistanceToPointByFollowAxisUseOppositeAxis(p, currentPoint, node.FollowAxis);
                             if (currentSqDistance <= sqDistance) {
                                 t = tVal;
@@ -92,7 +100,7 @@ namespace Railcam2D {
                                 ? GetMaxPointForCurve(node.Position.x, node.CurveControlPoint.x, nextNode.Position.x)
                                 : GetMaxPointForCurve(node.Position.y, node.CurveControlPoint.y, nextNode.Position.y);
 
-                            curveBoundPoint = GetPointOnQuadratic(node.Position, node.CurveControlPoint, nextNode.Position, curveBoundT);
+                            curveBoundPoint = GetPointOnQuadraticCurve(node.Position, node.CurveControlPoint, nextNode.Position, curveBoundT);
 
                             if (curveBoundT >= 0 && curveBoundT <= 1) {
                                 sqDistanceToBoundPoint = GetSqDistanceToPointByFollowAxisUseSameAxis(p, curveBoundPoint, node.FollowAxis);
@@ -194,12 +202,7 @@ namespace Railcam2D {
             return axis1 == FollowAxis.XY || axis1 == axis0;
         }
 
-        public static Vector2 GetPointOnStarightLine(Vector2 a0, Vector2 a1, float t) {
-            return a0 * (1 - t)
-                + a1 * t;
-        }
-
-        public static float GetClosestInterpolationToPoint(Vector2 p, Vector2 a0, Vector2 a1, FollowAxis axis = FollowAxis.XY) {
+        private static float GetClosestInterpolationToPoint(Vector2 p, Vector2 a0, Vector2 a1, FollowAxis axis = FollowAxis.XY) {
             if (axis == FollowAxis.X) {
                 return Mathf.InverseLerp(a0.x, a1.x, p.x);
             }
@@ -212,13 +215,7 @@ namespace Railcam2D {
             return Mathf.Clamp(Vector2.Dot(p - a0, a0a1) / a0a1.sqrMagnitude, 0, 1);
         }
 
-        public static Vector2 GetPointOnQuadratic(Vector2 a0, Vector2 c0, Vector2 a1, float t) {
-            return a0 * (1 - t) * (1 - t)
-                + c0 * 2 * t * (1 - t)
-                + a1 * t * t;
-        }
-
-        public static float[] GetInterpolationValuesThatSatisfyPoint(Vector2 p, Vector2 a0, Vector2 c0, Vector2 a1, FollowAxis axis) {
+        private static float[] GetInterpolationValuesThatSatisfyPoint(Vector2 p, Vector2 a0, Vector2 c0, Vector2 a1, FollowAxis axis) {
             if (axis == FollowAxis.XY) {
                 var a0c0 = c0 - a0;
                 var c0_ = a1 - c0 - a0c0;
@@ -239,7 +236,7 @@ namespace Railcam2D {
             }
         }
 
-        public static float GetMaxPointForCurve(float a0, float c0, float a1) {
+        private static float GetMaxPointForCurve(float a0, float c0, float a1) {
             if (2 * c0 == a0 + a1) {
                 return -1f;
             }
@@ -320,7 +317,7 @@ namespace Railcam2D {
             return a < 0 ? -Mathf.Pow(-a, 1f / 3) : Mathf.Pow(a, 1f / 3);
         }
 
-        public static float GetEffectedInterpolation(Effect[] effects, float t) {
+        private static float GetEffectedInterpolation(Effect[] effects, float t) {
             if (effects == null) {
                 return t;
             }

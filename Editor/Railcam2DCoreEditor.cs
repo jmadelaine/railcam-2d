@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
@@ -26,7 +27,7 @@ namespace Railcam2D {
 
             _settings = Railcam2DSettings.GetSerializedSettings();
 
-            _rails = RailUtilities.GetRails();
+            _rails = GetRailsOrderedByName();
 
             _cameraTargetsReorderableList = new ReorderableList(_railcam2dCore.Targets, typeof(CameraTarget)) {
                 headerHeight = 0,
@@ -85,7 +86,7 @@ namespace Railcam2D {
             var handleSize = HandleUtility.GetHandleSize(Vector3.zero) * 0.2f;
 
             if (_railcam2dCore.GetComponent<RailManager>() == null) {
-                _rails = RailUtilities.GetRails();
+                _rails = GetRailsOrderedByName();
 
                 for (int i = 0; i < _rails.Length; ++i) {
                     if (_rails[i].Nodes.Count > 1) {
@@ -93,6 +94,10 @@ namespace Railcam2D {
                     }
                 }
             }
+        }
+
+        public Rail[] GetRailsOrderedByName() {
+            return Object.FindObjectsOfType<Rail>().OrderBy(r => r.gameObject.name).ToArray();
         }
 
         public void RenderRailPath(Rail rail) {
@@ -149,7 +154,7 @@ namespace Railcam2D {
 
             serializedObject.Update();
 
-            _rails = RailUtilities.GetRails();
+            _rails = GetRailsOrderedByName();
 
             _currentStartOnRailDropDownIndex = GetStartOnRailDropDownIndex();
 
