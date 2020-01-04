@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 namespace Railcam2D {
@@ -7,7 +6,6 @@ namespace Railcam2D {
 
         /// <summary>Returns Vector2 representing the position the camera should be on the next frame. Used by Railcam 2D Core.</summary>
         public static Vector2 GetCameraPosition(Rail rail, Vector2 targetPosition) {
-
             if (rail == null) {
                 Debug.LogError("The Railcam2D Rail component was null");
                 return targetPosition;
@@ -23,21 +21,23 @@ namespace Railcam2D {
 
             var nodeDetailsList = CreateNodeDetailsList(rail, targetPosition);
             var closestNodeDetails = GetClosestNodeDetailsToPoint(targetPosition, nodeDetailsList);
-            closestNodeDetails = AdjustClosestNodeDetailsForCompatibleFollowAxis(targetPosition, nodes, nodeDetailsList, nodeDetailsList.IndexOf(closestNodeDetails));
+            closestNodeDetails = GetAdjustedClosestNodeDetailsForCompatibleFollowAxis(targetPosition, nodeDetailsList, nodeDetailsList.IndexOf(closestNodeDetails));
 
             var t = closestNodeDetails.Interpolation;
             var effects = rail.Effects;
 
             if (effects != null && effects.Count > 0) {
-                var nodeActiveEffects = effects.Where(e => e.Active && e.NodeIndex == nodeDetailsList.IndexOf(closestNodeDetails)).ToArray();
-                t = GetEffectedInterpolation(nodeActiveEffects, t);
+                t = GetEffectedInterpolation(effects.ToArray(), nodeDetailsList.IndexOf(closestNodeDetails), t);
             }
 
-            return t != closestNodeDetails.Interpolation
-                ? closestNodeDetails.Node.CurveType == CurveType.Linear
-                ? GetPointOnLinearCurve(closestNodeDetails.Node.Position, nodeDetailsList[nodeDetailsList.IndexOf(closestNodeDetails)].Node.Position, t)
-                : GetPointOnQuadraticCurve(closestNodeDetails.Node.Position, closestNodeDetails.Node.CurveControlPoint, nodeDetailsList[nodeDetailsList.IndexOf(closestNodeDetails)].Node.Position, t)
-                : closestNodeDetails.ClosestPoint;
+            Debug.Log(t);
+
+            var res =
+                closestNodeDetails.Node.CurveType == CurveType.Linear
+                ? GetPointOnLinearCurve(closestNodeDetails.Node.Position, nodes[nodeDetailsList.IndexOf(closestNodeDetails) + 1].Position, t)
+                : GetPointOnQuadraticCurve(closestNodeDetails.Node.Position, closestNodeDetails.Node.CurveControlPoint, nodes[nodeDetailsList.IndexOf(closestNodeDetails) + 1].Position, t);
+
+            return res;
         }
 
         public static Vector2 GetPointOnLinearCurve(Vector2 a0, Vector2 a1, float t) {
@@ -68,7 +68,6 @@ namespace Railcam2D {
                     point = GetPointOnLinearCurve(node.Position, nextNode.Position, t);
                     sqDistance = GetSqDistanceToPoint(p, point, node.FollowAxis);
                 } else {
-
                     var tVals = GetInterpolationValuesThatSatisfyPoint(p, node.Position, node.CurveControlPoint, nextNode.Position, node.FollowAxis);
 
                     for (var j = 0; j < tVals.Length; ++j) {
@@ -122,7 +121,6 @@ namespace Railcam2D {
 
                 nodeDetailsList.Add(new NodeDetails {
                     Node = node,
-                        ClosestPoint = point,
                         Interpolation = t,
                         SqDistance = sqDistance,
                         SqDistanceOnFollowAxis = GetSqDistanceToPointOnFollowAxis(p, point, node.FollowAxis)
@@ -144,54 +142,51 @@ namespace Railcam2D {
             return details;
         }
 
-        private static NodeDetails AdjustClosestNodeDetailsForCompatibleFollowAxis(Vector2 p, List<Node> nodes, List<NodeDetails> list, int i) {
-            var original = list[i];
-
-            if (original.SqDistanceOnFollowAxis < 0.01f) {
-                return original;
+        private static NodeDetails GetAdjustedClosestNodeDetailsForCompatibleFollowAxis(Vector2 p, List<NodeDetails> list, int i) {
+            if (list[i].SqDistanceOnFollowAxis < 0.01f) {
+                return list[i];
             }
 
-            // TODO: also let move if original is XY, but once we find either an X or a Y, that is the only type we can now move to.
+            var candidates = LoopThroughCandidates(list, i, false);
+            candidates.AddRange(LoopThroughCandidates(list, i, true));
 
-            var listOfPossibilities = new List<NodeDetails>();
-            var testDown = original;
-            var j = i;
-            if (j > 0) {
-                var prev = list[j - 1];
-                while (j >= 0 && (prev.Node.FollowAxis == testDown.Node.FollowAxis || prev.Node.FollowAxis == FollowAxis.XY)) {
-                    if (prev.SqDistanceOnFollowAxis < testDown.SqDistanceOnFollowAxis && prev.Node.FollowAxis == testDown.Node.FollowAxis) {
-                        listOfPossibilities.Add(prev);
+            if (candidates.Count > 0) {
+                return GetClosestNodeDetailsToPoint(p, candidates);
+            }
+
+            return list[i];
+        }
+
+        private static List<NodeDetails> LoopThroughCandidates(List<NodeDetails> list, int index, bool isAscendingTraversal) {
+            var candidates = new List<NodeDetails>();
+            var i = index;
+
+            if (((i > 0 && !isAscendingTraversal) || (i < list.Count - 1 && isAscendingTraversal))) {
+                var increment = isAscendingTraversal ? 1 : -1;
+                var current = list[index];
+                var next = list[i + increment];
+                var validAxis = current.Node.FollowAxis;
+                while (((i > 0 && !isAscendingTraversal) || (i < list.Count - 1 && isAscendingTraversal))
+                    && (validAxis == FollowAxis.XY
+                        || next.Node.FollowAxis == FollowAxis.XY
+                        || next.Node.FollowAxis == validAxis)) {
+                    if (next.Node.FollowAxis != FollowAxis.XY) {
+                        if (validAxis == FollowAxis.XY) {
+                            validAxis = next.Node.FollowAxis;
+                        }
+                        if (next.SqDistanceOnFollowAxis < current.SqDistanceOnFollowAxis && next.Node.FollowAxis == validAxis) {
+                            candidates.Add(next);
+                        }
                     }
-                    testDown = prev;
-                    --j;
-                    if (j > 0) {
-                        prev = list[j - 1];
+                    current = next;
+                    i += increment;
+                    if (((i > 0 && !isAscendingTraversal) || (i < list.Count - 1 && isAscendingTraversal))) {
+                        next = list[i + increment];
                     }
                 }
             }
 
-            var testUp = original;
-            var k = i;
-            if (k < list.Count - 1) {
-                Debug.Log(k);
-                var next = list[k + 1];
-                while (k < list.Count - 1 && (next.Node.FollowAxis == testUp.Node.FollowAxis || next.Node.FollowAxis == FollowAxis.XY)) {
-                    if (next.SqDistanceOnFollowAxis < testUp.SqDistanceOnFollowAxis && next.Node.FollowAxis == testUp.Node.FollowAxis) {
-                        listOfPossibilities.Add(next);
-                    }
-                    testUp = next;
-                    ++k;
-                    if (k < list.Count - 1) {
-                        next = list[k - 1];
-                    }
-                }
-            }
-
-            if (listOfPossibilities.Count > 0) {
-                return GetClosestNodeDetailsToPoint(p, listOfPossibilities);
-            }
-
-            return original;
+            return candidates;
         }
 
         private static float GetSqDistanceToPoint(Vector2 p0, Vector2 p1, FollowAxis axis) {
@@ -320,15 +315,14 @@ namespace Railcam2D {
             return a < 0 ? -Mathf.Pow(-a, 1f / 3) : Mathf.Pow(a, 1f / 3);
         }
 
-        private static float GetEffectedInterpolation(Effect[] effects, float t) {
+        private static float GetEffectedInterpolation(Effect[] effects, int nodeIndex, float t) {
             if (effects == null) {
                 return t;
             }
 
             for (var i = 0; i < effects.Length; ++i) {
                 var effect = effects[i];
-
-                if (!effect.Active) {
+                if (!effect.Active || effect.NodeIndex != nodeIndex) {
                     continue;
                 }
 

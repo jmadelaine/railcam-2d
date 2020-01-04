@@ -1,6 +1,4 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
 
 public class PlayerMovement : MonoBehaviour {
     public float WalkVelocity = 16f;
@@ -12,47 +10,47 @@ public class PlayerMovement : MonoBehaviour {
     private Vector3 _currentVelocity = Vector3.zero;
     private Vector3 _previousVelocity = Vector3.zero;
 
-    private void Awake () {
-        _controller = GetComponent<CharacterController> ();
+    private void Awake() {
+        _controller = GetComponent<CharacterController>();
     }
 
-    private void Update () {
+    private void Update() {
         // Get velocity from last frame
         _currentVelocity = _previousVelocity;
 
         // Calculate new velocity
-        _currentVelocity.x = GetHorizontalVelocity (_currentVelocity.x, GetHorizontalIntendedDirection ());
-        _currentVelocity.y = GetVerticalVelocity (_currentVelocity.y, GetVerticalIntendedDirection ());
+        _currentVelocity.x = GetHorizontalVelocity(_currentVelocity.x, GetHorizontalIntendedDirection());
+        _currentVelocity.y = GetVerticalVelocity(_currentVelocity.y, GetVerticalIntendedDirection());
 
         // Save velocity for next frame
         _previousVelocity = _currentVelocity;
 
         // Move character controller
-        _controller.Move (_currentVelocity * Time.deltaTime);
+        _controller.Move(_currentVelocity * Time.deltaTime);
     }
 
-    private int GetHorizontalIntendedDirection () {
+    private int GetHorizontalIntendedDirection() {
         var direction = 0;
 
-        if (Input.GetKey (KeyCode.D) || Input.GetKey (KeyCode.RightArrow))
+        if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow))
             direction += 1;
 
-        if (Input.GetKey (KeyCode.A) || Input.GetKey (KeyCode.LeftArrow))
+        if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow))
             direction -= 1;
 
         return direction;
     }
 
-    private int GetVerticalIntendedDirection () {
+    private int GetVerticalIntendedDirection() {
         var direction = 0;
 
-        if (Input.GetKeyDown (KeyCode.W) || Input.GetKeyDown (KeyCode.UpArrow) || Input.GetKeyDown (KeyCode.Space))
+        if (Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.Space))
             direction = 1;
 
         return direction;
     }
 
-    private float GetHorizontalVelocity (float currentVelocityX, int directionX) {
+    private float GetHorizontalVelocity(float currentVelocityX, int directionX) {
         var maxVelocity = WalkVelocity * directionX;
 
         if (_controller.collisionFlags == CollisionFlags.Sides)
@@ -73,9 +71,9 @@ public class PlayerMovement : MonoBehaviour {
         currentVelocityX += acceleration * Time.deltaTime;
 
         // If overshoot maxVelocity of 0f
-        if ((maxVelocity == 0f) &&
-            ((acceleration < 0f && currentVelocityX < 0f) ||
-                (acceleration > 0f && currentVelocityX > 0f)))
+        if ((maxVelocity == 0f)
+            && ((acceleration < 0f && currentVelocityX < 0f)
+                || (acceleration > 0f && currentVelocityX > 0f)))
             return 0f;
 
         // If overshoot negative maxVelocity
@@ -93,11 +91,11 @@ public class PlayerMovement : MonoBehaviour {
         return currentVelocityX;
     }
 
-    private float GetVerticalVelocity (float currentVelocityY, int directionY) {
+    private float GetVerticalVelocity(float currentVelocityY, int directionY) {
         // Resets velocity when on a surface
         // Set as negative to prevent bumping when moving down slopes
-        if (_controller.collisionFlags == CollisionFlags.Below ||
-            _controller.collisionFlags == CollisionFlags.Above)
+        if (_controller.collisionFlags == CollisionFlags.Below
+            || _controller.collisionFlags == CollisionFlags.Above)
             currentVelocityY = -4f;
 
         // Apply gravity
