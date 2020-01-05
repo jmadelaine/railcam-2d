@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Railcam2DSettings
   m_EditorClassIdentifier: 
   rail_width: 6
-  rail_node_handle_size: 0.1
-  rail_node_create_button_size: 0.05
+  rail_node_handle_size: 0.5
+  rail_node_create_button_size: 0.25
   control_point_line_width: 3
-  control_point_handle_size: 0.1
+  control_point_handle_size: 0.5
   rail_node_follow_xy_color: {r: 1, g: 0.8235294, b: 0.1176471, a: 1}
   rail_node_follow_x_color: {r: 1, g: 0.2470588, b: 0.5215687, a: 1}
   rail_node_follow_y_color: {r: 0.1176471, g: 0.7333333, b: 1, a: 1}
