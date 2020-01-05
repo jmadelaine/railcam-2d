@@ -28,6 +28,8 @@ namespace Railcam2D {
         private TabViewType _currentTabViewType;
         private SerializedObject _settings;
 
+        private float _handleSizeFactor = 0.2f;
+
         public void OnEnable() {
             _settings = Railcam2DSettings.GetSerializedSettings();
 
@@ -257,9 +259,13 @@ namespace Railcam2D {
 
             var handleSize = HandleUtility.GetHandleSize(Vector2.zero);
 
-            var camColor = _settings.FindProperty("rail_effect_camera_point_color").colorValue;
-            var targetColor = _settings.FindProperty("rail_effect_target_point_color").colorValue;
             var oldHandleColor = Handles.color;
+
+            var targetColor = _settings.FindProperty("rail_effect_target_point_color").colorValue;
+            var xyColor = _settings.FindProperty("rail_node_follow_xy_color").colorValue;
+            var xColor = _settings.FindProperty("rail_node_follow_x_color").colorValue;
+            var yColor = _settings.FindProperty("rail_node_follow_y_color").colorValue;
+            var railWidth = _settings.FindProperty("rail_width").floatValue;
 
             for (var i = 0; i < effects.Count; ++i) {
                 var effect = effects[i];
@@ -267,6 +273,9 @@ namespace Railcam2D {
                 if (effect.NodeIndex > -1 && effect.NodeIndex < nodes.Count - 1) {
                     var node = nodes[effect.NodeIndex];
                     var nextNode = nodes[effect.NodeIndex + 1];
+
+                    var camColor = node.FollowAxis == FollowAxis.XY ? xyColor : node.FollowAxis == FollowAxis.X ? xColor : yColor;
+
                     var camPos = node.CurveType == CurveType.Linear
                         ? RailUtilities.GetPointOnLinearCurve(node.Position, nextNode.Position, effect.CameraInterpolation)
                         : RailUtilities.GetPointOnQuadraticCurve(node.Position, node.CurveControlPoint, nextNode.Position, effect.CameraInterpolation);
@@ -278,10 +287,42 @@ namespace Railcam2D {
                     var camPosV3 = new Vector3(camPos.x, camPos.y, zPos);
                     var targetPosV3 = new Vector3(targetPos.x, targetPos.y, zPos);
 
+                    var tCam = effect.CameraInterpolation;
+                    var tTarget = effect.TargetInterpolation;
+                    var a0 = node.Position;
+                    var c0 = node.CurveControlPoint;
+                    var a1 = nextNode.Position;
+                    var gradientCam = node.CurveType == CurveType.Linear
+                        ? (a1.y - a0.y) / (a1.x - a0.x)
+                        : (tCam * 2 * (a0.y - 2 * c0.y + a1.y) + 2 * (c0.y - a0.y)) / (tCam * 2 * (a0.x - 2 * c0.x + a1.x) + 2 * (c0.x - a0.x));
+                    var angleCam = Vector2.Angle(new Vector2(1, 0), new Vector2(1, gradientCam));
+                    if (gradientCam < 0) {
+                        angleCam = -angleCam;
+                    }
+
+                    var gradientTarget = node.CurveType == CurveType.Linear
+                        ? (a1.y - a0.y) / (a1.x - a0.x)
+                        : (tTarget * 2 * (a0.y - 2 * c0.y + a1.y) + 2 * (c0.y - a0.y)) / (tTarget * 2 * (a0.x - 2 * c0.x + a1.x) + 2 * (c0.x - a0.x));
+                    var angleTarget = Vector2.Angle(new Vector2(1, 0), new Vector2(1, gradientTarget));
+                    if (gradientTarget < 0) {
+                        angleTarget = -angleTarget;
+                    }
+
+                    var railWidthFactor = 0.03f;
+                    var cameraV1 = Quaternion.Euler(0, 0, angleCam) * new Vector3(0.25f * _handleSizeFactor * handleSize, 0.75f * _handleSizeFactor * handleSize + railWidth * railWidthFactor * _handleSizeFactor * handleSize, 0);
+                    var cameraV2 = Quaternion.Euler(0, 0, angleCam) * new Vector3(-0.25f * _handleSizeFactor * handleSize, 0.75f * _handleSizeFactor * handleSize + railWidth * railWidthFactor * _handleSizeFactor * handleSize, 0);
+                    var cameraV3 = Quaternion.Euler(0, 0, angleCam) * new Vector3(0, railWidth * railWidthFactor * _handleSizeFactor * handleSize, 0);
+
+                    var targetV1 = Quaternion.Euler(0, 0, angleTarget) * new Vector3(0.25f * _handleSizeFactor * handleSize, 0.75f * _handleSizeFactor * handleSize + railWidth * railWidthFactor * _handleSizeFactor * handleSize, 0);
+                    var targetV2 = Quaternion.Euler(0, 0, angleTarget) * new Vector3(-0.25f * _handleSizeFactor * handleSize, 0.75f * _handleSizeFactor * handleSize + railWidth * railWidthFactor * _handleSizeFactor * handleSize, 0);
+                    var targetV3 = Quaternion.Euler(0, 0, angleTarget) * new Vector3(0, railWidth * railWidthFactor * _handleSizeFactor * handleSize, 0);
+
                     Handles.color = camColor;
-                    Handles.DrawSolidDisc(camPosV3, Vector3.forward, 0.1f * handleSize);
+                    Handles.DrawAAConvexPolygon(camPosV3 + cameraV3, camPosV3 + cameraV1, camPosV3 + cameraV2);
+                    Handles.DrawAAConvexPolygon(camPosV3 - cameraV3, camPosV3 - cameraV1, camPosV3 - cameraV2);
                     Handles.color = targetColor;
-                    Handles.DrawSolidDisc(targetPosV3, Vector3.forward, 0.075f * handleSize);
+                    Handles.DrawAAConvexPolygon(targetPosV3 + targetV3, targetPosV3 + targetV1, targetPosV3 + targetV2);
+                    Handles.DrawAAConvexPolygon(targetPosV3 - targetV3, targetPosV3 - targetV1, targetPosV3 - targetV2);
                 }
             }
 

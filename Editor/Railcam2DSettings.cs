@@ -59,8 +59,6 @@ namespace Railcam2D {
         [SerializeField]
         private bool is_antialiasing_enabled;
         [SerializeField]
-        private Color rail_effect_camera_point_color;
-        [SerializeField]
         private Color rail_effect_target_point_color;
 
         internal static Railcam2DSettings GetOrCreateSettings() {
@@ -95,7 +93,6 @@ namespace Railcam2D {
                 settings.on_create_rail_node_inherit_curve_type = true;
                 settings.on_create_rail_node_inherit_follow_axis = true;
                 settings.is_antialiasing_enabled = true;
-                settings.rail_effect_camera_point_color = new Color(1f, 1f, 1f);
                 settings.rail_effect_target_point_color = new Color(1f, 1f, 1f);
 
                 AssetDatabase.CreateAsset(settings, railcam2DSettingsPath);
