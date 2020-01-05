@@ -34,7 +34,7 @@ MonoBehaviour:
   rail_node_index_text_background_color: {r: 0, g: 0, b: 0, a: 0}
   grid_snap_size: {x: 1, y: 1}
   rail_node_default_curve_type: 0
-  rail_node_default_follow_axis: 1
+  rail_node_default_follow_axis: 0
   on_create_rail_node_inherit_curve_type: 1
   on_create_rail_node_inherit_follow_axis: 1
   is_antialiasing_enabled: 1

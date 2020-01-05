@@ -386,7 +386,7 @@ namespace Railcam2D {
             var color = _settings.FindProperty("rail_name_text_color").colorValue;
             var backgroundColor = _settings.FindProperty("rail_name_text_background_color").colorValue;
             var textSize = _settings.FindProperty("rail_name_text_size").intValue;
-            var size = _settings.FindProperty("rail_node_handle_size").floatValue * HandleUtility.GetHandleSize(Vector2.zero);
+            var size = _settings.FindProperty("rail_node_handle_size").floatValue * _handleSizeFactor * HandleUtility.GetHandleSize(Vector2.zero);
             var labelOffset = new Vector3(size, -size * 1.5f, 0);
             var posV3 = new Vector3(nodes[0].Position.x, nodes[0].Position.y, rail.gameObject.transform.position.z) + labelOffset;
 
@@ -399,7 +399,7 @@ namespace Railcam2D {
             var color = _settings.FindProperty("rail_node_index_text_color").colorValue;
             var backgroundColor = _settings.FindProperty("rail_node_index_text_background_color").colorValue;
             var textSize = _settings.FindProperty("rail_node_index_text_size").intValue;
-            var size = _settings.FindProperty("rail_node_handle_size").floatValue * HandleUtility.GetHandleSize(Vector2.zero);
+            var size = _settings.FindProperty("rail_node_handle_size").floatValue * _handleSizeFactor * HandleUtility.GetHandleSize(Vector2.zero);
             var labelOffset = new Vector3(-size, -size * 1.5f, 0);
 
             for (int i = 0; i < nodes.Count; ++i) {
@@ -422,7 +422,7 @@ namespace Railcam2D {
 
             var oldHandleColor = Handles.color;
             Handles.color = _settings.FindProperty("rail_node_delete_button_color").colorValue;
-            var size = _settings.FindProperty("rail_node_handle_size").floatValue * HandleUtility.GetHandleSize(Vector2.zero);
+            var size = _settings.FindProperty("rail_node_handle_size").floatValue * _handleSizeFactor * HandleUtility.GetHandleSize(Vector2.zero);
 
             var zPos = rail.gameObject.transform.position.z;
 
@@ -445,15 +445,15 @@ namespace Railcam2D {
 
             var oldHandleColor = Handles.color;
             Handles.color = _settings.FindProperty("rail_node_create_button_color").colorValue;
-            var size = _settings.FindProperty("rail_node_create_button_size").floatValue * HandleUtility.GetHandleSize(Vector2.zero);
+            var size = _settings.FindProperty("rail_node_create_button_size").floatValue * _handleSizeFactor * HandleUtility.GetHandleSize(Vector2.zero);
             var snapSize = _settings.FindProperty("grid_snap_size").vector2Value;
 
             var prependButtonPos = nodes[0].CurveType == CurveType.Quadratic
-                ? nodes[0].Position - (nodes[0].CurveControlPoint - nodes[0].Position).normalized * HandleUtility.GetHandleSize(Vector2.zero) / 2
-                : nodes[0].Position - (nodes[1].Position - nodes[0].Position).normalized * HandleUtility.GetHandleSize(Vector2.zero) / 2;
+                ? nodes[0].Position - (nodes[0].CurveControlPoint - nodes[0].Position).normalized * _handleSizeFactor * HandleUtility.GetHandleSize(Vector2.zero) * 2
+                : nodes[0].Position - (nodes[1].Position - nodes[0].Position).normalized * _handleSizeFactor * HandleUtility.GetHandleSize(Vector2.zero) * 2;
             var appendButtonPos = nodes[nodes.Count - 2].CurveType == CurveType.Quadratic
-                ? nodes[nodes.Count - 1].Position + (nodes[nodes.Count - 1].Position - nodes[nodes.Count - 2].CurveControlPoint).normalized * HandleUtility.GetHandleSize(Vector2.zero) / 2
-                : nodes[nodes.Count - 1].Position + (nodes[nodes.Count - 1].Position - nodes[nodes.Count - 2].Position).normalized * HandleUtility.GetHandleSize(Vector2.zero) / 2;
+                ? nodes[nodes.Count - 1].Position + (nodes[nodes.Count - 1].Position - nodes[nodes.Count - 2].CurveControlPoint).normalized * _handleSizeFactor * HandleUtility.GetHandleSize(Vector2.zero) * 2
+                : nodes[nodes.Count - 1].Position + (nodes[nodes.Count - 1].Position - nodes[nodes.Count - 2].Position).normalized * _handleSizeFactor * HandleUtility.GetHandleSize(Vector2.zero) * 2;
 
             if (isGridSnapOn) {
                 prependButtonPos =
@@ -507,7 +507,7 @@ namespace Railcam2D {
             var handleColor = _settings.FindProperty("control_point_handle_color").colorValue;
             var line1Color = _settings.FindProperty("control_point_line_1_color").colorValue;
             var line2Color = _settings.FindProperty("control_point_line_2_color").colorValue;
-            var size = _settings.FindProperty("control_point_handle_size").floatValue * HandleUtility.GetHandleSize(Vector2.zero);
+            var size = _settings.FindProperty("control_point_handle_size").floatValue * _handleSizeFactor * HandleUtility.GetHandleSize(Vector2.zero);
             var width = _settings.FindProperty("control_point_line_width").floatValue;
             var snapSize = _settings.FindProperty("grid_snap_size").vector2Value;
             var isAntialiasingEnabled = _settings.FindProperty("is_antialiasing_enabled").boolValue;
@@ -549,7 +549,7 @@ namespace Railcam2D {
             var nodes = rail.Nodes;
             var oldHandleColor = Handles.color;
             Handles.color = _settings.FindProperty("rail_node_handle_color").colorValue;
-            var size = _settings.FindProperty("rail_node_handle_size").floatValue * HandleUtility.GetHandleSize(Vector2.zero);
+            var size = _settings.FindProperty("rail_node_handle_size").floatValue * _handleSizeFactor * HandleUtility.GetHandleSize(Vector2.zero);
             var snapSize = _settings.FindProperty("grid_snap_size").vector2Value;
             var zPos = rail.gameObject.transform.position.z;
 

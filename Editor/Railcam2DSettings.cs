@@ -68,10 +68,10 @@ namespace Railcam2D {
                 settings = ScriptableObject.CreateInstance<Railcam2DSettings>();
 
                 settings.rail_width = 6f;
-                settings.rail_node_handle_size = 0.1f;
-                settings.rail_node_create_button_size = 0.05f;
+                settings.rail_node_handle_size = 0.5f;
+                settings.rail_node_create_button_size = 0.25f;
                 settings.control_point_line_width = 3f;
-                settings.control_point_handle_size = 0.1f;
+                settings.control_point_handle_size = 0.5f;
                 settings.rail_node_follow_xy_color = new Color(1f, 0.8235294f, 0.1176471f);
                 settings.rail_node_follow_x_color = new Color(1f, 0.2470588f, 0.5215687f);
                 settings.rail_node_follow_y_color = new Color(0.1176471f, 0.7333333f, 1f);
@@ -161,7 +161,6 @@ namespace Railcam2D {
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_name_text_background_color"), new GUIContent("Name background"));
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_node_index_text_color"), new GUIContent("Node index text"));
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_node_index_text_background_color"), new GUIContent("Node index background"));
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_effect_camera_point_color"), new GUIContent("Effect camera point color"));
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_effect_target_point_color"), new GUIContent("Effect target point color"));
                         EditorGUILayout.Space();
                         EditorGUILayout.Space();
