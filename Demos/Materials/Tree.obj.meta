@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 50f28b080e583854bb222ef090fec775
+guid: 4a0c0e17cf55ea64fbd8297193c4a436
 ModelImporter:
   serializedVersion: 26
   internalIDToNameTable: []
@@ -44,7 +44,7 @@ ModelImporter:
     importCameras: 1
     importLights: 1
     swapUVChannels: 0
-    generateSecondaryUV: 1
+    generateSecondaryUV: 0
     useFileUnits: 1
     keepQuads: 0
     weldVertices: 1
