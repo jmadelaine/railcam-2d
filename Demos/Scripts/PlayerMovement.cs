@@ -2,9 +2,9 @@
 
 public class PlayerMovement : MonoBehaviour {
     public float WalkVelocity = 16;
-    public float JumpVelocity = 28;
-    public float Gravity = 96;
-    public float Acceleration = 80;
+    public float JumpVelocity = 32;
+    public float Gravity = 112;
+    public float Acceleration = 64;
 
     private CharacterController _controller;
     private Vector3 _currentVelocity = Vector3.zero;
@@ -15,36 +15,20 @@ public class PlayerMovement : MonoBehaviour {
     }
 
     private void Update() {
-        // Get velocity from last frame
         _currentVelocity = _previousVelocity;
 
-        // Calculate new velocity
         _currentVelocity.x = GetHorizontalVelocity(_currentVelocity.x, GetHorizontalIntendedDirection());
         _currentVelocity.y = GetVerticalVelocity(_currentVelocity.y, GetVerticalIntendedDirection());
 
-        // Save velocity for next frame
         _previousVelocity = _currentVelocity;
 
-        Debug.Log(_currentVelocity.x);
-
-        // Rotate character
-
-        // if (_currentVelocity.x < 0) {
-        //     transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Se(new Vector3(2, 0, 0)), 0.15F);
-        // } else if (_currentVelocity.x > 0) {
-        //     transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(new Vector3(1, 0, 0)), 0.15F);
-        // }
-
-        var horizontal = Input.GetAxis("Horizontal");
-        var euler = transform.localEulerAngles;
-
-        if (horizontal < 0) {
+        var directionH = Input.GetAxis("Horizontal");
+        if (directionH < 0) {
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(transform.rotation.x, 270, transform.rotation.z), 0.2f);
-        } else if (horizontal > 0) {
+        } else if (directionH > 0) {
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(transform.rotation.x, 90, transform.rotation.z), 0.2f);
         }
 
-        // Move character controller
         _controller.Move(_currentVelocity * Time.deltaTime);
     }
 

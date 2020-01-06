@@ -38,7 +38,7 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 759040578}
-  m_IndirectSpecularColor: {r: 0.44389704, g: 0.49326974, b: 0.57276195, a: 1}
+  m_IndirectSpecularColor: {r: 0, g: 0, b: 0, a: 1}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -242,11 +242,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Nodes:
-  - Position: {x: -100, y: 10}
+  - Position: {x: -20, y: 10}
     FollowAxis: 1
     CurveControlPoint: {x: 31.192543, y: 8.652386}
     CurveType: 0
-  - Position: {x: 100, y: 10}
+  - Position: {x: 20, y: 10}
+    FollowAxis: 1
+    CurveControlPoint: {x: 20.5, y: 9.75}
+    CurveType: 0
+  - Position: {x: 0, y: 10}
+    FollowAxis: 2
+    CurveControlPoint: {x: -0.5, y: 10.25}
+    CurveType: 0
+  - Position: {x: 0, y: 30}
     FollowAxis: 1
     CurveControlPoint: {x: 0, y: 0}
     CurveType: 0
@@ -278,6 +286,7 @@ GameObject:
   - component: {fileID: 1873784165}
   - component: {fileID: 1873784164}
   - component: {fileID: 1873784166}
+  - component: {fileID: 1873784169}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -315,7 +324,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Active: 1
   UpdateMethod: 0
-  Rail: {fileID: 0}
+  Rail: {fileID: 1714104165}
   Targets:
   - Transform: {fileID: 4032811938819985}
     InfluenceX: 1
@@ -381,6 +390,18 @@ Transform:
   m_Father: {fileID: 0}
   m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1873784169
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1873784163}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b272f106554fa7e4f86b480e05cc7c15, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!4 &4032811938819985 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4365563361625481407, guid: e886feafc1ba33d419da81a3cc0906d6,

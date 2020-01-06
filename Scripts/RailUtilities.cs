@@ -21,7 +21,7 @@ namespace Railcam2D {
 
             var nodeDetailsList = CreateNodeDetailsList(rail, targetPosition);
             var closestNodeDetails = GetClosestNodeDetailsToPoint(targetPosition, nodeDetailsList);
-            closestNodeDetails = GetAdjustedClosestNodeDetailsForCompatibleFollowAxis(targetPosition, nodeDetailsList, nodeDetailsList.IndexOf(closestNodeDetails));
+            closestNodeDetails = GetAdjustedClosestNodeDetailsForCompatibleFollowAxis(targetPosition, nodeDetailsList, nodes, nodeDetailsList.IndexOf(closestNodeDetails));
 
             var t = closestNodeDetails.Interpolation;
             var effects = rail.Effects;
@@ -143,51 +143,50 @@ namespace Railcam2D {
             return details;
         }
 
-        private static NodeDetails GetAdjustedClosestNodeDetailsForCompatibleFollowAxis(Vector2 p, List<NodeDetails> list, int i) {
-            if (list[i].SqDistanceOnFollowAxis < 0.01f) {
-                return list[i];
+        private static NodeDetails GetAdjustedClosestNodeDetailsForCompatibleFollowAxis(Vector2 p, List<NodeDetails> list, List<Node> nodes, int index) {
+            var item = list[index];
+
+            if (list.Count < 2 || item.Node.FollowAxis == FollowAxis.XY) {
+                return item;
             }
 
-            var candidates = LoopThroughCandidates(list, i, false);
-            candidates.AddRange(LoopThroughCandidates(list, i, true));
+            NodeDetails candidate = null;
 
-            if (candidates.Count > 0) {
-                return GetClosestNodeDetailsToPoint(p, candidates);
-            }
-
-            return list[i];
-        }
-
-        private static List<NodeDetails> LoopThroughCandidates(List<NodeDetails> list, int index, bool isAscendingTraversal) {
-            var candidates = new List<NodeDetails>();
-            var i = index;
-
-            if (((i > 0 && !isAscendingTraversal) || (i < list.Count - 1 && isAscendingTraversal))) {
-                var increment = isAscendingTraversal ? 1 : -1;
-                var current = list[index];
-                var next = list[i + increment];
-                var validAxis = current.Node.FollowAxis;
-                while (((i > 0 && !isAscendingTraversal) || (i < list.Count - 1 && isAscendingTraversal))
-                    && (validAxis == FollowAxis.XY
-                        || next.Node.FollowAxis == FollowAxis.XY
-                        || next.Node.FollowAxis == validAxis)) {
-                    if (next.Node.FollowAxis != FollowAxis.XY) {
-                        if (validAxis == FollowAxis.XY) {
-                            validAxis = next.Node.FollowAxis;
-                        }
-                        if (next.SqDistanceOnFollowAxis < current.SqDistanceOnFollowAxis && next.Node.FollowAxis == validAxis) {
-                            candidates.Add(next);
-                        }
-                    }
+            if (index < list.Count - 1 && item.Interpolation == 1) {
+                var i = index;
+                var current = item;
+                var next = list[i + 1];
+                while (i < list.Count - 1 && next.Node.FollowAxis == item.Node.FollowAxis && IsDirectionSame(next.Node.Position - current.Node.Position, nodes[i + 2].Position - next.Node.Position, item.Node.FollowAxis)) {
+                    candidate = next;
                     current = next;
-                    i += increment;
-                    if (((i > 0 && !isAscendingTraversal) || (i < list.Count - 1 && isAscendingTraversal))) {
-                        next = list[i + increment];
+                    ++i;
+                    if (i < list.Count - 1) {
+                        next = list[i + 1];
                     }
                 }
             }
 
-            return candidates;
+            Debug.Log(item.Interpolation);
+            if (index > 0 && item.Interpolation == 0) {
+                var i = index;
+                var current = item;
+                var prev = list[i - 1];
+                while (i > 0 && prev.Node.FollowAxis == item.Node.FollowAxis && IsDirectionSame(current.Node.Position - prev.Node.Position, nodes[i + 1].Position - current.Node.Position, item.Node.FollowAxis)) {
+                    candidate = prev;
+                    current = prev;
+                    --i;
+                    if (i > 0) {
+                        prev = list[i - 1];
+                    }
+                }
+            }
+
+            return candidate != null ? candidate : list[index];
+        }
+
+        private static bool IsDirectionSame(Vector2 v0, Vector2 v1, FollowAxis axis) {
+            return (axis == FollowAxis.X && 0 - v0.x <= 0 == 0 - v1.x <= 0)
+                || (axis == FollowAxis.Y && 0 - v0.y <= 0 == 0 - v1.y <= 0);
         }
 
         private static float GetSqDistanceToPoint(Vector2 p0, Vector2 p1, FollowAxis axis) {
