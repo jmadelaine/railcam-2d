@@ -1,10 +1,10 @@
 ﻿using UnityEngine;
 
 public class PlayerMovement : MonoBehaviour {
-    public float WalkVelocity = 16f;
-    public float JumpVelocity = 28f;
-    public float Gravity = 96f;
-    public float Acceleration = 80f;
+    public float WalkVelocity = 16;
+    public float JumpVelocity = 28;
+    public float Gravity = 96;
+    public float Acceleration = 80;
 
     private CharacterController _controller;
     private Vector3 _currentVelocity = Vector3.zero;
@@ -25,6 +25,25 @@ public class PlayerMovement : MonoBehaviour {
         // Save velocity for next frame
         _previousVelocity = _currentVelocity;
 
+        Debug.Log(_currentVelocity.x);
+
+        // Rotate character
+
+        // if (_currentVelocity.x < 0) {
+        //     transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Se(new Vector3(2, 0, 0)), 0.15F);
+        // } else if (_currentVelocity.x > 0) {
+        //     transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(new Vector3(1, 0, 0)), 0.15F);
+        // }
+
+        var horizontal = Input.GetAxis("Horizontal");
+        var euler = transform.localEulerAngles;
+
+        if (horizontal < 0) {
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(transform.rotation.x, 270, transform.rotation.z), 0.2f);
+        } else if (horizontal > 0) {
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(transform.rotation.x, 90, transform.rotation.z), 0.2f);
+        }
+
         // Move character controller
         _controller.Move(_currentVelocity * Time.deltaTime);
     }
@@ -32,8 +51,9 @@ public class PlayerMovement : MonoBehaviour {
     private int GetHorizontalIntendedDirection() {
         var direction = 0;
 
-        if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow))
+        if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) {
             direction += 1;
+        }
 
         if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow))
             direction -= 1;
