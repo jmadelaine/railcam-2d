@@ -34,14 +34,10 @@ namespace Railcam2D {
                 t = GetEffectedInterpolation(effects.ToArray(), waypointDetailsList.IndexOf(closestWaypointDetails), t);
             }
 
-            var res =
-                closestWaypointDetails.Waypoint.CurveType == CurveType.Linear
+            return
+            closestWaypointDetails.Waypoint.CurveType == CurveType.Linear
                 ? GetPointOnLinearCurve(closestWaypointDetails.Waypoint.Position, waypoints[waypointDetailsList.IndexOf(closestWaypointDetails) + 1].Position, t)
                 : GetPointOnQuadraticCurve(closestWaypointDetails.Waypoint.Position, closestWaypointDetails.Waypoint.CurveControlPoint, waypoints[waypointDetailsList.IndexOf(closestWaypointDetails) + 1].Position, t);
-
-            Debug.Log(TickUtilities.GetAverage());
-
-            return res;
         }
 
         private static Vector2 GetPointOnLinearCurve(Vector2 a0, Vector2 a1, float t) {
@@ -72,9 +68,6 @@ namespace Railcam2D {
                     point = GetPointOnLinearCurve(waypoint.Position, nextWaypoint.Position, t);
                     sqDistance = (p - point).sqrMagnitude;
                 } else {
-
-                    TickUtilities.StartTiming();
-
                     var tVals = GetInterpolationValuesThatSatisfyPoint(p, waypoint.Position, waypoint.CurveControlPoint, nextWaypoint.Position, waypoint.FollowAxis);
                     if (waypoint.FollowAxis == FollowAxis.XY) {
                         tVals.Add(0);
@@ -128,8 +121,6 @@ namespace Railcam2D {
                             point = nextWaypoint.Position;
                         }
                     }
-
-                    TickUtilities.StopTiming();
                 }
 
                 waypointDetailsList.Add(new WaypointDetails {
