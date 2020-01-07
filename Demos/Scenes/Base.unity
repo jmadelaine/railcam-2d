@@ -210,9 +210,9 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 0}
-  m_RootOrder: 4
+  m_RootOrder: 3
   m_LocalEulerAnglesHint: {x: 75, y: 0, z: 0}
---- !u!1 &1714104164
+--- !u!1 &828654885
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -220,8 +220,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1714104166}
-  - component: {fileID: 1714104165}
+  - component: {fileID: 828654887}
+  - component: {fileID: 828654886}
   m_Layer: 0
   m_Name: Rail 0
   m_TagString: Untagged
@@ -229,49 +229,53 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1714104165
+--- !u!114 &828654886
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1714104164}
+  m_GameObject: {fileID: 828654885}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e788597fb834543948408761c6769e46, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  Nodes:
-  - Position: {x: -20, y: 10}
-    FollowAxis: 1
-    CurveControlPoint: {x: 31.192543, y: 8.652386}
-    CurveType: 0
-  - Position: {x: 20, y: 10}
-    FollowAxis: 1
-    CurveControlPoint: {x: 20.5, y: 9.75}
-    CurveType: 0
-  - Position: {x: 0, y: 10}
-    FollowAxis: 2
-    CurveControlPoint: {x: -0.5, y: 10.25}
-    CurveType: 0
-  - Position: {x: 0, y: 30}
-    FollowAxis: 1
+  Waypoints:
+  - Position: {x: -24.384483, y: 11.457016}
+    FollowAxis: 0
+    CurveControlPoint: {x: -21.064804, y: 4.616188}
+    CurveType: 1
+  - Position: {x: -12.984217, y: 10.896914}
+    FollowAxis: 0
+    CurveControlPoint: {x: -3.8038883, y: 4.575218}
+    CurveType: 1
+  - Position: {x: 4.717268, y: 8.014444}
+    FollowAxis: 0
+    CurveControlPoint: {x: 12.217265, y: 4.91337}
+    CurveType: 1
+  - Position: {x: 17.797848, y: 10.172934}
+    FollowAxis: 0
     CurveControlPoint: {x: 0, y: 0}
-    CurveType: 0
-  Effects: []
---- !u!4 &1714104166
+    CurveType: 1
+  Effects:
+  - WaypointIndex: 0
+    CameraInterpolation: 0.5
+    TargetInterpolation: 0.25
+    Active: 1
+--- !u!4 &828654887
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1714104164}
+  m_GameObject: {fileID: 828654885}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 0}
-  m_RootOrder: 3
+  m_RootOrder: 4
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1873784163
 GameObject:
@@ -324,7 +328,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Active: 1
   UpdateMethod: 0
-  Rail: {fileID: 1714104165}
+  Rail: {fileID: 828654886}
   Targets:
   - Transform: {fileID: 4032811938819985}
     InfluenceX: 1

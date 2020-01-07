@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Railcam2D {
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Camera))]
-    public class Railcam2DCore : MonoBehaviour {
+    public class Railcam2D : MonoBehaviour {
         public bool Active = true;
         public UpdateMethod UpdateMethod;
         public Rail Rail;
@@ -13,16 +13,15 @@ namespace Railcam2D {
         public float OffsetY;
         public float SmoothX = 1.5f;
         public float SmoothY = 1.5f;
-        public Camera Camera { get { return _camera; } }
-        private Camera _camera;
+        public Camera Camera { get; private set; }
         private const float _smoothingConstant = 0.2f;
 
         private void Awake() {
             // Set camera
-            if (_camera == null) {
-                _camera = GetComponent<Camera>();
-                if (_camera == null) {
-                    _camera = gameObject.AddComponent<Camera>();
+            if (Camera == null) {
+                Camera = GetComponent<Camera>();
+                if (Camera == null) {
+                    Camera = gameObject.AddComponent<Camera>();
                 }
             }
         }
@@ -46,7 +45,7 @@ namespace Railcam2D {
 
             var targetPosition = GetTargetsPosition();
 
-            var rail = Rail?.Nodes != null && Rail.Nodes.Count > 1 ? Rail : null;
+            var rail = Rail?.Waypoints != null && Rail.Waypoints.Count > 1 ? Rail : null;
             var newPos = rail != null
                 ? RailUtilities.GetCameraPosition(rail, targetPosition)
                 : targetPosition;

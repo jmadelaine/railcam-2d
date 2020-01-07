@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Railcam2D {
     public class Rail : MonoBehaviour {
-        public List<Node> Nodes = new List<Node>();
+        public List<Waypoint> Waypoints = new List<Waypoint>();
         public List<Effect> Effects = new List<Effect>();
     }
 }

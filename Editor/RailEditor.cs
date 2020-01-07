@@ -1,5 +1,4 @@
 ﻿using UnityEditor;
-using UnityEngine;
 
 namespace Railcam2D {
     [CustomEditor(typeof(Rail))]

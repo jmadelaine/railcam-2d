@@ -3,80 +3,90 @@ using UnityEngine;
 
 namespace Railcam2D {
     public static class RailUtilities {
+        private class WaypointDetails {
+            public Waypoint Waypoint { get; set; }
+            public float Interpolation { get; set; }
+            public float SqDistance { get; set; }
+        }
 
-        /// <summary>Returns Vector2 representing the position the camera should be on the next frame. Used by Railcam 2D Core.</summary>
         public static Vector2 GetCameraPosition(Rail rail, Vector2 targetPosition) {
             if (rail == null) {
                 Debug.LogError("The Railcam2D Rail component was null");
                 return targetPosition;
             }
 
-            var nodes = rail.Nodes;
+            var waypoints = rail.Waypoints;
 
-            if (nodes == null || nodes.Count < 2) {
+            if (waypoints == null || waypoints.Count < 2) {
                 var railName = rail.gameObject != null ? "'" + rail.gameObject.name + "' " : "";
-                Debug.LogError("The Railcam2D Rail component " + railName + "has less than 2 nodes. All rails must have at least 2 nodes.");
+                Debug.LogError("The Railcam2D Rail component " + railName + "has less than 2 waypoints. All Rails must have at least 2 Waypoints");
                 return targetPosition;
             }
 
-            var nodeDetailsList = CreateNodeDetailsList(rail, targetPosition);
-            var closestNodeDetails = GetClosestNodeDetailsToPoint(targetPosition, nodeDetailsList);
-            closestNodeDetails = GetAdjustedClosestNodeDetailsForCompatibleFollowAxis(targetPosition, nodeDetailsList, nodes, nodeDetailsList.IndexOf(closestNodeDetails));
+            var waypointDetailsList = CreateWaypointDetailsList(rail, targetPosition);
+            var closestWaypointDetails = GetClosestWaypointDetailsToPoint(targetPosition, waypointDetailsList);
+            closestWaypointDetails = GetAdjustedClosestWaypointDetailsForCompatibleFollowAxis(targetPosition, waypointDetailsList, waypoints, waypointDetailsList.IndexOf(closestWaypointDetails));
 
-            var t = closestNodeDetails.Interpolation;
+            var t = closestWaypointDetails.Interpolation;
             var effects = rail.Effects;
 
             if (effects != null && effects.Count > 0) {
-                t = GetEffectedInterpolation(effects.ToArray(), nodeDetailsList.IndexOf(closestNodeDetails), t);
+                t = GetEffectedInterpolation(effects.ToArray(), waypointDetailsList.IndexOf(closestWaypointDetails), t);
             }
 
             var res =
-                closestNodeDetails.Node.CurveType == CurveType.Linear
-                ? GetPointOnLinearCurve(closestNodeDetails.Node.Position, nodes[nodeDetailsList.IndexOf(closestNodeDetails) + 1].Position, t)
-                : GetPointOnQuadraticCurve(closestNodeDetails.Node.Position, closestNodeDetails.Node.CurveControlPoint, nodes[nodeDetailsList.IndexOf(closestNodeDetails) + 1].Position, t);
+                closestWaypointDetails.Waypoint.CurveType == CurveType.Linear
+                ? GetPointOnLinearCurve(closestWaypointDetails.Waypoint.Position, waypoints[waypointDetailsList.IndexOf(closestWaypointDetails) + 1].Position, t)
+                : GetPointOnQuadraticCurve(closestWaypointDetails.Waypoint.Position, closestWaypointDetails.Waypoint.CurveControlPoint, waypoints[waypointDetailsList.IndexOf(closestWaypointDetails) + 1].Position, t);
+
+            Debug.Log(TickUtilities.GetAverage());
 
             return res;
         }
 
-        public static Vector2 GetPointOnLinearCurve(Vector2 a0, Vector2 a1, float t) {
+        private static Vector2 GetPointOnLinearCurve(Vector2 a0, Vector2 a1, float t) {
             return a0 * (1 - t)
                 + a1 * t;
         }
 
-        public static Vector2 GetPointOnQuadraticCurve(Vector2 a0, Vector2 c0, Vector2 a1, float t) {
+        private static Vector2 GetPointOnQuadraticCurve(Vector2 a0, Vector2 c0, Vector2 a1, float t) {
             return a0 * (1 - t) * (1 - t)
                 + c0 * 2 * t * (1 - t)
                 + a1 * t * t;
         }
 
-        private static List<NodeDetails> CreateNodeDetailsList(Rail rail, Vector2 p) {
-            var nodeDetailsList = new List<NodeDetails>();
+        private static List<WaypointDetails> CreateWaypointDetailsList(Rail rail, Vector2 p) {
+            var waypointDetailsList = new List<WaypointDetails>();
 
-            var nodes = rail.Nodes;
+            var waypoints = rail.Waypoints;
 
-            for (var i = 0; i < nodes.Count - 1; ++i) {
-                var node = nodes[i];
-                var nextNode = nodes[i + 1];
+            for (var i = 0; i < waypoints.Count - 1; ++i) {
+                var waypoint = waypoints[i];
+                var nextWaypoint = waypoints[i + 1];
                 var t = -1f;
                 var sqDistance = float.MaxValue;
                 var point = Vector2.zero;
 
-                if (node.CurveType == CurveType.Linear) {
-                    t = GetClosestInterpolationToPoint(p, node.Position, nextNode.Position, node.FollowAxis);
-                    point = GetPointOnLinearCurve(node.Position, nextNode.Position, t);
-                    sqDistance = GetSqDistanceToPoint(p, point, node.FollowAxis);
+                if (waypoint.CurveType == CurveType.Linear) {
+                    t = GetClosestInterpolationToPoint(p, waypoint.Position, nextWaypoint.Position, waypoint.FollowAxis);
+                    point = GetPointOnLinearCurve(waypoint.Position, nextWaypoint.Position, t);
+                    sqDistance = (p - point).sqrMagnitude;
                 } else {
-                    var tVals = GetInterpolationValuesThatSatisfyPoint(p, node.Position, node.CurveControlPoint, nextNode.Position, node.FollowAxis);
-                    if (node.FollowAxis == FollowAxis.XY) {
+
+                    TickUtilities.StartTiming();
+
+                    var tVals = GetInterpolationValuesThatSatisfyPoint(p, waypoint.Position, waypoint.CurveControlPoint, nextWaypoint.Position, waypoint.FollowAxis);
+                    if (waypoint.FollowAxis == FollowAxis.XY) {
                         tVals.Add(0f);
                         tVals.Add(1f);
                     }
+
                     for (var j = 0; j < tVals.Count; ++j) {
                         // Find correct t value
                         var tVal = tVals[j];
                         if (tVal >= 0 && tVal <= 1) {
-                            var currentPoint = GetPointOnQuadraticCurve(node.Position, node.CurveControlPoint, nextNode.Position, tVal);
-                            var currentSqDistance = GetSqDistanceToPoint(p, currentPoint, node.FollowAxis);
+                            var currentPoint = GetPointOnQuadraticCurve(waypoint.Position, waypoint.CurveControlPoint, nextWaypoint.Position, tVal);
+                            var currentSqDistance = (p - currentPoint).sqrMagnitude;
                             if (currentSqDistance <= sqDistance) {
                                 t = tVal;
                                 sqDistance = currentSqDistance;
@@ -86,56 +96,58 @@ namespace Railcam2D {
                     }
 
                     if (t < 0) {
-                        var sqDistanceToNode = GetSqDistanceToPointOnFollowAxis(p, node.Position, node.FollowAxis);
-                        var sqDistanceToNextNode = GetSqDistanceToPointOnFollowAxis(p, nextNode.Position, node.FollowAxis);
+                        var sqDistanceToWaypoint = GetSqDistanceToPointOnFollowAxis(p, waypoint.Position, waypoint.FollowAxis);
+                        var sqDistanceToNextWaypoint = GetSqDistanceToPointOnFollowAxis(p, nextWaypoint.Position, waypoint.FollowAxis);
                         var sqDistanceToBoundPoint = float.MaxValue;
                         var curveBoundT = -1f;
                         var curveBoundPoint = Vector2.zero;
 
-                        if (node.FollowAxis != FollowAxis.XY) {
-                            curveBoundT = node.FollowAxis == FollowAxis.X
-                                ? GetMaxPointForCurve(node.Position.x, node.CurveControlPoint.x, nextNode.Position.x)
-                                : GetMaxPointForCurve(node.Position.y, node.CurveControlPoint.y, nextNode.Position.y);
+                        if (waypoint.FollowAxis != FollowAxis.XY) {
+                            curveBoundT = waypoint.FollowAxis == FollowAxis.X
+                                ? GetMaxPointForCurve(waypoint.Position.x, waypoint.CurveControlPoint.x, nextWaypoint.Position.x)
+                                : GetMaxPointForCurve(waypoint.Position.y, waypoint.CurveControlPoint.y, nextWaypoint.Position.y);
 
-                            curveBoundPoint = GetPointOnQuadraticCurve(node.Position, node.CurveControlPoint, nextNode.Position, curveBoundT);
+                            curveBoundPoint = GetPointOnQuadraticCurve(waypoint.Position, waypoint.CurveControlPoint, nextWaypoint.Position, curveBoundT);
 
                             if (curveBoundT >= 0 && curveBoundT <= 1) {
-                                sqDistanceToBoundPoint = GetSqDistanceToPointOnFollowAxis(p, curveBoundPoint, node.FollowAxis);
+                                sqDistanceToBoundPoint = GetSqDistanceToPointOnFollowAxis(p, curveBoundPoint, waypoint.FollowAxis);
                             }
                         }
 
-                        if (sqDistanceToBoundPoint <= sqDistanceToNode && sqDistanceToBoundPoint <= sqDistanceToNextNode) {
+                        if (sqDistanceToBoundPoint <= sqDistanceToWaypoint && sqDistanceToBoundPoint <= sqDistanceToNextWaypoint) {
                             t = curveBoundT;
-                            sqDistance = GetSqDistanceToPoint(p, curveBoundPoint, node.FollowAxis);
+                            sqDistance = (p - curveBoundPoint).sqrMagnitude;
                             point = curveBoundPoint;
-                        } else if (sqDistanceToNode < sqDistanceToNextNode) {
+                        } else if (sqDistanceToWaypoint < sqDistanceToNextWaypoint) {
                             t = 0;
-                            sqDistance = GetSqDistanceToPoint(p, node.Position, node.FollowAxis);
-                            point = node.Position;
+                            sqDistance = (p - waypoint.Position).sqrMagnitude;
+                            point = waypoint.Position;
                         } else {
                             t = 1;
-                            sqDistance = GetSqDistanceToPoint(p, nextNode.Position, node.FollowAxis);
-                            point = nextNode.Position;
+                            sqDistance = (p - nextWaypoint.Position).sqrMagnitude;
+                            point = nextWaypoint.Position;
                         }
                     }
+
+                    TickUtilities.StopTiming();
                 }
 
-                nodeDetailsList.Add(new NodeDetails {
-                    Node = node,
+                waypointDetailsList.Add(new WaypointDetails {
+                    Waypoint = waypoint,
                         Interpolation = t,
-                        SqDistance = sqDistance,
-                        SqDistanceOnFollowAxis = GetSqDistanceToPointOnFollowAxis(p, point, node.FollowAxis)
+                        SqDistance = sqDistance
                 });
             }
 
-            return nodeDetailsList;
+            return waypointDetailsList;
         }
 
-        private static NodeDetails GetClosestNodeDetailsToPoint(Vector2 p, List<NodeDetails> list) {
-            NodeDetails details = null;
-            for (var i = 0; i < list.Count; ++i) {
+        private static WaypointDetails GetClosestWaypointDetailsToPoint(Vector2 p, List<WaypointDetails> list) {
+            var details = list[0];
+
+            for (var i = 1; i < list.Count; ++i) {
                 var d = list[i];
-                if (details == null || d.SqDistance <= details.SqDistance) {
+                if (d.SqDistance <= details.SqDistance) {
                     details = d;
                 }
             }
@@ -143,20 +155,20 @@ namespace Railcam2D {
             return details;
         }
 
-        private static NodeDetails GetAdjustedClosestNodeDetailsForCompatibleFollowAxis(Vector2 p, List<NodeDetails> list, List<Node> nodes, int index) {
+        private static WaypointDetails GetAdjustedClosestWaypointDetailsForCompatibleFollowAxis(Vector2 p, List<WaypointDetails> list, List<Waypoint> waypoints, int index) {
             var item = list[index];
 
-            if (list.Count < 2 || item.Node.FollowAxis == FollowAxis.XY) {
+            if (list.Count < 2 || item.Waypoint.FollowAxis == FollowAxis.XY) {
                 return item;
             }
 
-            NodeDetails candidate = null;
+            var candidate = list[index];
 
             if (index < list.Count - 1 && item.Interpolation == 1) {
                 var i = index;
                 var current = item;
                 var next = list[i + 1];
-                while (i < list.Count - 1 && next.Node.FollowAxis == item.Node.FollowAxis && IsDirectionSame(next.Node.Position - current.Node.Position, nodes[i + 2].Position - next.Node.Position, item.Node.FollowAxis)) {
+                while (i < list.Count - 1 && next.Waypoint.FollowAxis == item.Waypoint.FollowAxis && IsDirectionSame(next.Waypoint.Position - current.Waypoint.Position, waypoints[i + 2].Position - next.Waypoint.Position, item.Waypoint.FollowAxis)) {
                     candidate = next;
                     current = next;
                     ++i;
@@ -164,14 +176,11 @@ namespace Railcam2D {
                         next = list[i + 1];
                     }
                 }
-            }
-
-            Debug.Log(item.Interpolation);
-            if (index > 0 && item.Interpolation == 0) {
+            } else if (index > 0 && item.Interpolation == 0) {
                 var i = index;
                 var current = item;
                 var prev = list[i - 1];
-                while (i > 0 && prev.Node.FollowAxis == item.Node.FollowAxis && IsDirectionSame(current.Node.Position - prev.Node.Position, nodes[i + 1].Position - current.Node.Position, item.Node.FollowAxis)) {
+                while (i > 0 && prev.Waypoint.FollowAxis == item.Waypoint.FollowAxis && IsDirectionSame(current.Waypoint.Position - prev.Waypoint.Position, waypoints[i + 1].Position - current.Waypoint.Position, item.Waypoint.FollowAxis)) {
                     candidate = prev;
                     current = prev;
                     --i;
@@ -181,16 +190,12 @@ namespace Railcam2D {
                 }
             }
 
-            return candidate != null ? candidate : list[index];
+            return candidate;
         }
 
         private static bool IsDirectionSame(Vector2 v0, Vector2 v1, FollowAxis axis) {
             return (axis == FollowAxis.X && 0 - v0.x <= 0 == 0 - v1.x <= 0)
                 || (axis == FollowAxis.Y && 0 - v0.y <= 0 == 0 - v1.y <= 0);
-        }
-
-        private static float GetSqDistanceToPoint(Vector2 p0, Vector2 p1, FollowAxis axis) {
-            return (p0 - p1).sqrMagnitude;
         }
 
         private static float GetSqDistanceToPointOnFollowAxis(Vector2 p0, Vector2 p1, FollowAxis axis) {
@@ -315,14 +320,14 @@ namespace Railcam2D {
             return a < 0 ? -Mathf.Pow(-a, 1f / 3) : Mathf.Pow(a, 1f / 3);
         }
 
-        private static float GetEffectedInterpolation(Effect[] effects, int nodeIndex, float t) {
+        private static float GetEffectedInterpolation(Effect[] effects, int waypointIndex, float t) {
             if (effects == null) {
                 return t;
             }
 
             for (var i = 0; i < effects.Length; ++i) {
                 var effect = effects[i];
-                if (!effect.Active || effect.NodeIndex != nodeIndex) {
+                if (!effect.Active || effect.WaypointIndex != waypointIndex) {
                     continue;
                 }
 
