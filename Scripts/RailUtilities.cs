@@ -77,8 +77,8 @@ namespace Railcam2D {
 
                     var tVals = GetInterpolationValuesThatSatisfyPoint(p, waypoint.Position, waypoint.CurveControlPoint, nextWaypoint.Position, waypoint.FollowAxis);
                     if (waypoint.FollowAxis == FollowAxis.XY) {
-                        tVals.Add(0f);
-                        tVals.Add(1f);
+                        tVals.Add(0);
+                        tVals.Add(1);
                     }
 
                     for (var j = 0; j < tVals.Count; ++j) {
@@ -241,7 +241,7 @@ namespace Railcam2D {
 
         private static float GetMaxPointForCurve(float a0, float c0, float a1) {
             if (2 * c0 == a0 + a1) {
-                return -1f;
+                return -1;
             }
 
             return (c0 - a0) / (2 * c0 - a0 - a1);
@@ -258,10 +258,10 @@ namespace Railcam2D {
                 };
             }
 
-            var discriminant = b * b - 4f * a * c;
+            var discriminant = b * b - 4 * a * c;
             var rootD = Mathf.Sqrt(discriminant);
 
-            if (discriminant < 0f) {
+            if (discriminant < 0) {
                 return new List<float>();
             } else {
                 return new List<float> {

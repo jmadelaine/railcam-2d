@@ -58,36 +58,36 @@ public class PlayerMovement : MonoBehaviour {
         var maxVelocity = WalkVelocity * directionX;
 
         if (_controller.collisionFlags == CollisionFlags.Sides)
-            currentVelocityX = 0f;
+            currentVelocityX = 0;
 
         // If no acceleration or maxVelocity is reached
-        if (Acceleration == 0f || (currentVelocityX == maxVelocity))
+        if (Acceleration == 0 || (currentVelocityX == maxVelocity))
             return currentVelocityX;
 
         // Allows local variable to be inverted
         var acceleration = Acceleration;
 
         // If velocity should be decremented
-        if (maxVelocity < 0 || (currentVelocityX > 0f && maxVelocity == 0f))
-            acceleration *= -1f;
+        if (maxVelocity < 0 || (currentVelocityX > 0 && maxVelocity == 0))
+            acceleration *= -1;
 
         // Change velocity
         currentVelocityX += acceleration * Time.deltaTime;
 
-        // If overshoot maxVelocity of 0f
-        if ((maxVelocity == 0f)
-            && ((acceleration < 0f && currentVelocityX < 0f)
-                || (acceleration > 0f && currentVelocityX > 0f)))
-            return 0f;
+        // If overshoot maxVelocity of 0
+        if ((maxVelocity == 0)
+            && ((acceleration < 0 && currentVelocityX < 0)
+                || (acceleration > 0 && currentVelocityX > 0)))
+            return 0;
 
         // If overshoot negative maxVelocity
-        if (maxVelocity < 0f) {
+        if (maxVelocity < 0) {
             if (currentVelocityX <= maxVelocity)
                 return maxVelocity;
         }
 
         // If overshoot positive maxVelocity
-        if (maxVelocity > 0f) {
+        if (maxVelocity > 0) {
             if (currentVelocityX >= maxVelocity)
                 return maxVelocity;
         }
@@ -100,13 +100,13 @@ public class PlayerMovement : MonoBehaviour {
         // Set as negative to prevent bumping when moving down slopes
         if (_controller.collisionFlags == CollisionFlags.Below
             || _controller.collisionFlags == CollisionFlags.Above)
-            currentVelocityY = -4f;
+            currentVelocityY = -4;
 
         // Apply gravity
         currentVelocityY -= Gravity * Time.deltaTime;
 
         // Apply jump
-        if (directionY > 0f)
+        if (directionY > 0)
             currentVelocityY = JumpVelocity;
 
         return currentVelocityY;

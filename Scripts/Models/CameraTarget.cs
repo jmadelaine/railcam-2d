@@ -12,9 +12,9 @@ namespace Railcam2D {
         }
 
         [RangeAttribute(0f, 1f)]
-        public float InfluenceX = 1f;
+        public float InfluenceX = 1;
 
         [RangeAttribute(0f, 1f)]
-        public float InfluenceY = 1f;
+        public float InfluenceY = 1;
     }
 }

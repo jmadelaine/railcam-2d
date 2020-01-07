@@ -9,21 +9,22 @@ namespace Railcam2D {
         public UpdateMethod UpdateMethod;
         public Rail Rail;
         public List<CameraTarget> Targets = new List<CameraTarget>();
-        public float OffsetX;
-        public float OffsetY;
-        public float SmoothX = 1.5f;
-        public float SmoothY = 1.5f;
+        public Vector2 Offset;
+        public Vector2 Smooth = new Vector2(0.25f, 0.25f);
+
         public Camera Camera { get; private set; }
-        private const float _smoothingConstant = 0.2f;
+        public Vector2 TargetPosition { get; private set; }
 
         private void Awake() {
-            // Set camera
             if (Camera == null) {
                 Camera = GetComponent<Camera>();
                 if (Camera == null) {
                     Camera = gameObject.AddComponent<Camera>();
                 }
             }
+
+            UpdateTargetPosition();
+            transform.position = new Vector3(TargetPosition.x, TargetPosition.y, transform.position.z);
         }
 
         private void FixedUpdate() {
@@ -38,50 +39,51 @@ namespace Railcam2D {
             }
         }
 
-        private void UpdatePosition(float deltaTime) {
+        public void UpdatePosition(float deltaTime) {
             if (!Active || Targets == null || Targets.Count < 1) {
                 return;
             }
 
-            var targetPosition = GetTargetsPosition();
+            UpdateTargetPosition();
 
             var rail = Rail?.Waypoints != null && Rail.Waypoints.Count > 1 ? Rail : null;
             var newPos = rail != null
-                ? RailUtilities.GetCameraPosition(rail, targetPosition)
-                : targetPosition;
+                ? RailUtilities.GetCameraPosition(rail, TargetPosition)
+                : TargetPosition;
 
-            if (OffsetX != 0) {
-                newPos.x += OffsetX;
+            if (Offset.x != 0) {
+                newPos.x += Offset.x;
             }
 
-            if (OffsetY != 0) {
-                newPos.y += OffsetY;
+            if (Offset.y != 0) {
+                newPos.y += Offset.y;
             }
 
-            var displacementFromIntendedPos = newPos - (Vector2)transform.position;
+            if (Smooth.x > 0 || Smooth.y > 0) {
+                var displacementFromIntendedPos = newPos - (Vector2)transform.position;
+                if (Smooth.x != 0) {
+                    newPos.x -= ExponentialDecay(displacementFromIntendedPos.x, deltaTime, 1 / Mathf.Abs(Smooth.x));
+                }
 
-            if (SmoothX > 0) {
-                newPos.x -= ExponentialDecay(displacementFromIntendedPos.x, deltaTime, 1f / (SmoothX * _smoothingConstant));
+                if (Smooth.y != 0) {
+                    newPos.y -= ExponentialDecay(displacementFromIntendedPos.y, deltaTime, 1 / Mathf.Abs(Smooth.y));
+                }
             }
 
-            if (SmoothY > 0) {
-                newPos.y -= ExponentialDecay(displacementFromIntendedPos.y, deltaTime, 1f / (SmoothY * _smoothingConstant));
-            }
-
-            SetPosition(new Vector3(newPos.x, newPos.y, transform.position.z));
+            transform.position = new Vector3(newPos.x, newPos.y, transform.position.z);
         }
 
-        public Vector2 GetTargetsPosition() {
-            if (Targets.Count < 1) {
-                return transform.position;
+        public void UpdateTargetPosition() {
+            if (Targets == null || Targets.Count < 1) {
+                TargetPosition = transform.position;
             }
 
             var targetX = 0f;
             var targetY = 0f;
             var totalInfluenceX = 0f;
             var totalInfluenceY = 0f;
-            var relevantTargetsForX = 0;
-            var relevantTargetsForY = 0;
+            var targetsForXCount = 0;
+            var targetsForYCount = 0;
 
             for (int i = 0; i < Targets.Count; ++i) {
                 var target = Targets[i];
@@ -94,17 +96,17 @@ namespace Railcam2D {
                 if (target.InfluenceX > 0) {
                     targetX += target.Position.x * target.InfluenceX;
                     totalInfluenceX += target.InfluenceX;
-                    ++relevantTargetsForX;
+                    ++targetsForXCount;
                 }
 
                 if (target.InfluenceY > 0) {
                     targetY += target.Position.y * target.InfluenceY;
                     totalInfluenceY += target.InfluenceY;
-                    ++relevantTargetsForY;
+                    ++targetsForYCount;
                 }
             }
 
-            if (relevantTargetsForX == 1) {
+            if (targetsForXCount == 1) {
                 totalInfluenceX = Mathf.Max(totalInfluenceX, 1);
                 totalInfluenceY = Mathf.Max(totalInfluenceY, 1);
             }
@@ -117,11 +119,7 @@ namespace Railcam2D {
                 targetY /= totalInfluenceY;
             }
 
-            return new Vector2(targetX, targetY);
-        }
-
-        private void SetPosition(Vector3 position) {
-            transform.position = position;
+            TargetPosition = new Vector2(targetX, targetY);
         }
 
         private static float ExponentialDecay(float value, float time, float rate) {

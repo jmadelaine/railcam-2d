@@ -6,7 +6,7 @@ namespace Railcam2D {
     public class DemoGUICamTargetLink : MonoBehaviour {
         private Vector3 TargetPosition;
         private Vector3 CamPos;
-        private Color Color = new Color(1f, 0.5f, 0f, 1f);
+        private Color Color = new Color(1, 0.5f, 0);
         private float LineWidth = 0.1f;
         private LineRenderer _line;
 

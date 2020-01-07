@@ -76,7 +76,7 @@ namespace Railcam2D {
                 return;
             }
 
-            var handleSize = HandleUtility.GetHandleSize(Vector3.zero) * 0.2f;
+            var handleSize = HandleUtility.GetHandleSize(Vector3.zero) / 5;
 
             if (_railcam2d.GetComponent<RailManager>() == null) {
                 _rails = GetRailsOrderedByName();
@@ -194,34 +194,18 @@ namespace Railcam2D {
 
             EditorGUILayout.Space();
 
-            EditorGUILayout.LabelField(new GUIContent("Offset", "Offsets camera position along the given axis"));
-
-            var newOffsetX = EditorGUILayout.Slider(new GUIContent("X", ""), _railcam2d.OffsetX, -1f, 1f);
-            if (_railcam2d.OffsetX != newOffsetX) {
-                Undo.RecordObject(_railcam2d, "Change Offset X");
-                _railcam2d.OffsetX = newOffsetX;
-            }
-
-            var newOffsetY = EditorGUILayout.Slider(new GUIContent("Y", ""), _railcam2d.OffsetY, -1f, 1f);
-            if (_railcam2d.OffsetY != newOffsetY) {
-                Undo.RecordObject(_railcam2d, "Change Offset Y");
-                _railcam2d.OffsetY = newOffsetY;
+            var newOffset = EditorGUILayout.Vector2Field(new GUIContent("Offset", ""), _railcam2d.Offset, GUILayout.ExpandWidth(true));
+            if (_railcam2d.Offset != newOffset) {
+                Undo.RecordObject(_railcam2d, "Change Offset");
+                _railcam2d.Offset = newOffset;
             }
 
             EditorGUILayout.Space();
 
-            EditorGUILayout.LabelField(new GUIContent("Smooth", "Smooths camera movement along the given axis"));
-
-            var newSmoothX = EditorGUILayout.FloatField(new GUIContent("X", ""), _railcam2d.SmoothX);
-            if (_railcam2d.SmoothX != newSmoothX) {
-                Undo.RecordObject(_railcam2d, "Change Smooth X");
-                _railcam2d.SmoothX = newSmoothX;
-            }
-
-            var newSmoothY = EditorGUILayout.FloatField(new GUIContent("Y", ""), _railcam2d.SmoothY);
-            if (_railcam2d.SmoothY != newSmoothY) {
-                Undo.RecordObject(_railcam2d, "Change Smooth Y");
-                _railcam2d.SmoothY = newSmoothY;
+            var newSmooth = EditorGUILayout.Vector2Field(new GUIContent("Smooth", ""), _railcam2d.Smooth, GUILayout.ExpandWidth(true));
+            if (_railcam2d.Smooth != newSmooth) {
+                Undo.RecordObject(_railcam2d, "Change Smooth");
+                _railcam2d.Smooth = newSmooth;
             }
 
             EditorGUILayout.Space();
@@ -261,11 +245,11 @@ namespace Railcam2D {
             var oldGUIColor = GUI.color;
 
             if (_railcam2d.GetComponent(typeof(RailManager)) == null) {
-                if (GUILayout.Button("Enable Rail Editing", GUILayout.Height(32f)))
+                if (GUILayout.Button("Enable Rail Editing", GUILayout.Height(32)))
                     Undo.AddComponent<RailManager>(_railcam2d.gameObject);
             } else {
                 GUI.color = new Color32(154, 181, 217, 255);
-                if (GUILayout.Button("Disable Rail Editing", GUILayout.Height(32f))) {
+                if (GUILayout.Button("Disable Rail Editing", GUILayout.Height(32))) {
                     Undo.DestroyObjectImmediate(_railcam2d.GetComponent(typeof(RailManager)));
                     GUIUtility.ExitGUI();
                 }

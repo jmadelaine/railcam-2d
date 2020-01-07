@@ -40,7 +40,7 @@ namespace Railcam2D {
                 headerHeight = 0,
                     onAddCallback = (list) => {
                         var waypoints = _rail.Waypoints;
-                        AddWaypoint(_rail, waypoints.Count, waypoints[waypoints.Count - 1].Position + new Vector2(10f, 10f));
+                        AddWaypoint(_rail, waypoints.Count, waypoints[waypoints.Count - 1].Position + new Vector2(10, 10));
                         _shouldRepaintScene = true;
                     },
                     onRemoveCallback = (list) => {
@@ -628,7 +628,7 @@ namespace Railcam2D {
                 GUI.enabled = false;
             }
 
-            if (GUILayout.Button(new GUIContent("New Rail", "Add a new rail object to the scene"), GUILayout.Width(96f), GUILayout.Height(24f))) {
+            if (GUILayout.Button(new GUIContent("New Rail", "Add a new rail object to the scene"), GUILayout.Width(96), GUILayout.Height(24))) {
                 var nameIndexes = new int[_rails.Length];
                 for (int i = 0; i < _rails.Length; ++i) {
                     var name = _rails[i].name;
@@ -652,7 +652,7 @@ namespace Railcam2D {
                 fontSize = 13,
                 alignment = TextAnchor.MiddleCenter
             };
-            GUILayout.Label("Add a rail using the button", headerStyle, GUILayout.Height(24f));
+            GUILayout.Label("Add a rail using the button", headerStyle, GUILayout.Height(24));
 
             GUILayout.EndVertical();
         }
@@ -668,20 +668,20 @@ namespace Railcam2D {
             style.fontSize = 17;
 
             var railIndex = Array.IndexOf(_rails, _rail);
-            var newRailIndex = EditorGUILayout.Popup(railIndex, railNames, style, GUILayout.Height(24f));
+            var newRailIndex = EditorGUILayout.Popup(railIndex, railNames, style, GUILayout.Height(24));
             if (railIndex != newRailIndex) {
                 SetCurrentRail(_rails[newRailIndex]);
             }
         }
 
         private void RenderActionButtons() {
-            if (GUILayout.Button(new GUIContent("Show", "Move the scene view to this rail's position"), GUILayout.Height(24f))) {
+            if (GUILayout.Button(new GUIContent("Show", "Move the scene view to this rail's position"), GUILayout.Height(24))) {
                 if (_rail.Waypoints.Count > 1 && SceneView.lastActiveSceneView != null) {
-                    float sceneViewHeight = 0f;
-                    float sceneViewPadding = 1.5f;
-                    float railDisplacementX = Mathf.Abs(_rail.Waypoints[0].Position.x - _rail.Waypoints[_rail.Waypoints.Count - 1].Position.x);
-                    float railDisplacementY = Mathf.Abs(_rail.Waypoints[0].Position.y - _rail.Waypoints[_rail.Waypoints.Count - 1].Position.y);
-                    if (railDisplacementX != 0f || railDisplacementY != 0f) {
+                    var sceneViewHeight = 0f;
+                    var sceneViewPadding = 1.5f;
+                    var railDisplacementX = Mathf.Abs(_rail.Waypoints[0].Position.x - _rail.Waypoints[_rail.Waypoints.Count - 1].Position.x);
+                    var railDisplacementY = Mathf.Abs(_rail.Waypoints[0].Position.y - _rail.Waypoints[_rail.Waypoints.Count - 1].Position.y);
+                    if (railDisplacementX != 0 || railDisplacementY != 0) {
                         if (railDisplacementX / SceneView.lastActiveSceneView.camera.aspect > railDisplacementY)
                             sceneViewHeight = railDisplacementX / SceneView.lastActiveSceneView.camera.aspect;
                         else
@@ -694,7 +694,7 @@ namespace Railcam2D {
                 }
             }
 
-            if (GUILayout.Button(new GUIContent("Delete", "Remove this rail's game object from the scene"), GUILayout.Height(24f))) {
+            if (GUILayout.Button(new GUIContent("Delete", "Remove this rail's game object from the scene"), GUILayout.Height(24))) {
                 DestroyRail(_rail);
             }
         }
@@ -707,7 +707,7 @@ namespace Railcam2D {
                 GUI.color = activeColor;
             }
 
-            if (GUILayout.Button(new GUIContent("Waypoints", "Show waypoints editor"), EditorStyles.miniButtonLeft, GUILayout.Height(18f))) {
+            if (GUILayout.Button(new GUIContent("Waypoints", "Show waypoints editor"), EditorStyles.miniButtonLeft, GUILayout.Height(18))) {
                 _currentTabViewType = TabViewType.Waypoints;
             }
 
@@ -717,7 +717,7 @@ namespace Railcam2D {
                 GUI.color = oldGUIColor;
             }
 
-            if (GUILayout.Button(new GUIContent("Effects", "Show effects editor"), EditorStyles.miniButtonRight, GUILayout.Height(18f))) {
+            if (GUILayout.Button(new GUIContent("Effects", "Show effects editor"), EditorStyles.miniButtonRight, GUILayout.Height(18))) {
                 _currentTabViewType = TabViewType.Effects;
             }
 
@@ -754,7 +754,7 @@ namespace Railcam2D {
             Vector2 waypoint1Pos = GetRoundedScenePivot();
 
             AddWaypoint(rail, 0, waypoint1Pos);
-            AddWaypoint(rail, 1, waypoint1Pos + new Vector2(10f, 0f));
+            AddWaypoint(rail, 1, waypoint1Pos + new Vector2(10, 0));
 
             Undo.RegisterCreatedObjectUndo(obj, "Add Rail Object");
 
