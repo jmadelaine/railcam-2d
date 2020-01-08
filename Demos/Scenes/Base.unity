@@ -258,11 +258,7 @@ MonoBehaviour:
     FollowAxis: 0
     CurveControlPoint: {x: 0, y: 0}
     CurveType: 1
-  Effects:
-  - WaypointIndex: 0
-    CameraInterpolation: 0.5
-    TargetInterpolation: 0.25
-    Active: 1
+  Effects: []
 --- !u!4 &828654887
 Transform:
   m_ObjectHideFlags: 0
@@ -289,8 +285,8 @@ GameObject:
   - component: {fileID: 1873784167}
   - component: {fileID: 1873784165}
   - component: {fileID: 1873784164}
-  - component: {fileID: 1873784166}
   - component: {fileID: 1873784169}
+  - component: {fileID: 1873784166}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -323,20 +319,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1873784163}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0206343e0bce7f34bb59eae5bc81e35f, type: 3}
+  m_Script: {fileID: 11500000, guid: b272f106554fa7e4f86b480e05cc7c15, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  Active: 1
-  UpdateMethod: 0
-  Rail: {fileID: 828654886}
-  Targets:
-  - Transform: {fileID: 4032811938819985}
-    InfluenceX: 1
-    InfluenceY: 1
-  OffsetX: 0
-  OffsetY: 0
-  SmoothX: 1.5
-  SmoothY: 1.5
 --- !u!20 &1873784167
 Camera:
   m_ObjectHideFlags: 0
@@ -403,9 +388,18 @@ MonoBehaviour:
   m_GameObject: {fileID: 1873784163}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b272f106554fa7e4f86b480e05cc7c15, type: 3}
+  m_Script: {fileID: 11500000, guid: 84d5e2c544986a7408fd63daaddc2903, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  Active: 1
+  UpdateMethod: 0
+  Rail: {fileID: 828654886}
+  Targets:
+  - Transform: {fileID: 4032811938819985}
+    InfluenceX: 1
+    InfluenceY: 1
+  Offset: {x: 0, y: 0}
+  Smooth: {x: 0.25, y: 0.25}
 --- !u!4 &4032811938819985 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4365563361625481407, guid: e886feafc1ba33d419da81a3cc0906d6,
