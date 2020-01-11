@@ -262,7 +262,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Active: 1
   UpdateMethod: 0
-  Rail: {fileID: 0}
+  UseRails: 1
   Targets:
   - Transform: {fileID: 2021579521}
     InfluenceX: 1

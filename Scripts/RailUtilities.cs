@@ -42,7 +42,7 @@ namespace Railcam2D {
             return GetCameraPositionForClosestWaypointDetails(closestWaypointDetails);
         }
 
-        public static Vector2 GetCameraPosition(Rail rail, Vector2 targetPosition) {
+        public static Vector2 GetCameraPosition(Vector2 targetPosition, Rail rail) {
             if (rail == null) {
                 Debug.LogError("The Railcam2D.Rail object was null");
                 return targetPosition;
