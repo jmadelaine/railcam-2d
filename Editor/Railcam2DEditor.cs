@@ -149,22 +149,9 @@ namespace Railcam2D {
 
             _rails = GetRailsOrderedByName();
 
-            _currentRailDropDownIndex = GetStartOnRailDropDownIndex();
-
             RenderMainEditor();
 
             serializedObject.ApplyModifiedProperties();
-        }
-
-        private int GetStartOnRailDropDownIndex() {
-            if (_rails.Length > 0 && _railcam2d.Rail != null) {
-                for (int i = 0; i < _rails.Length; i++) {
-                    var rail = _rails[i];
-                    if (rail == _railcam2d.Rail)
-                        return i + 1;
-                }
-            }
-            return 0;
         }
 
         private void RenderMainEditor() {
@@ -210,34 +197,17 @@ namespace Railcam2D {
 
             EditorGUILayout.Space();
 
-            RenderRailPopup();
+            var newUseRails = EditorGUILayout.Toggle(new GUIContent("Use Rails", ""), _railcam2d.UseRails);
+            if (_railcam2d.UseRails != newUseRails) {
+                Undo.RecordObject(_railcam2d, "Change Use Rails");
+                _railcam2d.UseRails = newUseRails;
+            }
 
             EditorGUILayout.Space();
 
             RenderRailEditingButton();
 
             EditorGUILayout.Space();
-        }
-
-        private void RenderRailPopup() {
-            var labels = new List<GUIContent>() {
-                new GUIContent("-")
-            };
-
-            for (int i = 0; i < _rails.Length; ++i) {
-                labels.Add(new GUIContent(_rails[i].gameObject.name));
-            }
-
-            var newindex = EditorGUILayout.Popup(new GUIContent("Rail", "The rail the camera starts the scene attached to. Set as null (\"-\") to prevent the camera starting on a rail"), _currentRailDropDownIndex, labels.ToArray());
-            if (_currentRailDropDownIndex != newindex) {
-                Undo.RecordObject(_railcam2d, "Change Start On Rail");
-                _currentRailDropDownIndex = newindex;
-                if (newindex != 0) {
-                    _railcam2d.Rail = _rails[newindex - 1];
-                } else {
-                    _railcam2d.Rail = null;
-                }
-            }
         }
 
         private void RenderRailEditingButton() {

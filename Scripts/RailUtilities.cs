@@ -5,13 +5,46 @@ namespace Railcam2D {
     public static class RailUtilities {
         private class WaypointDetails {
             public Waypoint Waypoint { get; set; }
+            public Waypoint NextWaypoint { get; set; }
             public float Interpolation { get; set; }
             public float SqDistance { get; set; }
         }
 
+        private static Rail[] _rails;
+
+        public static void FindRailObjects() {
+            _rails = Object.FindObjectsOfType<Rail>();
+        }
+
+        public static Vector2 GetCameraPosition(Vector2 targetPosition) {
+            if (_rails == null) {
+                _rails = Object.FindObjectsOfType<Rail>();
+            }
+
+            if (_rails.Length < 1) {
+                return targetPosition;
+            }
+
+            var waypointDetailsList = new List<WaypointDetails>();
+
+            for (var i = 0; i < _rails.Length; ++i) {
+                var rail = _rails[i];
+                if (rail.Active && rail.Waypoints != null && rail.Waypoints.Count > 1) {
+                    waypointDetailsList.Add(GetClosestWaypointDetails(rail.Waypoints, rail.Effects, targetPosition));
+                }
+            }
+
+            if (waypointDetailsList.Count < 1) {
+                return targetPosition;
+            }
+
+            var closestWaypointDetails = GetClosestWaypointDetailsToPoint(targetPosition, waypointDetailsList);
+            return GetCameraPositionForClosestWaypointDetails(closestWaypointDetails);
+        }
+
         public static Vector2 GetCameraPosition(Rail rail, Vector2 targetPosition) {
             if (rail == null) {
-                Debug.LogError("The Railcam2D Rail component was null");
+                Debug.LogError("The Railcam2D.Rail object was null");
                 return targetPosition;
             }
 
@@ -19,25 +52,40 @@ namespace Railcam2D {
 
             if (waypoints == null || waypoints.Count < 2) {
                 var railName = rail.gameObject != null ? "'" + rail.gameObject.name + "' " : "";
-                Debug.LogError("The Railcam2D Rail component " + railName + "has less than 2 waypoints. All Rails must have at least 2 Waypoints");
+                Debug.LogError("The Railcam2D.Rail object " + railName + "has less than 2 Waypoints. A Rail must have at least 2 Waypoints");
                 return targetPosition;
             }
 
-            var waypointDetailsList = CreateWaypointDetailsList(rail, targetPosition);
+            var closestWaypointDetails = GetClosestWaypointDetails(waypoints, rail.Effects, targetPosition);
+            return GetCameraPositionForClosestWaypointDetails(closestWaypointDetails);
+        }
+
+        private static WaypointDetails GetClosestWaypointDetails(List<Waypoint> waypoints, List<Effect> effects, Vector2 targetPosition) {
+            var waypointDetailsList = CreateWaypointDetailsList(waypoints, targetPosition);
             var closestWaypointDetails = GetClosestWaypointDetailsToPoint(targetPosition, waypointDetailsList);
             closestWaypointDetails = GetAdjustedClosestWaypointDetailsForCompatibleFollowAxis(targetPosition, waypointDetailsList, waypoints, waypointDetailsList.IndexOf(closestWaypointDetails));
 
-            var t = closestWaypointDetails.Interpolation;
-            var effects = rail.Effects;
-
             if (effects != null && effects.Count > 0) {
-                t = GetEffectedInterpolation(effects.ToArray(), waypointDetailsList.IndexOf(closestWaypointDetails), t);
+                closestWaypointDetails.Interpolation = GetEffectedInterpolation(
+                    effects,
+                    waypointDetailsList.IndexOf(closestWaypointDetails),
+                    closestWaypointDetails.Interpolation);
             }
 
-            return
-            closestWaypointDetails.Waypoint.CurveType == CurveType.Linear
-                ? GetPointOnLinearCurve(closestWaypointDetails.Waypoint.Position, waypoints[waypointDetailsList.IndexOf(closestWaypointDetails) + 1].Position, t)
-                : GetPointOnQuadraticCurve(closestWaypointDetails.Waypoint.Position, closestWaypointDetails.Waypoint.CurveControlPoint, waypoints[waypointDetailsList.IndexOf(closestWaypointDetails) + 1].Position, t);
+            return closestWaypointDetails;
+        }
+
+        private static Vector2 GetCameraPositionForClosestWaypointDetails(WaypointDetails waypointDetails) {
+            return waypointDetails.Waypoint.CurveType == CurveType.Linear
+                ? GetPointOnLinearCurve(
+                    waypointDetails.Waypoint.Position,
+                    waypointDetails.NextWaypoint.Position,
+                    waypointDetails.Interpolation)
+                : GetPointOnQuadraticCurve(
+                    waypointDetails.Waypoint.Position,
+                    waypointDetails.Waypoint.CurveControlPoint,
+                    waypointDetails.NextWaypoint.Position,
+                    waypointDetails.Interpolation);
         }
 
         private static Vector2 GetPointOnLinearCurve(Vector2 a0, Vector2 a1, float t) {
@@ -51,10 +99,8 @@ namespace Railcam2D {
                 + a1 * t * t;
         }
 
-        private static List<WaypointDetails> CreateWaypointDetailsList(Rail rail, Vector2 p) {
+        private static List<WaypointDetails> CreateWaypointDetailsList(List<Waypoint> waypoints, Vector2 p) {
             var waypointDetailsList = new List<WaypointDetails>();
-
-            var waypoints = rail.Waypoints;
 
             for (var i = 0; i < waypoints.Count - 1; ++i) {
                 var waypoint = waypoints[i];
@@ -125,6 +171,7 @@ namespace Railcam2D {
 
                 waypointDetailsList.Add(new WaypointDetails {
                     Waypoint = waypoint,
+                        NextWaypoint = nextWaypoint,
                         Interpolation = t,
                         SqDistance = sqDistance
                 });
@@ -311,12 +358,12 @@ namespace Railcam2D {
             return a < 0 ? -Mathf.Pow(-a, 1f / 3) : Mathf.Pow(a, 1f / 3);
         }
 
-        private static float GetEffectedInterpolation(Effect[] effects, int waypointIndex, float t) {
+        private static float GetEffectedInterpolation(List<Effect> effects, int waypointIndex, float t) {
             if (effects == null) {
                 return t;
             }
 
-            for (var i = 0; i < effects.Length; ++i) {
+            for (var i = 0; i < effects.Count; ++i) {
                 var effect = effects[i];
                 if (!effect.Active || effect.WaypointIndex != waypointIndex) {
                     continue;

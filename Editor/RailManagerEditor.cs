@@ -604,10 +604,15 @@ namespace Railcam2D {
             RenderActionButtons();
 
             EditorGUILayout.EndHorizontal();
+            EditorGUILayout.Space();
+
+            RenderActiveToggle();
 
             EditorGUILayout.Space();
             EditorGUILayout.BeginHorizontal();
+
             RenderTabSwitcher();
+
             EditorGUILayout.EndHorizontal();
             EditorGUILayout.Space();
             EditorGUILayout.Space();
@@ -696,6 +701,14 @@ namespace Railcam2D {
 
             if (GUILayout.Button(new GUIContent("Delete", "Remove this rail's game object from the scene"), GUILayout.Height(24))) {
                 DestroyRail(_rail);
+            }
+        }
+
+        private void RenderActiveToggle() {
+            var newActive = EditorGUILayout.Toggle(new GUIContent("Active", ""), _rail.Active);
+            if (_rail.Active != newActive) {
+                Undo.RecordObject(_rail, "Change Use Rails");
+                _rail.Active = newActive;
             }
         }
 

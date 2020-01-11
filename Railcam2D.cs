@@ -7,7 +7,7 @@ namespace Railcam2D {
     public class Railcam2D : MonoBehaviour {
         public bool Active = true;
         public UpdateMethod UpdateMethod;
-        public Rail Rail;
+        public bool UseRails;
         public List<CameraTarget> Targets = new List<CameraTarget>();
         public Vector2 Offset;
         public Vector2 Smooth = new Vector2(0.25f, 0.25f);
@@ -46,9 +46,8 @@ namespace Railcam2D {
 
             UpdateTargetPosition();
 
-            var rail = Rail?.Waypoints != null && Rail.Waypoints.Count > 1 ? Rail : null;
-            var newPos = rail != null
-                ? RailUtilities.GetCameraPosition(rail, TargetPosition)
+            var newPos = UseRails
+                ? RailUtilities.GetCameraPosition(TargetPosition)
                 : TargetPosition;
 
             if (Offset.x != 0) {
