@@ -206,7 +206,7 @@ namespace Railcam2D {
                 var i = index;
                 var current = item;
                 var next = list[i + 1];
-                while (i < list.Count - 1 && next.Waypoint.FollowAxis == item.Waypoint.FollowAxis && IsDirectionSame(next.Waypoint.Position - current.Waypoint.Position, waypoints[i + 2].Position - next.Waypoint.Position, item.Waypoint.FollowAxis)) {
+                while (i < list.Count - 1 && current.Interpolation == 1 && next.Waypoint.FollowAxis == item.Waypoint.FollowAxis && IsDirectionSame(next.Waypoint.Position - current.Waypoint.Position, waypoints[i + 2].Position - next.Waypoint.Position, item.Waypoint.FollowAxis)) {
                     candidate = next;
                     current = next;
                     ++i;
@@ -218,7 +218,7 @@ namespace Railcam2D {
                 var i = index;
                 var current = item;
                 var prev = list[i - 1];
-                while (i > 0 && prev.Waypoint.FollowAxis == item.Waypoint.FollowAxis && IsDirectionSame(current.Waypoint.Position - prev.Waypoint.Position, waypoints[i + 1].Position - current.Waypoint.Position, item.Waypoint.FollowAxis)) {
+                while (i > 0 && current.Interpolation == 0 && prev.Waypoint.FollowAxis == item.Waypoint.FollowAxis && IsDirectionSame(current.Waypoint.Position - prev.Waypoint.Position, waypoints[i + 1].Position - current.Waypoint.Position, item.Waypoint.FollowAxis)) {
                     candidate = prev;
                     current = prev;
                     --i;
