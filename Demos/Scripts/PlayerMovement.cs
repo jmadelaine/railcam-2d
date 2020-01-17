@@ -57,28 +57,31 @@ public class PlayerMovement : MonoBehaviour {
     private float GetHorizontalVelocity(float currentVelocityX, int directionX) {
         var maxVelocity = WalkVelocity * directionX;
 
-        if (_controller.collisionFlags == CollisionFlags.Sides)
+        if (_controller.collisionFlags == CollisionFlags.Sides) {
             currentVelocityX = 0;
+        }
+
+        if (directionX == 0 && _controller.collisionFlags != CollisionFlags.Below) {
+            return currentVelocityX;
+        }
 
         // If no acceleration or maxVelocity is reached
         if (Acceleration == 0 || (currentVelocityX == maxVelocity))
             return currentVelocityX;
 
-        // Allows local variable to be inverted
-        var acceleration = Acceleration;
+        var accelerationWithDirection =
+            (maxVelocity < 0 || (currentVelocityX > 0 && maxVelocity == 0))
+            ? -Acceleration
+            : Acceleration;
 
-        // If velocity should be decremented
-        if (maxVelocity < 0 || (currentVelocityX > 0 && maxVelocity == 0))
-            acceleration *= -1;
+        currentVelocityX += accelerationWithDirection * Time.deltaTime;
 
-        // Change velocity
-        currentVelocityX += acceleration * Time.deltaTime;
-
-        // If overshoot maxVelocity of 0
-        if ((maxVelocity == 0)
-            && ((acceleration < 0 && currentVelocityX < 0)
-                || (acceleration > 0 && currentVelocityX > 0)))
+        // If cross from negative to positive velocity or vice versa when direction == 0
+        if ((directionX == 0)
+            && ((accelerationWithDirection < 0 && currentVelocityX < 0)
+                || (accelerationWithDirection > 0 && currentVelocityX > 0))) {
             return 0;
+        }
 
         // If overshoot negative maxVelocity
         if (maxVelocity < 0) {
@@ -92,7 +95,7 @@ public class PlayerMovement : MonoBehaviour {
                 return maxVelocity;
         }
 
-        return currentVelocityX;
+        return Mathf.Min(WalkVelocity, Mathf.Max(-WalkVelocity, currentVelocityX));
     }
 
     private float GetVerticalVelocity(float currentVelocityY, int directionY) {
