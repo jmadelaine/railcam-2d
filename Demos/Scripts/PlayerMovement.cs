@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections;
+using UnityEngine;
 
 public class PlayerMovement : MonoBehaviour {
     public float WalkVelocity = 16;
@@ -7,111 +8,101 @@ public class PlayerMovement : MonoBehaviour {
     public float Acceleration = 64;
 
     private CharacterController _controller;
-    private Vector3 _currentVelocity = Vector3.zero;
-    private Vector3 _previousVelocity = Vector3.zero;
+    private Vector2 _currentVelocity;
+
+    private bool _isJumping;
+    private int _walkDirection;
 
     private void Awake() {
         _controller = GetComponent<CharacterController>();
     }
 
     private void Update() {
-        _currentVelocity = _previousVelocity;
+        if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) {
+            _walkDirection = 1;
+        } else if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) {
+            _walkDirection = -1;
+        } else {
+            _walkDirection = 0;
+        }
 
-        _currentVelocity.x = GetHorizontalVelocity(_currentVelocity.x, GetHorizontalIntendedDirection());
-        _currentVelocity.y = GetVerticalVelocity(_currentVelocity.y, GetVerticalIntendedDirection());
+        _isJumping = Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.Space);
 
-        _previousVelocity = _currentVelocity;
+        var newV = new Vector2(GetHorizontalVelocity(), GetVerticalVelocity());
+        _currentVelocity = newV;
 
-        var directionH = Input.GetAxis("Horizontal");
-        if (directionH < 0) {
+        if (_walkDirection < 0) {
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(transform.rotation.x, 270, transform.rotation.z), 0.2f);
-        } else if (directionH > 0) {
+        } else if (_walkDirection > 0) {
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(transform.rotation.x, 90, transform.rotation.z), 0.2f);
         }
 
-        _controller.Move(_currentVelocity * Time.deltaTime);
+        _controller.Move(newV * Time.deltaTime);
     }
 
-    private int GetHorizontalIntendedDirection() {
-        var direction = 0;
+    private float GetHorizontalVelocity() {
+        var v = _currentVelocity.x;
 
-        if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) {
-            direction += 1;
-        }
-
-        if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow))
-            direction -= 1;
-
-        return direction;
-    }
-
-    private int GetVerticalIntendedDirection() {
-        var direction = 0;
-
-        if (Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.Space))
-            direction = 1;
-
-        return direction;
-    }
-
-    private float GetHorizontalVelocity(float currentVelocityX, int directionX) {
-        var maxVelocity = WalkVelocity * directionX;
+        var maxVelocity = WalkVelocity * _walkDirection;
 
         if (_controller.collisionFlags == CollisionFlags.Sides) {
-            currentVelocityX = 0;
+            v = 0;
         }
 
-        if (directionX == 0 && _controller.collisionFlags != CollisionFlags.Below) {
-            return currentVelocityX;
+        if (_walkDirection == 0 && _controller.collisionFlags != CollisionFlags.Below) {
+            return v;
         }
 
         // If no acceleration or maxVelocity is reached
-        if (Acceleration == 0 || (currentVelocityX == maxVelocity))
-            return currentVelocityX;
+        if (Acceleration == 0 || (v == maxVelocity))
+            return v;
 
         var accelerationWithDirection =
-            (maxVelocity < 0 || (currentVelocityX > 0 && maxVelocity == 0))
+            (maxVelocity < 0 || (v > 0 && maxVelocity == 0))
             ? -Acceleration
             : Acceleration;
 
-        currentVelocityX += accelerationWithDirection * Time.deltaTime;
+        v += accelerationWithDirection * Time.deltaTime;
 
         // If cross from negative to positive velocity or vice versa when direction == 0
-        if ((directionX == 0)
-            && ((accelerationWithDirection < 0 && currentVelocityX < 0)
-                || (accelerationWithDirection > 0 && currentVelocityX > 0))) {
+        if ((_walkDirection == 0)
+            && ((accelerationWithDirection < 0 && v < 0)
+                || (accelerationWithDirection > 0 && v > 0))) {
             return 0;
         }
 
         // If overshoot negative maxVelocity
         if (maxVelocity < 0) {
-            if (currentVelocityX <= maxVelocity)
+            if (v <= maxVelocity)
                 return maxVelocity;
         }
 
         // If overshoot positive maxVelocity
         if (maxVelocity > 0) {
-            if (currentVelocityX >= maxVelocity)
+            if (v >= maxVelocity)
                 return maxVelocity;
         }
 
-        return Mathf.Min(WalkVelocity, Mathf.Max(-WalkVelocity, currentVelocityX));
+        return Mathf.Min(WalkVelocity, Mathf.Max(-WalkVelocity, v));
     }
 
-    private float GetVerticalVelocity(float currentVelocityY, int directionY) {
+    private float GetVerticalVelocity() {
+        var v = _currentVelocity.y;
         // Resets velocity when on a surface
         // Set as negative to prevent bumping when moving down slopes
         if (_controller.collisionFlags == CollisionFlags.Below
-            || _controller.collisionFlags == CollisionFlags.Above)
-            currentVelocityY = -4;
+            || _controller.collisionFlags == CollisionFlags.Above) {
+            v = -4;
+        }
 
         // Apply gravity
-        currentVelocityY -= Gravity * Time.deltaTime;
+        v -= Gravity * Time.deltaTime;
 
         // Apply jump
-        if (directionY > 0)
-            currentVelocityY = JumpVelocity;
+        if (_isJumping) {
+            v = JumpVelocity;
+        }
 
-        return currentVelocityY;
+        return v;
     }
 }

@@ -196,44 +196,47 @@ namespace Railcam2D {
         private static WaypointDetails GetAdjustedClosestWaypointDetailsForCompatibleFollowAxis(Vector2 p, List<WaypointDetails> list, List<Waypoint> waypoints, int index) {
             var item = list[index];
 
-            // prevents infinite loop on looped rails
-            var iterationCount = 0;
-
             if (list.Count < 2 || item.Waypoint.FollowAxis == FollowAxis.XY) {
                 return item;
             }
 
             var candidate = list[index];
 
-            if (item.Interpolation == 1) {
+            if (index < list.Count - 1 && item.Interpolation == 1) {
                 var i = index;
                 var current = item;
-                var next = list[GetNextIndexInDirectionLooped(i, list.Count, true)];
-                while (iterationCount < list.Count
+                var next = list[i + 1];
+                while (i < list.Count - 1
                     && current.Interpolation == 1
                     && next.Waypoint.FollowAxis == item.Waypoint.FollowAxis
-                    && current.NextWaypoint.Position == next.Waypoint.Position
-                    && IsDirectionSame(current.NextWaypoint.Position - current.Waypoint.Position, next.NextWaypoint.Position - next.Waypoint.Position, item.Waypoint.FollowAxis)) {
+                    && IsDirectionSame(
+                        next.Waypoint.Position - current.Waypoint.Position,
+                        waypoints[i + 2].Position - next.Waypoint.Position,
+                        item.Waypoint.FollowAxis)) {
                     candidate = next;
                     current = next;
-                    i = GetNextIndexInDirectionLooped(i, list.Count, true);
-                    next = list[GetNextIndexInDirectionLooped(i, list.Count, true)];
-                    ++iterationCount;
+                    ++i;
+                    if (i < list.Count - 1) {
+                        next = list[i + 1];
+                    }
                 }
-            } else if (item.Interpolation == 0) {
+            } else if (index > 0 && item.Interpolation == 0) {
                 var i = index;
                 var current = item;
-                var prev = list[GetNextIndexInDirectionLooped(i, list.Count, false)];
-                while (iterationCount < list.Count
+                var prev = list[i - 1];
+                while (i > 0
                     && current.Interpolation == 0
                     && prev.Waypoint.FollowAxis == item.Waypoint.FollowAxis
-                    && prev.NextWaypoint.Position == current.Waypoint.Position
-                    && IsDirectionSame(prev.NextWaypoint.Position - prev.Waypoint.Position, current.NextWaypoint.Position - current.Waypoint.Position, item.Waypoint.FollowAxis)) {
+                    && IsDirectionSame(
+                        current.Waypoint.Position - prev.Waypoint.Position,
+                        waypoints[i + 1].Position - current.Waypoint.Position,
+                        item.Waypoint.FollowAxis)) {
                     candidate = prev;
                     current = prev;
-                    i = GetNextIndexInDirectionLooped(i, list.Count, false);
-                    prev = list[GetNextIndexInDirectionLooped(i, list.Count, false)];
-                    ++iterationCount;
+                    --i;
+                    if (i > 0) {
+                        prev = list[i - 1];
+                    }
                 }
             }
 
