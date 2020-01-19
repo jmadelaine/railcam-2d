@@ -26,7 +26,7 @@ public class PlayerMovement : MonoBehaviour {
             _walkDirection = 0;
         }
 
-        _isJumping = Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.Space);
+        _isJumping = Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow);
 
         var newV = new Vector2(GetHorizontalVelocity(), GetVerticalVelocity());
         _currentVelocity = newV;
@@ -45,11 +45,11 @@ public class PlayerMovement : MonoBehaviour {
 
         var maxVelocity = WalkVelocity * _walkDirection;
 
-        if (_controller.collisionFlags == CollisionFlags.Sides) {
+        if ((_controller.collisionFlags & CollisionFlags.Sides) != CollisionFlags.None) {
             v = 0;
         }
 
-        if (_walkDirection == 0 && _controller.collisionFlags != CollisionFlags.Below) {
+        if (_walkDirection == 0 && (_controller.collisionFlags & CollisionFlags.Below) == CollisionFlags.None) {
             return v;
         }
 
@@ -90,8 +90,8 @@ public class PlayerMovement : MonoBehaviour {
         var v = _currentVelocity.y;
         // Resets velocity when on a surface
         // Set as negative to prevent bumping when moving down slopes
-        if (_controller.collisionFlags == CollisionFlags.Below
-            || _controller.collisionFlags == CollisionFlags.Above) {
+        if ((_controller.collisionFlags & CollisionFlags.Below) != CollisionFlags.None
+            || (_controller.collisionFlags & CollisionFlags.Above) != CollisionFlags.None) {
             v = -4;
         }
 

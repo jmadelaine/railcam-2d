@@ -301,17 +301,17 @@ namespace Railcam2D {
                     var c0 = waypoint.CurveControlPoint;
                     var a1 = nextWaypoint.Position;
                     var gradientCam = waypoint.CurveType == CurveType.Linear
-                        ? (a1.y - a0.y) / (a1.x - a0.x)
+                        ? a0.x == a1.x ? 0 : (a1.y - a0.y) / (a1.x - a0.x)
                         : (tCam * 2 * (a0.y - 2 * c0.y + a1.y) + 2 * (c0.y - a0.y)) / (tCam * 2 * (a0.x - 2 * c0.x + a1.x) + 2 * (c0.x - a0.x));
-                    var angleCam = Vector2.Angle(new Vector2(1, 0), new Vector2(1, gradientCam));
+                    var angleCam = waypoint.CurveType == CurveType.Linear && a0.x == a1.x ? 90 : Vector2.Angle(new Vector2(1, 0), new Vector2(1, gradientCam));
                     if (gradientCam < 0) {
                         angleCam = -angleCam;
                     }
 
                     var gradientTarget = waypoint.CurveType == CurveType.Linear
-                        ? (a1.y - a0.y) / (a1.x - a0.x)
+                        ? a0.x == a1.x ? 0 : (a1.y - a0.y) / (a1.x - a0.x)
                         : (tTarget * 2 * (a0.y - 2 * c0.y + a1.y) + 2 * (c0.y - a0.y)) / (tTarget * 2 * (a0.x - 2 * c0.x + a1.x) + 2 * (c0.x - a0.x));
-                    var angleTarget = Vector2.Angle(new Vector2(1, 0), new Vector2(1, gradientTarget));
+                    var angleTarget = waypoint.CurveType == CurveType.Linear && a0.x == a1.x ? 90 : Vector2.Angle(new Vector2(1, 0), new Vector2(1, gradientTarget));
                     if (gradientTarget < 0) {
                         angleTarget = -angleTarget;
                     }
@@ -736,6 +736,7 @@ namespace Railcam2D {
             if (_rail.Active != newActive) {
                 Undo.RecordObject(_rail, "Change Use Rails");
                 _rail.Active = newActive;
+                _shouldRepaintScene = true;
             }
         }
 

@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Railcam2D {
@@ -39,6 +40,53 @@ namespace Railcam2D {
             if (UpdateMethod == UpdateMethod.LateUpdate && Active) {
                 UpdatePosition(Time.deltaTime);
             }
+        }
+
+        public void Activate() {
+            Active = true;
+        }
+
+        public void Deactivate() {
+            Active = false;
+        }
+
+        public void ConnectRails() {
+            UseRails = true;
+        }
+
+        public void DisconnectRails() {
+            UseRails = false;
+        }
+
+        public void AddTarget(Transform transform, float influenceX, float influenceY) {
+            if (transform == null) {
+                Debug.LogError("The Transform was null. A Camera Target requires a Transform component");
+                return;
+            }
+
+            Targets.Add(new CameraTarget() {
+                Transform = transform,
+                    InfluenceX = Mathf.Clamp(influenceX, 0, 1),
+                    InfluenceY = Mathf.Clamp(influenceY, 0, 1)
+            });
+        }
+
+        public void RemoveTarget(Transform transform) {
+            if (transform == null) {
+                return;
+            }
+
+            var target = Targets.FirstOrDefault(t => t.Transform == transform);
+
+            if (target == null) {
+                return;
+            }
+
+            Targets.Remove(target);
+        }
+
+        public void ClearTargets() {
+            Targets.Clear();
         }
 
         public void UpdatePosition(float deltaTime) {

@@ -62,11 +62,11 @@ public class PlayerMovementAI : MonoBehaviour {
 
         var maxVelocity = WalkVelocity * _walkDirection;
 
-        if (_controller.collisionFlags == CollisionFlags.Sides) {
+        if ((_controller.collisionFlags & CollisionFlags.Sides) != CollisionFlags.None) {
             v = 0;
         }
 
-        if (_walkDirection == 0 && _controller.collisionFlags != CollisionFlags.Below) {
+        if (_walkDirection == 0 && (_controller.collisionFlags & CollisionFlags.Below) == CollisionFlags.None) {
             return v;
         }
 
@@ -107,8 +107,8 @@ public class PlayerMovementAI : MonoBehaviour {
         var v = _currentVelocity.y;
         // Resets velocity when on a surface
         // Set as negative to prevent bumping when moving down slopes
-        if (_controller.collisionFlags == CollisionFlags.Below
-            || _controller.collisionFlags == CollisionFlags.Above) {
+        if ((_controller.collisionFlags & CollisionFlags.Below) != CollisionFlags.None
+            || (_controller.collisionFlags & CollisionFlags.Above) != CollisionFlags.None) {
             v = -4;
         }
 
