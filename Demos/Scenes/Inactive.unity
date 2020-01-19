@@ -344,7 +344,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 359396078}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 19.5, y: 16, z: 0}
+  m_LocalPosition: {x: 20, y: 16, z: 0}
   m_LocalScale: {x: 4, y: 12, z: 3}
   m_Children: []
   m_Father: {fileID: 1581905055}
@@ -528,8 +528,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 514572585}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 10, y: 46.5, z: 0}
-  m_LocalScale: {x: 48, y: 7, z: 3}
+  m_LocalPosition: {x: 4, y: 47, z: 0}
+  m_LocalScale: {x: 36, y: 8, z: 3}
   m_Children: []
   m_Father: {fileID: 1581905055}
   m_RootOrder: 10
@@ -620,7 +620,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 584783378}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 15.5, y: 32.5, z: 0}
+  m_LocalPosition: {x: 16, y: 32.5, z: 0}
   m_LocalScale: {x: 12, y: 21, z: 3}
   m_Children: []
   m_Father: {fileID: 1581905055}
@@ -992,10 +992,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Active: 0
   Waypoints:
-  - Position: {x: -90, y: 17}
-    FollowAxis: 1
-    CurveControlPoint: {x: -18, y: 14.5}
-    CurveType: 0
   - Position: {x: -15, y: 17}
     FollowAxis: 1
     CurveControlPoint: {x: -14.5, y: 16.75}
@@ -1158,6 +1154,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Active: 1
   Waypoints:
+  - Position: {x: -90, y: 17}
+    FollowAxis: 1
+    CurveControlPoint: {x: -15, y: 15.75}
+    CurveType: 0
   - Position: {x: -15, y: 17}
     FollowAxis: 1
     CurveControlPoint: {x: -26.75, y: 25.25}
@@ -1172,7 +1172,7 @@ MonoBehaviour:
     CurveType: 0
   Effects:
   - Active: 1
-    WaypointIndex: 1
+    WaypointIndex: 2
     CameraInterpolation: 1
     TargetInterpolation: 0.167
 --- !u!4 &1563678541
@@ -1296,10 +1296,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Active: 1
   Waypoints:
-  - Position: {x: -90, y: 17}
-    FollowAxis: 1
-    CurveControlPoint: {x: -68.25, y: 2.25}
-    CurveType: 0
   - Position: {x: -15, y: 17}
     FollowAxis: 1
     CurveControlPoint: {x: 0, y: 0}
@@ -1314,7 +1310,7 @@ MonoBehaviour:
     CurveType: 0
   Effects:
   - Active: 1
-    WaypointIndex: 2
+    WaypointIndex: 1
     CameraInterpolation: 0.5
     TargetInterpolation: 1
 --- !u!4 &1604693033
@@ -1675,7 +1671,7 @@ PrefabInstance:
     - target: {fileID: 1261885773128873151, guid: 40d7de954433929418c9b6ca16d519df,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: 19.5
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 1261885773128873151, guid: 40d7de954433929418c9b6ca16d519df,
         type: 3}
@@ -1853,7 +1849,7 @@ PrefabInstance:
     - target: {fileID: 1438163256822863775, guid: ae8f2008ba60b4040a67708edbd6daf0,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 32
+      value: 14
       objectReference: {fileID: 0}
     - target: {fileID: 1438163256822863775, guid: ae8f2008ba60b4040a67708edbd6daf0,
         type: 3}

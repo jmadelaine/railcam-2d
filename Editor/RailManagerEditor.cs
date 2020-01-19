@@ -27,8 +27,8 @@ namespace Railcam2D {
         private bool _shouldRepaintScene;
         private TabViewType _currentTabViewType;
         private SerializedObject _settings;
-
         private float _handleSizeFactor = 0.2f;
+        private bool _singleEditMode;
 
         public void OnEnable() {
             _settings = Railcam2DSettings.GetSerializedSettings();
@@ -216,26 +216,37 @@ namespace Railcam2D {
             var isWaypointDeleteModeOn = Event.current.shift;
             var isGridSnapOn = Event.current.control;
 
-            for (int i = 0; i < _rails.Length; i++) {
-                var rail = _rails[i];
+            if (_singleEditMode) {
+                RenderRail(_rail, isWaypointDeleteModeOn, isGridSnapOn);
+            } else {
 
-                RenderRailPath(rail);
-                RenderRailNameLabel(rail);
-                RenderWaypointIndexLabels(rail);
-
-                if (isWaypointDeleteModeOn && rail.Waypoints.Count > 2) {
-                    RenderWaypointDeleteButtons(rail);
-                } else {
-                    RenderWaypointCreateButtons(rail, isGridSnapOn);
-                    RenderWaypointPositionHandles(rail);
-                    RenderWaypointControlPointPositionHandles(rail, isGridSnapOn);
-                    RenderEffectHandles(rail);
+                for (int i = 0; i < _rails.Length; i++) {
+                    RenderRail(_rails[i], isWaypointDeleteModeOn, isGridSnapOn);
                 }
             }
 
             // Sync editor values with scene if rail is displayed in editor
             if (_rail != null) {
                 Repaint();
+            }
+        }
+
+        private void RenderRail(Rail rail, bool isWaypointDeleteModeOn, bool isGridSnapOn) {
+            if (rail == null) {
+                return;
+            }
+
+            RenderRailPath(rail);
+            RenderRailNameLabel(rail);
+            RenderWaypointIndexLabels(rail);
+
+            if (isWaypointDeleteModeOn && rail.Waypoints.Count > 2) {
+                RenderWaypointDeleteButtons(rail);
+            } else {
+                RenderWaypointCreateButtons(rail, isGridSnapOn);
+                RenderWaypointPositionHandles(rail);
+                RenderWaypointControlPointPositionHandles(rail, isGridSnapOn);
+                RenderEffectHandles(rail);
             }
         }
 
@@ -261,6 +272,7 @@ namespace Railcam2D {
             var xyColor = _settings.FindProperty("rail_waypoint_follow_xy_color").colorValue;
             var xColor = _settings.FindProperty("rail_waypoint_follow_x_color").colorValue;
             var yColor = _settings.FindProperty("rail_waypoint_follow_y_color").colorValue;
+            var inactiveColor = _settings.FindProperty("rail_inactive_color").colorValue;
             var railWidth = _settings.FindProperty("rail_width").floatValue;
 
             for (var i = 0; i < effects.Count; ++i) {
@@ -270,7 +282,7 @@ namespace Railcam2D {
                     var waypoint = waypoints[effect.WaypointIndex];
                     var nextWaypoint = waypoints[effect.WaypointIndex + 1];
 
-                    var camColor = waypoint.FollowAxis == FollowAxis.XY ? xyColor : waypoint.FollowAxis == FollowAxis.X ? xColor : yColor;
+                    var camColor = !rail.Active ? inactiveColor : waypoint.FollowAxis == FollowAxis.XY ? xyColor : waypoint.FollowAxis == FollowAxis.X ? xColor : yColor;
 
                     var camPos = waypoint.CurveType == CurveType.Linear
                         ? GetPointOnLinearCurve(waypoint.Position, nextWaypoint.Position, effect.CameraInterpolation)
@@ -339,6 +351,7 @@ namespace Railcam2D {
             var xyColor = _settings.FindProperty("rail_waypoint_follow_xy_color").colorValue;
             var xColor = _settings.FindProperty("rail_waypoint_follow_x_color").colorValue;
             var yColor = _settings.FindProperty("rail_waypoint_follow_y_color").colorValue;
+            var inactiveColor = _settings.FindProperty("rail_inactive_color").colorValue;
             var width = _settings.FindProperty("rail_width").floatValue;
             var isAntialiasingEnabled = _settings.FindProperty("is_antialiasing_enabled").boolValue;
 
@@ -356,7 +369,7 @@ namespace Railcam2D {
                 var waypoint = waypoints[i];
                 var nextWaypoint = waypoints[i + 1];
 
-                Handles.color = waypoint.FollowAxis == FollowAxis.XY ? xyColor : waypoint.FollowAxis == FollowAxis.X ? xColor : yColor;
+                Handles.color = !rail.Active ? inactiveColor : waypoint.FollowAxis == FollowAxis.XY ? xyColor : waypoint.FollowAxis == FollowAxis.X ? xColor : yColor;
                 var waypointPosV3 = new Vector3(waypoint.Position.x, waypoint.Position.y, zPos);
                 var nextWaypointPosV3 = new Vector3(nextWaypoint.Position.x, nextWaypoint.Position.y, zPos);
 
@@ -591,6 +604,11 @@ namespace Railcam2D {
             }
 
             EditorGUILayout.Space();
+
+            RenderSingleEditToggle();
+
+            EditorGUILayout.Space();
+
             EditorGUILayout.BeginHorizontal();
             RenderNewRailButton();
 
@@ -676,6 +694,7 @@ namespace Railcam2D {
             var newRailIndex = EditorGUILayout.Popup(railIndex, railNames, style, GUILayout.Height(24));
             if (railIndex != newRailIndex) {
                 SetCurrentRail(_rails[newRailIndex]);
+                _shouldRepaintScene = true;
             }
         }
 
@@ -701,6 +720,14 @@ namespace Railcam2D {
 
             if (GUILayout.Button(new GUIContent("Delete", "Remove this rail's game object from the scene"), GUILayout.Height(24))) {
                 DestroyRail(_rail);
+            }
+        }
+
+        private void RenderSingleEditToggle() {
+            var newSingleEdit = EditorGUILayout.Toggle(new GUIContent("Single Edit Mode", ""), _singleEditMode);
+            if (_singleEditMode != newSingleEdit) {
+                _singleEditMode = newSingleEdit;
+                _shouldRepaintScene = true;
             }
         }
 

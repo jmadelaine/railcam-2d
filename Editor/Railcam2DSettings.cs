@@ -23,6 +23,8 @@ namespace Railcam2D {
         [SerializeField]
         private Color rail_waypoint_follow_y_color;
         [SerializeField]
+        private Color rail_inactive_color;
+        [SerializeField]
         private Color rail_waypoint_create_button_color;
         [SerializeField]
         private Color rail_waypoint_handle_color;
@@ -94,6 +96,7 @@ namespace Railcam2D {
                 settings.on_create_rail_waypoint_inherit_follow_axis = true;
                 settings.is_antialiasing_enabled = true;
                 settings.rail_effect_target_point_color = new Color(1, 1, 1);
+                settings.rail_inactive_color = new Color(0.5f, 0.5f, 0.5f);
 
                 AssetDatabase.CreateAsset(settings, railcam2DSettingsPath);
                 AssetDatabase.SaveAssets();
@@ -151,6 +154,7 @@ namespace Railcam2D {
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_follow_xy_color"), new GUIContent("Follow XY"));
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_follow_x_color"), new GUIContent("Follow X"));
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_follow_y_color"), new GUIContent("Follow Y"));
+                        EditorGUILayout.PropertyField(settings.FindProperty("rail_inactive_color"), new GUIContent("Inactive"));
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_handle_color"), new GUIContent("Waypoint handle"));
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_create_button_color"), new GUIContent("Waypoint create button"));
                         EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_delete_button_color"), new GUIContent("Waypoint delete button"));
