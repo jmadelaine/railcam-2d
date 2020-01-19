@@ -23,8 +23,10 @@ namespace Railcam2D {
                 }
             }
 
-            UpdateTargetPosition();
-            transform.position = new Vector3(TargetPosition.x, TargetPosition.y, transform.position.z);
+            if (Active) {
+                UpdateTargetPosition();
+                transform.position = new Vector3(TargetPosition.x, TargetPosition.y, transform.position.z);
+            }
         }
 
         private void FixedUpdate() {
