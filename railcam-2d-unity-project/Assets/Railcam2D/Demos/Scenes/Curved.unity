@@ -128,11 +128,6 @@ PrefabInstance:
   m_Modification:
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 2391090605364286928, guid: 4d656257561aa004b889b801c484d8f9,
-        type: 3}
-      propertyPath: m_Name
-      value: Environment
-      objectReference: {fileID: 0}
     - target: {fileID: 946807857217412156, guid: 4d656257561aa004b889b801c484d8f9,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -187,6 +182,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2391090605364286928, guid: 4d656257561aa004b889b801c484d8f9,
+        type: 3}
+      propertyPath: m_Name
+      value: Environment
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4d656257561aa004b889b801c484d8f9, type: 3}
@@ -583,11 +583,6 @@ PrefabInstance:
   m_Modification:
     m_TransformParent: {fileID: 1664751575}
     m_Modifications:
-    - target: {fileID: 8009913114575536421, guid: f74c15e0c9664674e8211082e5685e2f,
-        type: 3}
-      propertyPath: m_Name
-      value: Spikes6
-      objectReference: {fileID: 0}
     - target: {fileID: 2067067407135685385, guid: f74c15e0c9664674e8211082e5685e2f,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -643,6 +638,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8009913114575536421, guid: f74c15e0c9664674e8211082e5685e2f,
+        type: 3}
+      propertyPath: m_Name
+      value: Spikes6
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f74c15e0c9664674e8211082e5685e2f, type: 3}
 --- !u!1001 &571301821
@@ -652,11 +652,6 @@ PrefabInstance:
   m_Modification:
     m_TransformParent: {fileID: 1664751575}
     m_Modifications:
-    - target: {fileID: 9036092841832766329, guid: ee13c5c40227e2940b4aff8a2b1844e6,
-        type: 3}
-      propertyPath: m_Name
-      value: Spikes8
-      objectReference: {fileID: 0}
     - target: {fileID: 3740137176741473637, guid: ee13c5c40227e2940b4aff8a2b1844e6,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -711,6 +706,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9036092841832766329, guid: ee13c5c40227e2940b4aff8a2b1844e6,
+        type: 3}
+      propertyPath: m_Name
+      value: Spikes8
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ee13c5c40227e2940b4aff8a2b1844e6, type: 3}
@@ -1192,11 +1192,6 @@ PrefabInstance:
   m_Modification:
     m_TransformParent: {fileID: 1664751575}
     m_Modifications:
-    - target: {fileID: 8009913114575536421, guid: f74c15e0c9664674e8211082e5685e2f,
-        type: 3}
-      propertyPath: m_Name
-      value: Spikes6 (1)
-      objectReference: {fileID: 0}
     - target: {fileID: 2067067407135685385, guid: f74c15e0c9664674e8211082e5685e2f,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -1251,6 +1246,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8009913114575536421, guid: f74c15e0c9664674e8211082e5685e2f,
+        type: 3}
+      propertyPath: m_Name
+      value: Spikes6 (1)
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f74c15e0c9664674e8211082e5685e2f, type: 3}
@@ -2047,11 +2047,6 @@ PrefabInstance:
   m_Modification:
     m_TransformParent: {fileID: 1664751575}
     m_Modifications:
-    - target: {fileID: 9036092841832766329, guid: ee13c5c40227e2940b4aff8a2b1844e6,
-        type: 3}
-      propertyPath: m_Name
-      value: Spikes8 (1)
-      objectReference: {fileID: 0}
     - target: {fileID: 3740137176741473637, guid: ee13c5c40227e2940b4aff8a2b1844e6,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -2107,6 +2102,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 9036092841832766329, guid: ee13c5c40227e2940b4aff8a2b1844e6,
+        type: 3}
+      propertyPath: m_Name
+      value: Spikes8 (1)
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ee13c5c40227e2940b4aff8a2b1844e6, type: 3}
 --- !u!1001 &8618955671332731620
@@ -2116,6 +2116,26 @@ PrefabInstance:
   m_Modification:
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1089117574884193724, guid: ae8f2008ba60b4040a67708edbd6daf0,
+        type: 3}
+      propertyPath: WalkVelocity
+      value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 1089117574884193724, guid: ae8f2008ba60b4040a67708edbd6daf0,
+        type: 3}
+      propertyPath: JumpVelocity
+      value: 34
+      objectReference: {fileID: 0}
+    - target: {fileID: 1089117574884193724, guid: ae8f2008ba60b4040a67708edbd6daf0,
+        type: 3}
+      propertyPath: Gravity
+      value: 112
+      objectReference: {fileID: 0}
+    - target: {fileID: 1089117574884193724, guid: ae8f2008ba60b4040a67708edbd6daf0,
+        type: 3}
+      propertyPath: Acceleration
+      value: 64
+      objectReference: {fileID: 0}
     - target: {fileID: 1438163256822863775, guid: ae8f2008ba60b4040a67708edbd6daf0,
         type: 3}
       propertyPath: m_LocalPosition.y
@@ -2124,7 +2144,7 @@ PrefabInstance:
     - target: {fileID: 1438163256822863775, guid: ae8f2008ba60b4040a67708edbd6daf0,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: -85
+      value: -90
       objectReference: {fileID: 0}
     - target: {fileID: 1438163256822863775, guid: ae8f2008ba60b4040a67708edbd6daf0,
         type: 3}
@@ -2190,26 +2210,6 @@ PrefabInstance:
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1089117574884193724, guid: ae8f2008ba60b4040a67708edbd6daf0,
-        type: 3}
-      propertyPath: WalkVelocity
-      value: 20
-      objectReference: {fileID: 0}
-    - target: {fileID: 1089117574884193724, guid: ae8f2008ba60b4040a67708edbd6daf0,
-        type: 3}
-      propertyPath: JumpVelocity
-      value: 34
-      objectReference: {fileID: 0}
-    - target: {fileID: 1089117574884193724, guid: ae8f2008ba60b4040a67708edbd6daf0,
-        type: 3}
-      propertyPath: Gravity
-      value: 112
-      objectReference: {fileID: 0}
-    - target: {fileID: 1089117574884193724, guid: ae8f2008ba60b4040a67708edbd6daf0,
-        type: 3}
-      propertyPath: Acceleration
-      value: 64
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ae8f2008ba60b4040a67708edbd6daf0, type: 3}
