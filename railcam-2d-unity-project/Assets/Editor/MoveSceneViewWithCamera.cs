@@ -9,9 +9,7 @@ namespace Railcam2D {
         private bool _isEnabled = true;
 
         public void OnEnable() {
-            Debug.Log("enabling");
             var cam = (EmptyCameraComponent)target;
-            Debug.Log(cam);
             if (cam != null) {
                 _cameraTransform = cam.transform;
             }
@@ -24,11 +22,11 @@ namespace Railcam2D {
                 var camera = _cameraTransform.GetComponentInChildren<Camera>();
 
                 if (camera != null) {
-                    // if (camera.orthographic) {
-                    //     SceneView.lastActiveSceneView.size = 32f;
-                    // } else {
-                    //     SceneView.lastActiveSceneView.size = 12f;
-                    // }
+                    if (camera.orthographic) {
+                        SceneView.lastActiveSceneView.size = 32f;
+                    } else {
+                        SceneView.lastActiveSceneView.size = 12f;
+                    }
                 }
             }
         }
@@ -48,7 +46,6 @@ namespace Railcam2D {
             if (_cameraTransform == null) {
                 return;
             }
-            Debug.Log(SceneView.lastActiveSceneView.size);
 
             var newIsEnabled = EditorGUILayout.Toggle(new GUIContent("Enabled", ""), _isEnabled);
             if (_isEnabled != newIsEnabled) {
