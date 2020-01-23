@@ -296,32 +296,18 @@ namespace Railcam2D {
                     var camPosV3 = new Vector3(camPos.x, camPos.y, zPos);
                     var targetPosV3 = new Vector3(targetPos.x, targetPos.y, zPos);
 
-                    var tCam = effect.CameraInterpolation;
-                    var tTarget = effect.TargetInterpolation;
                     var a0 = waypoint.Position;
                     var c0 = waypoint.CurveControlPoint;
                     var a1 = nextWaypoint.Position;
-                    var gradientCam = waypoint.CurveType == CurveType.Linear
-                        ? a0.x == a1.x ? 0 : (a1.y - a0.y) / (a1.x - a0.x)
-                        : (tCam * 2 * (a0.y - 2 * c0.y + a1.y) + 2 * (c0.y - a0.y)) / (tCam * 2 * (a0.x - 2 * c0.x + a1.x) + 2 * (c0.x - a0.x));
-                    var angleCam = waypoint.CurveType == CurveType.Linear && a0.x == a1.x ? 90 : Vector2.Angle(new Vector2(1, 0), new Vector2(1, gradientCam));
-                    if (gradientCam < 0) {
-                        angleCam = -angleCam;
-                    }
 
-                    var gradientTarget = waypoint.CurveType == CurveType.Linear
-                        ? a0.x == a1.x ? 0 : (a1.y - a0.y) / (a1.x - a0.x)
-                        : (tTarget * 2 * (a0.y - 2 * c0.y + a1.y) + 2 * (c0.y - a0.y)) / (tTarget * 2 * (a0.x - 2 * c0.x + a1.x) + 2 * (c0.x - a0.x));
-                    var angleTarget = waypoint.CurveType == CurveType.Linear && a0.x == a1.x ? 90 : Vector2.Angle(new Vector2(1, 0), new Vector2(1, gradientTarget));
-                    if (gradientTarget < 0) {
-                        angleTarget = -angleTarget;
-                    }
+                    var angleCam = GetAngleOfCurveAtPoint(a0, c0, a1, waypoint.CurveType, effect.CameraInterpolation);
+                    var angleTarget = GetAngleOfCurveAtPoint(a0, c0, a1, waypoint.CurveType, effect.TargetInterpolation);
 
                     var railWidthFactor = 0.03f;
+
                     var cameraV1 = Quaternion.Euler(0, 0, angleCam) * new Vector3(0.25f * _handleSizeFactor * handleSize, 0.75f * _handleSizeFactor * handleSize + railWidth * railWidthFactor * _handleSizeFactor * handleSize, 0);
                     var cameraV2 = Quaternion.Euler(0, 0, angleCam) * new Vector3(-0.25f * _handleSizeFactor * handleSize, 0.75f * _handleSizeFactor * handleSize + railWidth * railWidthFactor * _handleSizeFactor * handleSize, 0);
                     var cameraV3 = Quaternion.Euler(0, 0, angleCam) * new Vector3(0, railWidth * railWidthFactor * _handleSizeFactor * handleSize, 0);
-
                     var targetV1 = Quaternion.Euler(0, 0, angleTarget) * new Vector3(0.25f * _handleSizeFactor * handleSize, 0.75f * _handleSizeFactor * handleSize + railWidth * railWidthFactor * _handleSizeFactor * handleSize, 0);
                     var targetV2 = Quaternion.Euler(0, 0, angleTarget) * new Vector3(-0.25f * _handleSizeFactor * handleSize, 0.75f * _handleSizeFactor * handleSize + railWidth * railWidthFactor * _handleSizeFactor * handleSize, 0);
                     var targetV3 = Quaternion.Euler(0, 0, angleTarget) * new Vector3(0, railWidth * railWidthFactor * _handleSizeFactor * handleSize, 0);
@@ -336,6 +322,20 @@ namespace Railcam2D {
             }
 
             Handles.color = oldHandleColor;
+        }
+
+        private float GetAngleOfCurveAtPoint(Vector2 a0, Vector2 c0, Vector2 a1, CurveType curveType, float t) {
+            var gradient = curveType == CurveType.Linear ? GetGradientAtPointOnLinearCurve(a0, a1) : GetGradientAtPointOnQuadraticCurve(a0, c0, a1, t);
+            var angle = gradient == Mathf.Infinity ? 90 : Vector2.Angle(new Vector2(1, 0), new Vector2(1, gradient));
+            return gradient < 0 ? -angle : angle;
+        }
+
+        private float GetGradientAtPointOnLinearCurve(Vector2 a0, Vector2 a1) {
+            return (a1.y - a0.y) / (a1.x - a0.x);
+        }
+
+        private float GetGradientAtPointOnQuadraticCurve(Vector2 a0, Vector3 c0, Vector2 a1, float t) {
+            return (t * 2 * (a0.y - 2 * c0.y + a1.y) + 2 * (c0.y - a0.y)) / (t * 2 * (a0.x - 2 * c0.x + a1.x) + 2 * (c0.x - a0.x));
         }
 
         private void RenderRailPath(Rail rail) {
