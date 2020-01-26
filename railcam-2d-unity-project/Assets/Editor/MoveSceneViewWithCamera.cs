@@ -22,11 +22,7 @@ namespace Railcam2D {
                 var camera = _cameraTransform.GetComponentInChildren<Camera>();
 
                 if (camera != null) {
-                    if (camera.orthographic) {
-                        SceneView.lastActiveSceneView.size = 32f;
-                    } else {
-                        SceneView.lastActiveSceneView.size = 12f;
-                    }
+                    SceneView.lastActiveSceneView.size = 2.5f;
                 }
             }
         }
@@ -46,6 +42,8 @@ namespace Railcam2D {
             if (_cameraTransform == null) {
                 return;
             }
+
+            Debug.Log(SceneView.lastActiveSceneView.size);
 
             var newIsEnabled = EditorGUILayout.Toggle(new GUIContent("Enabled", ""), _isEnabled);
             if (_isEnabled != newIsEnabled) {
