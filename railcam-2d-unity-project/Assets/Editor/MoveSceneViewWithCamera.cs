@@ -22,7 +22,7 @@ namespace Railcam2D {
                 var camera = _cameraTransform.GetComponentInChildren<Camera>();
 
                 if (camera != null) {
-                    SceneView.lastActiveSceneView.size = 2.5f;
+                    SceneView.lastActiveSceneView.size = 0;
                 }
             }
         }
