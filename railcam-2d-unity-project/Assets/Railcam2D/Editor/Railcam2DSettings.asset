@@ -17,8 +17,8 @@ MonoBehaviour:
   rail_waypoint_create_button_size: 0.25
   control_point_line_width: 3
   control_point_handle_size: 0.5
-  rail_waypoint_follow_xy_color: {r: 1, g: 0.8235294, b: 0.1176471, a: 1}
-  rail_waypoint_follow_x_color: {r: 0.1215686, g: 1, b: 0.1654902, a: 1}
+  rail_waypoint_follow_xy_color: {r: 0.1215686, g: 1, b: 0.1654902, a: 1}
+  rail_waypoint_follow_x_color: {r: 1, g: 0.8235294, b: 0.1176471, a: 1}
   rail_waypoint_follow_y_color: {r: 0.1176471, g: 0.7333333, b: 1, a: 1}
   rail_inactive_color: {r: 0.5, g: 0.5, b: 0.5, a: 1}
   rail_waypoint_create_button_color: {r: 1, g: 1, b: 1, a: 1}

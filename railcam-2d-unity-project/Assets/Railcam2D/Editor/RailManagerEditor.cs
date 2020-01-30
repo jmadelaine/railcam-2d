@@ -28,9 +28,14 @@ namespace Railcam2D {
         private TabViewType _currentTabViewType;
         private SerializedObject _settings;
         private float _handleSizeFactor = 0.2f;
-        private bool _singleEditMode;
+        private RailManager _railManager;
 
         public void OnEnable() {
+            _railManager = (RailManager)target;
+            if (_railManager == null) {
+                return;
+            }
+
             _settings = Railcam2DSettings.GetSerializedSettings();
 
             _rails = GetRailsOrderedByName();
@@ -212,19 +217,24 @@ namespace Railcam2D {
         }
 
         public void OnSceneGUI() {
+            if (_railManager == null) {
+                return;
+            }
+
             _rails = GetRailsOrderedByName();
 
             var isWaypointDeleteModeOn = Event.current.shift;
             var isGridSnapOn = Event.current.control;
 
-            if (_singleEditMode) {
-                RenderRail(_rail, isWaypointDeleteModeOn, isGridSnapOn);
-            } else {
-
+            if (!_railManager.ViewSingle) {
                 for (int i = 0; i < _rails.Length; i++) {
-                    RenderRail(_rails[i], isWaypointDeleteModeOn, isGridSnapOn);
+                    if (_rails[i] != _rail) {
+                        RenderRail(_rails[i], isWaypointDeleteModeOn, isGridSnapOn);
+                    }
                 }
             }
+
+            RenderRail(_rail, isWaypointDeleteModeOn, isGridSnapOn);
 
             // Sync editor values with scene if rail is displayed in editor
             if (_rail != null) {
@@ -577,6 +587,10 @@ namespace Railcam2D {
         }
 
         public override void OnInspectorGUI() {
+            if (_railManager == null) {
+                return;
+            }
+
             serializedObject.Update();
 
             _rails = GetRailsOrderedByName();
@@ -606,7 +620,7 @@ namespace Railcam2D {
 
             EditorGUILayout.Space();
 
-            RenderSingleEditToggle();
+            RenderViewSingleToggle();
 
             EditorGUILayout.Space();
 
@@ -724,10 +738,10 @@ namespace Railcam2D {
             }
         }
 
-        private void RenderSingleEditToggle() {
-            var newSingleEdit = EditorGUILayout.Toggle(new GUIContent("Single Edit Mode", ""), _singleEditMode);
-            if (_singleEditMode != newSingleEdit) {
-                _singleEditMode = newSingleEdit;
+        private void RenderViewSingleToggle() {
+            var newViewSingle = EditorGUILayout.Toggle(new GUIContent("View Single", ""), _railManager.ViewSingle);
+            if (_railManager.ViewSingle != newViewSingle) {
+                _railManager.ViewSingle = newViewSingle;
                 _shouldRepaintScene = true;
             }
         }

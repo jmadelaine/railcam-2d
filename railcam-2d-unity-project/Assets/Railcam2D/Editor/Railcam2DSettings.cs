@@ -75,8 +75,8 @@ namespace Railcam2D {
             settings.rail_waypoint_create_button_size = 0.25f;
             settings.control_point_line_width = 3;
             settings.control_point_handle_size = 0.5f;
-            settings.rail_waypoint_follow_xy_color = new Color(1, 0.8235294f, 0.1176471f);
-            settings.rail_waypoint_follow_x_color = new Color(0.1215686f, 1, 0.1654902f);
+            settings.rail_waypoint_follow_xy_color = new Color(0.1215686f, 1, 0.1654902f);
+            settings.rail_waypoint_follow_x_color = new Color(1, 0.8235294f, 0.1176471f);
             settings.rail_waypoint_follow_y_color = new Color(0.1176471f, 0.7333333f, 1);
             settings.rail_waypoint_handle_color = new Color(1, 1, 1);
             settings.rail_waypoint_create_button_color = new Color(1, 1, 1);
