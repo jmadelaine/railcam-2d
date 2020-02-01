@@ -108,7 +108,7 @@ namespace Railcam2D {
                             SetWaypointPosition(_rail, waypoint, newPosition);
                         }
 
-                        EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + (EditorGUIUtility.singleLineHeight + 4) * 3, 80, 10), new GUIContent("Curve", ""));
+                        EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + (EditorGUIUtility.singleLineHeight + 4) * 3, 80, 10), new GUIContent("Curve Type", ""));
                         var newCurveType = (CurveType)EditorGUI.EnumPopup(new Rect(
                                 rect.x + 80,
                                 rect.y + (EditorGUIUtility.singleLineHeight + 4) * 3,
@@ -191,7 +191,7 @@ namespace Railcam2D {
                             SetEffectWaypoint(_rail, effect, newWaypointIndexPlusOne - 1);
                         }
 
-                        EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + (EditorGUIUtility.singleLineHeight + 4) * 2, 80, 10), new GUIContent("Cam Pos", ""));
+                        EditorGUI.PrefixLabel(new Rect(rect.x, rect.y + (EditorGUIUtility.singleLineHeight + 4) * 2, 80, 10), new GUIContent("Camera Pos", ""));
                         var newCameraInterpolation = EditorGUI.Slider(new Rect(
                                 rect.x + 80,
                                 rect.y + (EditorGUIUtility.singleLineHeight + 4) * 2,

@@ -8,7 +8,7 @@ namespace Railcam2D {
     public class Railcam2D : MonoBehaviour {
         public bool Active = true;
         public UpdateMethod UpdateMethod;
-        public bool UseRails;
+        public bool UseRails = true;
         public List<CameraTarget> Targets = new List<CameraTarget>();
         public Vector2 Offset;
         public Vector2 Smooth = new Vector2(0.25f, 0.25f);
