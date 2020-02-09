@@ -1,6 +1,6 @@
 namespace Railcam2D {
     public enum CurveType {
-        Linear,
-        Quadratic
+        Linear = 0,
+        Quadratic = 1
     }
 }

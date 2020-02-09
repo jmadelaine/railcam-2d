@@ -12,7 +12,7 @@ namespace Railcam2D {
 
         private static Rail[] _rails;
 
-        public static void FindRailObjects() {
+        public static void SetRailsDirty() {
             _rails = Object.FindObjectsOfType<Rail>();
         }
 
@@ -44,15 +44,15 @@ namespace Railcam2D {
 
         public static Vector2 GetCameraPosition(Vector2 targetPosition, Rail rail) {
             if (rail == null) {
-                Debug.LogError("The Railcam2D.Rail object was null");
+                Debug.LogError("The Railcam2D.Rail object was null.");
                 return targetPosition;
             }
 
             var waypoints = rail.Waypoints;
 
             if (waypoints == null || waypoints.Count < 2) {
-                var railName = rail.gameObject != null ? "'" + rail.gameObject.name + "' " : "";
-                Debug.LogError("The Railcam2D.Rail object " + railName + "has less than 2 Waypoints. A Rail must have at least 2 Waypoints");
+                var railName = rail.gameObject == null ? "" : "'" + rail.gameObject.name + "' ";
+                Debug.LogError("The Railcam2D.Rail object " + railName + "has less than 2 Waypoints. A Rail must have at least 2 Waypoints.");
                 return targetPosition;
             }
 

@@ -7,14 +7,14 @@ namespace Railcam2D {
     [RequireComponent(typeof(Camera))]
     public class Railcam2D : MonoBehaviour {
         public bool Active = true;
+        public Vector2 Offset = Vector2.zero;
+        public Vector2 Smooth = new Vector2(0.25f, 0.25f);
+        public List<CameraTarget> Targets = new List<CameraTarget>();
         public UpdateMethod UpdateMethod;
         public bool UseRails = true;
-        public List<CameraTarget> Targets = new List<CameraTarget>();
-        public Vector2 Offset;
-        public Vector2 Smooth = new Vector2(0.25f, 0.25f);
 
         public Camera Camera { get; private set; }
-        public Vector2 TargetPosition { get; private set; }
+        public Vector2 TargetPosition { get; private set; } = Vector2.zero;
 
         private void Awake() {
             if (Camera == null) {
@@ -46,23 +46,11 @@ namespace Railcam2D {
             Active = true;
         }
 
-        public void Deactivate() {
-            Active = false;
-        }
-
-        public void ConnectRails() {
-            UseRails = true;
-        }
-
-        public void DisconnectRails() {
-            UseRails = false;
-        }
-
         public void AddTarget(Transform transform) {
             AddTarget(transform, 1, 1);
         }
 
-        public void AddTarget(Transform transform, float influenceX = 1, float influenceY = 1) {
+        public void AddTarget(Transform transform, float influenceX, float influenceY) {
             if (transform == null) {
                 Debug.LogError("The Transform was null. A Camera Target requires a Transform component");
                 return;
@@ -73,6 +61,22 @@ namespace Railcam2D {
                     InfluenceX = Mathf.Clamp(influenceX, 0, 1),
                     InfluenceY = Mathf.Clamp(influenceY, 0, 1)
             });
+        }
+
+        public void ClearTargets() {
+            Targets.Clear();
+        }
+
+        public void ConnectRails() {
+            UseRails = true;
+        }
+
+        public void Deactivate() {
+            Active = false;
+        }
+
+        public void DisconnectRails() {
+            UseRails = false;
         }
 
         public void RemoveTarget(Transform transform) {
@@ -87,10 +91,6 @@ namespace Railcam2D {
             }
 
             Targets.Remove(target);
-        }
-
-        public void ClearTargets() {
-            Targets.Clear();
         }
 
         public void UpdatePosition(float deltaTime) {
@@ -129,6 +129,10 @@ namespace Railcam2D {
         public void UpdateTargetPosition() {
             if (Targets == null || Targets.Count < 1) {
                 TargetPosition = transform.position;
+            }
+
+            if (Targets.Count == 1 && Targets[0] != null && Targets[0].Transform != null) {
+                TargetPosition = Targets[0].Position;
             }
 
             var targetX = 0f;
@@ -178,41 +182,5 @@ namespace Railcam2D {
         private static float ExponentialDecay(float value, float time, float rate) {
             return value * Mathf.Exp(-time * rate);
         }
-
-#if UNITY_EDITOR
-
-        private void OnDrawGizmosSelected() {
-            if (Targets.Count < 1) {
-                return;
-            }
-
-            // var camera = GetComponent<Camera> ();
-            // var gizmoZPos = transform.position.z + Mathf.Abs (transform.position.z) * transform.forward.z;
-
-            // Current camera position
-            // var screenSizeY = Utilities.GetScreenSizeInWorldUnits (camera, Mathf.Abs (transform.position.z)).y;
-            // var cameraPos = new Vector3 (transform.position.x, transform.position.y, gizmoZPos);
-            // Utilities.GizmosDrawWireDisc (cameraPos, screenSizeY * 0.02f);
-            // Utilities.GizmosDrawWireDisc (cameraPos, screenSizeY * 0.015f);
-            // Gizmos.DrawRay (cameraPos - new Vector3 (screenSizeY * 0.02f, 0f, 0f), new Vector2 (screenSizeY * 0.04f, 0f));
-            // Gizmos.DrawRay (cameraPos - new Vector3 (0f, screenSizeY * 0.02f, 0f), new Vector2 (0f, screenSizeY * 0.04f));
-
-            // // Intended Position
-            // var intendedPos = new Vector3 (_intendedPosition.x, _intendedPosition.y, gizmoZPos);
-            // Utilities.GizmosDrawWireDisc (intendedPos, screenSizeY * 0.01f);
-            // Gizmos.DrawRay (intendedPos - new Vector3 (screenSizeY * 0.01f, 0f, 0f), new Vector2 (screenSizeY * 0.02f, 0f));
-            // Gizmos.DrawRay (intendedPos - new Vector3 (0f, screenSizeY * 0.01f, 0f), new Vector2 (0f, screenSizeY * 0.02f));
-            // Gizmos.DrawLine (cameraPos, intendedPos);
-
-            // // Offset
-            // if (OffsetX > 0f || OffsetY > 0f) {
-            //     var intendedPosWithoutOffset = new Vector3 (_intendedPositionWithoutOffset.x, _intendedPositionWithoutOffset.y, gizmoZPos);
-            //     Gizmos.DrawWireSphere (intendedPosWithoutOffset, screenSizeY * 0.0125f);
-            //     Gizmos.DrawLine (intendedPosWithoutOffset, intendedPos);
-            // }
-        }
-
-#endif
-
     }
 }
