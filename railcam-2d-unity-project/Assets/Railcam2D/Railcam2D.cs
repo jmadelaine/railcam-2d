@@ -16,6 +16,8 @@ namespace Railcam2D {
         public Camera Camera { get; private set; }
         public Vector2 TargetPosition { get; private set; } = Vector2.zero;
 
+        private static Rail[] _rails;
+
         private void Awake() {
             if (Camera == null) {
                 Camera = GetComponent<Camera>();
@@ -23,6 +25,8 @@ namespace Railcam2D {
                     Camera = gameObject.AddComponent<Camera>();
                 }
             }
+
+            FindRails();
 
             if (Active) {
                 UpdateTargetPosition();
@@ -79,6 +83,10 @@ namespace Railcam2D {
             UseRails = false;
         }
 
+        public static void FindRails() {
+            _rails = Object.FindObjectsOfType<Rail>();
+        }
+
         public void RemoveTarget(Transform transform) {
             if (transform == null) {
                 return;
@@ -101,7 +109,7 @@ namespace Railcam2D {
             UpdateTargetPosition();
 
             var newPos = UseRails
-                ? RailUtilities.GetCameraPosition(TargetPosition)
+                ? RailUtilities.GetCameraPosition(TargetPosition, _rails)
                 : TargetPosition;
 
             if (Offset.x != 0) {
@@ -133,6 +141,7 @@ namespace Railcam2D {
 
             if (Targets.Count == 1 && Targets[0] != null && Targets[0].Transform != null) {
                 TargetPosition = Targets[0].Position;
+                return;
             }
 
             var targetX = 0f;
