@@ -749,7 +749,7 @@ namespace Railcam2D {
         private void RenderActiveToggle() {
             var newActive = EditorGUILayout.Toggle(new GUIContent("Active", ""), _rail.Active);
             if (_rail.Active != newActive) {
-                Undo.RecordObject(_rail, "Change Use Rails");
+                Undo.RecordObject(_rail, "Change Rail Active");
                 _rail.Active = newActive;
                 _shouldRepaintScene = true;
             }

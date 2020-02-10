@@ -196,10 +196,10 @@ namespace Railcam2D {
 
             EditorGUILayout.Space();
 
-            var newUseRails = EditorGUILayout.Toggle(new GUIContent("Use Rails", ""), _railcam2d.UseRails);
-            if (_railcam2d.UseRails != newUseRails) {
-                Undo.RecordObject(_railcam2d, "Change Use Rails");
-                _railcam2d.UseRails = newUseRails;
+            var newRailsConnected = EditorGUILayout.Toggle(new GUIContent("Rails Connected", ""), _railcam2d.RailsConnected);
+            if (_railcam2d.RailsConnected != newRailsConnected) {
+                Undo.RecordObject(_railcam2d, "Change Rails Connected");
+                _railcam2d.RailsConnected = newRailsConnected;
             }
 
             EditorGUILayout.Space();

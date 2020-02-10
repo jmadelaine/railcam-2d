@@ -11,7 +11,7 @@ namespace Railcam2D {
         public Vector2 Smooth = new Vector2(0.25f, 0.25f);
         public List<CameraTarget> Targets = new List<CameraTarget>();
         public UpdateMethod UpdateMethod;
-        public bool UseRails = true;
+        public bool RailsConnected = true;
 
         public Camera Camera { get; private set; }
         public Vector2 TargetPosition { get; private set; } = Vector2.zero;
@@ -72,7 +72,7 @@ namespace Railcam2D {
         }
 
         public void ConnectRails() {
-            UseRails = true;
+            RailsConnected = true;
         }
 
         public void Deactivate() {
@@ -80,7 +80,7 @@ namespace Railcam2D {
         }
 
         public void DisconnectRails() {
-            UseRails = false;
+            RailsConnected = false;
         }
 
         public static void FindRails() {
@@ -108,7 +108,7 @@ namespace Railcam2D {
 
             UpdateTargetPosition();
 
-            var newPos = UseRails
+            var newPos = RailsConnected
                 ? RailUtilities.GetCameraPosition(TargetPosition, _rails)
                 : TargetPosition;
 
