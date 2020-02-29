@@ -16,7 +16,7 @@ namespace Railcam2D {
         public Camera Camera { get; private set; }
         public Vector2 TargetPosition { get; private set; } = Vector2.zero;
 
-        private static Rail[] _rails;
+        private Rail[] _rails;
 
         private void Awake() {
             if (Camera == null) {
@@ -30,6 +30,7 @@ namespace Railcam2D {
 
             if (Active) {
                 UpdateTargetPosition();
+                // TODO: set to camera's target position (on rail), not actual target's position
                 transform.position = new Vector3(TargetPosition.x, TargetPosition.y, transform.position.z);
             }
         }
@@ -83,7 +84,7 @@ namespace Railcam2D {
             RailsConnected = false;
         }
 
-        public static void FindRails() {
+        public void FindRails() {
             _rails = Object.FindObjectsOfType<Rail>();
         }
 
