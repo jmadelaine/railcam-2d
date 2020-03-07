@@ -29,9 +29,16 @@ namespace Railcam2D {
             FindRails();
 
             if (Active) {
-                UpdateTargetPosition();
-                // TODO: set to camera's target position (on rail), not actual target's position
-                transform.position = new Vector3(TargetPosition.x, TargetPosition.y, transform.position.z);
+                if (RailsConnected) {
+                    // Do not smooth on first position update 
+                    var smooth = Smooth;
+                    Smooth = Vector2.zero;
+                    UpdatePosition(0);
+                    Smooth = smooth;
+                } else {
+                    UpdateTargetPosition();
+                    transform.position = new Vector3(TargetPosition.x, TargetPosition.y, transform.position.z);
+                }
             }
         }
 

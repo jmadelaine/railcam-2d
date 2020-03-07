@@ -774,7 +774,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 0}
-  m_RootOrder: 1
+  m_RootOrder: 2
   m_LocalEulerAnglesHint: {x: 60, y: 0, z: 0}
 --- !u!1 &1117817915
 GameObject:
@@ -991,20 +991,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Active: 0
-  Waypoints:
-  - Position: {x: -15, y: 17}
-    FollowAxis: 1
-    CurveControlPoint: {x: -14.5, y: 16.75}
-    CurveType: 0
-  - Position: {x: -10, y: 10}
-    FollowAxis: 1
-    CurveControlPoint: {x: 0.5, y: 9.75}
-    CurveType: 0
-  - Position: {x: 50, y: 10}
-    FollowAxis: 1
-    CurveControlPoint: {x: 0, y: 0}
-    CurveType: 0
   Effects: []
+  Waypoints:
+  - CurveControlPoint: {x: -14.5, y: 16.75}
+    CurveType: 0
+    FollowAxis: 1
+    Position: {x: -15, y: 17}
+  - CurveControlPoint: {x: 0.5, y: 9.75}
+    CurveType: 0
+    FollowAxis: 1
+    Position: {x: -10, y: 10}
+  - CurveControlPoint: {x: 0, y: 0}
+    CurveType: 0
+    FollowAxis: 1
+    Position: {x: 50, y: 10}
 --- !u!4 &1259045870
 Transform:
   m_ObjectHideFlags: 0
@@ -1017,7 +1017,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 0}
-  m_RootOrder: 7
+  m_RootOrder: 8
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1259045871
 MonoBehaviour:
@@ -1153,28 +1153,28 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Active: 1
-  Waypoints:
-  - Position: {x: -90, y: 17}
-    FollowAxis: 1
-    CurveControlPoint: {x: -15, y: 15.75}
-    CurveType: 0
-  - Position: {x: -15, y: 17}
-    FollowAxis: 1
-    CurveControlPoint: {x: -26.75, y: 25.25}
-    CurveType: 0
-  - Position: {x: -12, y: 29}
-    FollowAxis: 1
-    CurveControlPoint: {x: -9, y: 28.75}
-    CurveType: 0
-  - Position: {x: 0, y: 32}
-    FollowAxis: 1
-    CurveControlPoint: {x: 0, y: 0}
-    CurveType: 0
   Effects:
   - Active: 1
-    WaypointIndex: 2
     CameraInterpolation: 1
     TargetInterpolation: 0.167
+    WaypointIndex: 2
+  Waypoints:
+  - CurveControlPoint: {x: -15, y: 15.75}
+    CurveType: 0
+    FollowAxis: 1
+    Position: {x: -90, y: 17}
+  - CurveControlPoint: {x: -26.75, y: 25.25}
+    CurveType: 0
+    FollowAxis: 1
+    Position: {x: -15, y: 17}
+  - CurveControlPoint: {x: -9, y: 28.75}
+    CurveType: 0
+    FollowAxis: 1
+    Position: {x: -12, y: 29}
+  - CurveControlPoint: {x: 0, y: 0}
+    CurveType: 0
+    FollowAxis: 1
+    Position: {x: 0, y: 32}
 --- !u!4 &1563678541
 Transform:
   m_ObjectHideFlags: 0
@@ -1295,24 +1295,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Active: 1
-  Waypoints:
-  - Position: {x: -15, y: 17}
-    FollowAxis: 1
-    CurveControlPoint: {x: 0, y: 0}
-    CurveType: 0
-  - Position: {x: -10, y: 10}
-    FollowAxis: 1
-    CurveControlPoint: {x: 0, y: 0}
-    CurveType: 0
-  - Position: {x: 10, y: 10}
-    FollowAxis: 1
-    CurveControlPoint: {x: 0, y: 0}
-    CurveType: 0
   Effects:
   - Active: 1
-    WaypointIndex: 1
     CameraInterpolation: 0.5
     TargetInterpolation: 1
+    WaypointIndex: 1
+  Waypoints:
+  - CurveControlPoint: {x: 0, y: 0}
+    CurveType: 0
+    FollowAxis: 1
+    Position: {x: -15, y: 17}
+  - CurveControlPoint: {x: 0, y: 0}
+    CurveType: 0
+    FollowAxis: 1
+    Position: {x: -10, y: 10}
+  - CurveControlPoint: {x: 0, y: 0}
+    CurveType: 0
+    FollowAxis: 1
+    Position: {x: 10, y: 10}
 --- !u!4 &1604693033
 Transform:
   m_ObjectHideFlags: 0
@@ -1481,14 +1481,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Active: 1
-  UpdateMethod: 0
-  UseRails: 1
-  Targets:
-  - Transform: {fileID: 2021579521}
-    InfluenceX: 1
-    InfluenceY: 1
   Offset: {x: 0, y: 0}
+  RailsConnected: 1
   Smooth: {x: 0.25, y: 0.25}
+  Targets:
+  - InfluenceX: 1
+    InfluenceY: 1
+    Transform: {fileID: 2021579521}
+  UpdateMethod: 0
 --- !u!20 &1873784167
 Camera:
   m_ObjectHideFlags: 0
@@ -1558,6 +1558,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b272f106554fa7e4f86b480e05cc7c15, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ViewSingle: 1
 --- !u!1 &1967156386
 GameObject:
   m_ObjectHideFlags: 0
@@ -1732,6 +1733,176 @@ PrefabInstance:
   m_Modification:
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 3980139197643575852, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -8
+      objectReference: {fileID: 0}
+    - target: {fileID: 3980139197643575852, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 37
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Activate.m_PersistentCalls.m_Calls.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Deactivate.m_PersistentCalls.m_Calls.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Activate.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Activate.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Activate.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 1259045869}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Activate.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: Activate
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Activate.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Activate.m_PersistentCalls.m_Calls.Array.data[1].m_Mode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Activate.m_PersistentCalls.m_Calls.Array.data[1].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Activate.m_PersistentCalls.m_Calls.Array.data[1].m_Target
+      value: 
+      objectReference: {fileID: 1604693032}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Activate.m_PersistentCalls.m_Calls.Array.data[1].m_MethodName
+      value: Deactivate
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Activate.m_PersistentCalls.m_Calls.Array.data[1].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Deactivate.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Deactivate.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Deactivate.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 1259045869}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Deactivate.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: Deactivate
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Deactivate.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Deactivate.m_PersistentCalls.m_Calls.Array.data[1].m_Mode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Deactivate.m_PersistentCalls.m_Calls.Array.data[1].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Deactivate.m_PersistentCalls.m_Calls.Array.data[1].m_Target
+      value: 
+      objectReference: {fileID: 1604693032}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Deactivate.m_PersistentCalls.m_Calls.Array.data[1].m_MethodName
+      value: Activate
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Deactivate.m_PersistentCalls.m_Calls.Array.data[1].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Activate.m_PersistentCalls.m_Calls.Array.data[2].m_Mode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Activate.m_PersistentCalls.m_Calls.Array.data[2].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Activate.m_PersistentCalls.m_Calls.Array.data[2].m_Target
+      value: 
+      objectReference: {fileID: 190876007}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Activate.m_PersistentCalls.m_Calls.Array.data[2].m_MethodName
+      value: Open
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Activate.m_PersistentCalls.m_Calls.Array.data[2].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Deactivate.m_PersistentCalls.m_Calls.Array.data[2].m_Mode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Deactivate.m_PersistentCalls.m_Calls.Array.data[2].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Deactivate.m_PersistentCalls.m_Calls.Array.data[2].m_Target
+      value: 
+      objectReference: {fileID: 190876007}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Deactivate.m_PersistentCalls.m_Calls.Array.data[2].m_MethodName
+      value: Close
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262797608119924516, guid: 3e358cdfe79c0854aaa30d7e32943782,
+        type: 3}
+      propertyPath: Deactivate.m_PersistentCalls.m_Calls.Array.data[2].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
+      objectReference: {fileID: 0}
     - target: {fileID: 5083379532734762321, guid: 3e358cdfe79c0854aaa30d7e32943782,
         type: 3}
       propertyPath: m_Name
@@ -1844,7 +2015,7 @@ PrefabInstance:
     - target: {fileID: 1438163256822863775, guid: ae8f2008ba60b4040a67708edbd6daf0,
         type: 3}
       propertyPath: m_RootOrder
-      value: 3
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 1438163256822863775, guid: ae8f2008ba60b4040a67708edbd6daf0,
         type: 3}
