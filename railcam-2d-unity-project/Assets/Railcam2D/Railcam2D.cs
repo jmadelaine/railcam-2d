@@ -3,29 +3,29 @@ using System.Linq;
 using UnityEngine;
 
 namespace Railcam2D {
+    ///<summary>A component that moves the camera using rails.</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Camera))]
     public class Railcam2D : MonoBehaviour {
+        ///<summary>Determines whether or not Railcam 2D controls the camera.</summary>
         public bool Active = true;
+        ///<summary>Offsets the camera position from its target position.</summary>
         public Vector2 Offset = Vector2.zero;
-        public Vector2 Smooth = new Vector2(0.25f, 0.25f);
-        public List<CameraTarget> Targets = new List<CameraTarget>();
-        public UpdateMethod UpdateMethod;
+        ///<summary>Determines whether or not Railcam 2D uses rails to calculate camera position.</summary>
         public bool RailsConnected = true;
+        ///<summary>Determines the degree of smoothing applied to camera movement.</summary>
+        public Vector2 Smooth = new Vector2(0.25f, 0.25f);
+        ///<summary>A list of CameraTargets used to calculate the camera's target position.</summary>
+        public List<CameraTarget> Targets = new List<CameraTarget>();
+        ///<summary>Determines the Unity update method in which to move the camera.</summary>
+        public UpdateMethod UpdateMethod;
 
-        public Camera Camera { get; private set; }
+        ///<summary>The position the camera is moving toward.</summary>
         public Vector2 TargetPosition { get; private set; } = Vector2.zero;
 
         private Rail[] _rails;
 
         private void Awake() {
-            if (Camera == null) {
-                Camera = GetComponent<Camera>();
-                if (Camera == null) {
-                    Camera = gameObject.AddComponent<Camera>();
-                }
-            }
-
             FindRails();
 
             if (Active) {
@@ -47,14 +47,17 @@ namespace Railcam2D {
             }
         }
 
+        ///<summary>Sets Active to true.</summary>
         public void Activate() {
             Active = true;
         }
 
+        ///<summary>Adds a new target to the list of CameraTargets.</summary>
         public void AddTarget(Transform transform) {
             AddTarget(transform, 1, 1);
         }
 
+        ///<summary>Adds a new target to the list of CameraTargets.</summary>
         public void AddTarget(Transform transform, float influenceX, float influenceY) {
             if (transform == null) {
                 Debug.LogError("The Transform was null. A Camera Target requires a Transform component");
@@ -68,26 +71,32 @@ namespace Railcam2D {
             });
         }
 
+        ///<summary>Removes all targets from the list of CameraTargets.</summary>
         public void ClearTargets() {
             Targets.Clear();
         }
 
+        ///<summary>Sets RailsConnected to true.</summary>
         public void ConnectRails() {
             RailsConnected = true;
         }
 
+        ///<summary>Sets Active to false.</summary>
         public void Deactivate() {
             Active = false;
         }
 
+        ///<summary>Sets RailsConnected to false.</summary>
         public void DisconnectRails() {
             RailsConnected = false;
         }
 
+        ///<summary>Updates Railcam 2D's rail cache. This should be called after adding a rail to the scene during runtime.</summary>
         public void FindRails() {
             _rails = Object.FindObjectsOfType<Rail>();
         }
 
+        ///<summary>Removes the specified target from the list of CameraTargets.</summary>
         public void RemoveTarget(Transform transform) {
             if (transform == null) {
                 return;
@@ -102,6 +111,7 @@ namespace Railcam2D {
             Targets.Remove(target);
         }
 
+        ///<summary>Calculates a new target position and moves the Railcam 2D game object toward it.</summary>
         public void UpdatePosition(float deltaTime) {
             if (!Active || Targets == null || Targets.Count < 1) {
                 return;
@@ -135,6 +145,7 @@ namespace Railcam2D {
             transform.position = new Vector3(newPos.x, newPos.y, transform.position.z);
         }
 
+        ///<summary>Calculates a new target position.</summary>
         public void UpdateTargetPosition() {
             if (Targets == null || Targets.Count < 1) {
                 TargetPosition = transform.position;

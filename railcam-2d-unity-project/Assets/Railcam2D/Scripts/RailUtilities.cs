@@ -2,6 +2,7 @@
 using UnityEngine;
 
 namespace Railcam2D {
+    ///<summary>Contains the core logic of Railcam 2D's rail system.</summary>
     public static class RailUtilities {
         private class WaypointDetails {
             public Waypoint Waypoint { get; set; }
@@ -10,6 +11,7 @@ namespace Railcam2D {
             public float SqDistance { get; set; }
         }
 
+        ///<summary>Allows camera position to be calculated using a specific Rail.</summary>
         public static Vector2 GetCameraPosition(Vector2 targetPosition, Rail rail) {
             if (rail == null) {
                 Debug.LogError("The Railcam2D.Rail object was null.");
@@ -28,6 +30,7 @@ namespace Railcam2D {
             return GetCameraPositionForClosestWaypointDetails(closestWaypointDetails);
         }
 
+        ///<summary>The primary method used to calculate camera position. Used by the Railcam 2D component.</summary>
         public static Vector2 GetCameraPosition(Vector2 targetPosition, Rail[] rails) {
             if (rails == null) {
                 Debug.LogError("The Railcam2D.Rail array was null.");
