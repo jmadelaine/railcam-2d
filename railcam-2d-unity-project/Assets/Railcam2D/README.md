@@ -1,113 +1,122 @@
 # Railcam2D
 
-Copyright (c) 2017 Jonathan Madelaine
+Copyright © 2020 Jonathan Madelaine
 
-### USER GUIDE
+---
 
-http://railcam2d.com/user-guide/index.html
+## Documentation
 
-### SUPPORT
+You can find the full documentation at [railcam2d.com/docs](https://railcam2d.com/docs).
 
-For bug reporting or to ask a question, please use one of the following:
+---
 
-http://railcam2d.com/support/contact.html
-support@railcam2d.com
+## Support
 
-### QUICK START
+If you have a question or want to report a bug, please contact jonathan@jonathanmadelaine.com.
 
-Railcam 2D is designed to be an intuitive plug and play asset. The only file that needs to be manually added to your scene is the Railcam2DCore component file (Railcam2DCore.cs) located in the root directory. All other files are implemented through this component.
+---
 
-To control camera movement with Railcam 2D, simply drag and drop the Railcam2DCore.cs file onto the camera object you want to manipulate. This will add a Railcam2DCore component to your camera.
+## Review
 
-Railcam 2D moves the camera by following a target. To give Railcam 2D a target to follow, assign a value to the Target variable in the Railcam2DCore component editor. This will usually be a player-controlled object.
+If you like Railcam 2D, [don't forget to review](https://assetstore.unity.com/packages/tools/camera/railcam-2d-103883#reviews).
 
-For more information see the USER GUIDE.
+---
 
-### BASICS
+## Quick start
 
-The main benefit of Railcam 2D revolves around its ability to control camera movement through the implementation of Rails and Triggers. This section is a step by step guide that teaches you how to create both a basic Rail and Trigger component and have them influence camera movement in a scene.
+This quick start guide covers initial setup, basic use, and core concepts.
 
-After following this walkthrough, you should be more familiar with the Asset's UI and be able to successfully implement Railcam 2D in a project.
+### Importing the Package
 
-Moving the Camera
+To use Railcam 2D in a project, add the Railcam 2D Asset to the project's Assets folder.
 
-Add a Railcam2DCore component to the camera
+If the Railcam 2D Asset package is stored locally, import the Asset using the [Import Custom Package](https://docs.unity3d.com/Manual/AssetPackages.html#ImportingPackages) dialog.
 
-The Railcam2DCore component is the heart of Railcam 2D. It is responsible for camera movement and connects all other components of the Asset.
+To import the Asset from the Unity Asset Store, use the [Download Manager](https://docs.unity3d.com/Manual/AssetStore.html#downloadmgr) in the Asset Store window of the Unity Editor.
 
-Assign a Target in the Railcam2DCore editor
+### Adding to a Scene
 
-To move the camera, the Core requires a Target object to follow. This is usually a player-controlled object.
+Setting up Railcam 2D is quick and easy.
 
-Enter Play Mode
+Simply drag the [Railcam 2D component](/docs/user-guide/railcam-2d-component) file from the Asset's root directory and drop it onto your camera.
 
-Enter Play Mode and see that the camera now follows the Target object.
+Alterantively, use the "Add Component" button in the Inspector and search for _Railcam 2D_.
 
-Exit Play Mode
+This is the only component you'll need to manually add to your scene. All other components can be added through the Railcam 2D component.
 
-The Core also provides buttons that add Manager components to the camera object. These components allow Rail and Trigger components to be added to the scene.
+> If you already have a component that moves the camera, you can use that instead of the Railcam 2D component. See [Custom Component Integration](/docs/user-guide/custom-component-integration) for details.
 
-Adding a Rail
+### Moving the Camera
 
-Click "Enable" next to "Rail Editing" in the Railcam2DCore editor
+The Railcam 2D component needs a target to follow.
 
-This will add a RailManager component to the camera object and enable Scene View editing for Rails. The RailManager component provides an interface to organise and edit the camera's Rail components.
+Create a new target by clicking the _"+"_ button on the `Targets` list, and drag your target game object (usually the player controlled character) into the `Transform` field of the newly created target.
 
-Click "Add New Rail" in the RailManager editor
+The camera will now follow this target around the scene.
 
-This will add a Rail object with a Rail component to the scene as a child of the camera object. Rails are paths through a scene that the camera can move along.
+Railcam 2D allows any number of targets. See [Working with Targets](https://railcam2d.com/docs/user-guide/working-with-targets) for more information.
 
-Click "Rail 0" in the RailManager editor
+### Creating a Rail
 
-This will enable editing of Rail 0's values in the RailManager.
+Railcam 2D uses [Rail](https://railcam2d.com/docs/api-reference/rail) components to control camera movement.
 
-Select "Rail 0" in the "Start On Rail" dropdown of the Railcam2DCore editor
+To start using Rails, add a [Rail Manager](https://railcam2d.com/docs/user-guide/rail-manager-component) to the scene by clicking the _"Enable Rail Editing"_ button on the Railcam 2D component.
 
-Now that Rail 0 has been added to the scene, it can be used by the Core component to calculate camera position. To connect the camera to Rail 0, select "Rail 0" in the "Start On Rail" dropdown selector of the Railcam2DCore component editor.
+> If you've replaced the Railcam 2D component with a custom component, you can add the Rail Manager by either dragging the `RailManager.cs` component file from Railcam 2D's root directory and dropping it on your component, or using the "Add Component" button in the Inspector.
 
-Enter Play Mode
+The Rail Manager makes working with Rails easy, as it allows the creating and editing of all Rails through a single interface.
 
-Enter Play Mode and see that the camera follows the target object, but is limited to the path of Rail 0.
+Click the "New Rail" button in the Rail Manager to add a new Rail to the scene.
 
-Exit Play Mode
+Each Rail is added to the scene as a new object with a [Rail](https://railcam2d.com/docs/api-reference/rail) component attached.
 
-This is an example of using a single Rail in a scene. To use multiple Rails and to allow the camera to connect and disconnect from Rails during runtime, you can use Trigger components.
+Clicking the "Show" button will center the Scene View on the Rail.
 
-Adding a Trigger
+The Rail Manager displays information about the Rail, including a list of the Rail's Waypoints. These Waypoints determine the Rail's path. Each Waypoint can be moved by setting its `Position` property or by dragging the Waypoint's handle in the Scene View.
 
-Click "Enable" next to "Trigger Editing" in the Railcam2DCore editor
+The camera will now be positioned on the Rail.
 
-This will add a TriggerManager component to the camera object and enable Scene View editing for Triggers. The TriggerManager component provides an interface to organise and edit the camera's Trigger components.
+### Waypoints
 
-Click "Add New Trigger" in the TriggerManager editor
+A Rail is defined by its [Waypoints](https://railcam2d.com/docs/api-reference/waypoint).
 
-This will add a Trigger object with a Trigger component to the scene as a child of the camera object. Triggers provide a way to attach and detach the camera from Rails during runtime. This means that multiple Rails can be used in a scene, and allows for much more control of camera movement.
+Waypoints can be added by clicking the "+" button or removed by clicking the "-" button on the `Waypoints` list. This can also be done through the Scene View using the Rail's [Scene UI](https://railcam2d.com/docs/user-guide/rail-component#scene_ui).
 
-Click "Trigger 0" in the TriggerManager editor
+You can think of a Rail as being made up of individual segments, where each Waypoint defines the start of a new segment. A Waypoint has several properties that effect camera movement along that Waypoint's segment.
 
-This will enable editing of Trigger 0's values in the TriggerManager.
+> A Waypoint defines how the camera moves on the segment of the Rail that follows the Waypoint, therefore the final Waypoint's properties have no effect on camera movement.
 
-Select "Connect To Selected Rail" in the "Event" dropdown of the TriggerManager editor
+The [`FollowAxis`](https://railcam2d.com/docs/api-reference/waypoint#followaxis) property determines the axis used when tracking a target. By default this is set to `XY`, which positions the camera at the closest point on the Rail to the target. Using a single axis (`X` or `Y`) aligns the camera horizontally (`X`) or vertically (`Y`) with the target.
 
-A Trigger's Event is what happens when the Trigger detects its Target.
+The [`CurveType`](https://railcam2d.com/docs/api-reference/waypoint#curvetype) property determines whether the segment is a straight line (`Linear`) or a quadratic bezier curve (`Quadratic`). If set to `Quadratic`, a control point can be positioned to adjust the curve.
 
-Select "Rail 0" in the "Selected Rail" dropdown of the TriggerManager editor
+> Defaults for `FollowAxis` and `CurveType` can be changed in [Settings](https://railcam2d.com/docs/user-guide/settings).
 
-This Trigger will now connect the camera to Rail 0 when the Trigger detects its Target.
+As each Waypoint is independent, a Rail can have multiple Follow Axes and Curve Types.
 
-Select "-" in the "Start On Rail" dropdown of the Railcam2DCore editor
+### Effects
 
-This will prevent the camera from starting on a Rail. This is required in order to see the effect of Trigger 0 (which will attach the camera to Rail 0).
+[Effects](https://railcam2d.com/docs/api-reference/effect) change the normal position of the camera by displacing it along the Rail.
 
-Enter Play Mode
+Each Rail has its own list of Effects, which can be edited by switching from the Waypoints tab to the Effects tab in the Rail Manager.
 
-See that the camera now follows the Target object freely, but if the Target passes through Trigger 0, the camera becomes connected and is limited to Rail 0.
+An Effect targets a single Waypoint, and sets values for `CameraPosition` and `TargetPosition`. See [Working with Effects](https://railcam2d.com/docs/user-guide/working-with-effects) for more information.
 
-Exit Play Mode
+### More Rails
 
-Triggers provide a way to connect and disconnect the camera from Rails at specific locations in the scene, meaning multiple Rails and Triggers provide greater control of camera movement.
+There's no limit to the number of Rails you can add to a scene.
 
-### VERSION LOG
+In the Rail Manager, clicking the "New Rail" button will add another game object with a Rail component, while clicking the "Delete" button will remove the currently selected Rail and its game object from the scene.
+
+To edit a different Rail, switch to it using the dropdown at the top of the Rail Manager.
+
+When a scene has more than one Rail, the camera will be positioned on the closest Rail to the target, and will switch between Rails automatically.
+
+> Rails can be made inactive by setting their `Active` property to `false`, which will prevent them being used in camera position calculations.
+
+---
+
+## VERSION LOG
 
 1.0.0 -- 01 Nov 2017
 
