@@ -80,7 +80,7 @@ namespace Railcam2D {
             if (_railcam2d.GetComponent<RailManager>() == null) {
                 _rails = GetRailsOrderedByName();
 
-                for (int i = 0; i < _rails.Length; ++i) {
+                for (var i = 0; i < _rails.Length; ++i) {
                     if (_rails[i].Waypoints.Count > 1) {
                         RenderRailPath(_rails[i]);
                     }

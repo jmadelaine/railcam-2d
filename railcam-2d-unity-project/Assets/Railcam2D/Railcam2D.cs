@@ -20,8 +20,11 @@ namespace Railcam2D {
         ///<summary>Determines the Unity update method in which to move the camera.</summary>
         public UpdateMethod UpdateMethod;
 
-        ///<summary>The position the camera is moving toward.</summary>
+        ///<summary>The combined position of all camera targets.</summary>
         public Vector2 TargetPosition { get; private set; } = Vector2.zero;
+
+        ///<summary>The position the camera moves toward. Adjusted for offset and dependent on rail calculations.</summary>
+        public Vector2 AdjustedTargetPosition { get; private set; } = Vector2.zero;
 
         private Rail[] _rails;
 
@@ -29,28 +32,20 @@ namespace Railcam2D {
             FindRails();
 
             if (Active) {
-                if (RailsConnected) {
-                    // Do not smooth on first position update 
-                    var smooth = Smooth;
-                    Smooth = Vector2.zero;
-                    UpdatePosition(0);
-                    Smooth = smooth;
-                } else {
-                    UpdateTargetPosition();
-                    transform.position = new Vector3(TargetPosition.x, TargetPosition.y, transform.position.z);
-                }
+                UpdateTargetPosition();
+                transform.position = new Vector3(AdjustedTargetPosition.x, AdjustedTargetPosition.y, transform.position.z);
             }
         }
 
         private void FixedUpdate() {
             if (UpdateMethod == UpdateMethod.FixedUpdate && Active) {
-                UpdatePosition(Time.fixedDeltaTime);
+                Move(Time.fixedDeltaTime);
             }
         }
 
         private void LateUpdate() {
             if (UpdateMethod == UpdateMethod.LateUpdate && Active) {
-                UpdatePosition(Time.deltaTime);
+                Move(Time.deltaTime);
             }
         }
 
@@ -119,47 +114,87 @@ namespace Railcam2D {
         }
 
         ///<summary>Calculates a new target position and moves the Railcam 2D game object toward it.</summary>
-        public void UpdatePosition(float deltaTime) {
+        public void Move(float deltaTime) {
             if (!Active || Targets == null || Targets.Count < 1) {
                 return;
             }
 
             UpdateTargetPosition();
 
-            var newPos = RailsConnected
+            var newPosition = AdjustedTargetPosition;
+
+            if (Smooth.x > 0 || Smooth.y > 0) {
+                var displacementFromIntendedPos = newPosition - (Vector2)transform.position;
+                if (Smooth.x != 0) {
+                    newPosition.x -= ExponentialDecay(displacementFromIntendedPos.x, deltaTime, 1 / Mathf.Abs(Smooth.x));
+                }
+
+                if (Smooth.y != 0) {
+                    newPosition.y -= ExponentialDecay(displacementFromIntendedPos.y, deltaTime, 1 / Mathf.Abs(Smooth.y));
+                }
+            }
+
+            transform.position = new Vector3(newPosition.x, newPosition.y, transform.position.z);
+        }
+
+        ///<summary>Calculates a new target position and adjusted target position.</summary>
+        public void UpdateTargetPosition() {
+            CalculateTargetPosition();
+            CalculateAdjustedTargetPosition();
+        }
+
+        private void CalculateAdjustedTargetPosition() {
+            var tempAdjustedTargetPosition = RailsConnected
                 ? RailUtilities.GetCameraPosition(TargetPosition, _rails)
                 : TargetPosition;
 
             if (Offset.x != 0) {
-                newPos.x += Offset.x;
+                tempAdjustedTargetPosition.x += Offset.x;
             }
 
             if (Offset.y != 0) {
-                newPos.y += Offset.y;
+                tempAdjustedTargetPosition.y += Offset.y;
             }
 
-            if (Smooth.x > 0 || Smooth.y > 0) {
-                var displacementFromIntendedPos = newPos - (Vector2)transform.position;
-                if (Smooth.x != 0) {
-                    newPos.x -= ExponentialDecay(displacementFromIntendedPos.x, deltaTime, 1 / Mathf.Abs(Smooth.x));
-                }
-
-                if (Smooth.y != 0) {
-                    newPos.y -= ExponentialDecay(displacementFromIntendedPos.y, deltaTime, 1 / Mathf.Abs(Smooth.y));
-                }
-            }
-
-            transform.position = new Vector3(newPos.x, newPos.y, transform.position.z);
+            AdjustedTargetPosition = tempAdjustedTargetPosition;
         }
 
-        ///<summary>Calculates a new target position.</summary>
-        public void UpdateTargetPosition() {
+        private void CalculateTargetPosition() {
             if (Targets == null || Targets.Count < 1) {
                 TargetPosition = transform.position;
+                return;
             }
 
-            if (Targets.Count == 1 && Targets[0] != null && Targets[0].Transform != null) {
-                TargetPosition = Targets[0].Position;
+            if (Targets.Count == 1) {
+                if (Targets[0] != null && Targets[0].Transform != null) {
+                    TargetPosition = new Vector2(
+                        Targets[0].InfluenceX == 0 ? transform.position.x : Targets[0].Position.x,
+                        Targets[0].InfluenceY == 0 ? transform.position.y : Targets[0].Position.y
+                    );
+                    return;
+                }
+                TargetPosition = transform.position;
+                return;
+            }
+
+            var maxInfluenceX = 0f;
+            var maxInfluenceY = 0f;
+
+            for (var i = 0; i < Targets.Count; ++i) {
+                var target = Targets[i];
+                if (target == null || target.Transform == null) {
+                    continue;
+                }
+                if (target.InfluenceX > maxInfluenceX) {
+                    maxInfluenceX = target.InfluenceX;
+                }
+                if (target.InfluenceY > maxInfluenceY) {
+                    maxInfluenceY = target.InfluenceY;
+                }
+            }
+
+            if (maxInfluenceX == 0 && maxInfluenceY == 0) {
+                TargetPosition = transform.position;
                 return;
             }
 
@@ -167,42 +202,29 @@ namespace Railcam2D {
             var targetY = 0f;
             var totalInfluenceX = 0f;
             var totalInfluenceY = 0f;
-            var targetsForXCount = 0;
-            var targetsForYCount = 0;
 
-            for (int i = 0; i < Targets.Count; ++i) {
+            for (var i = 0; i < Targets.Count; ++i) {
                 var target = Targets[i];
 
                 if (target == null || target.Transform == null) {
-                    Targets.RemoveAt(i);
                     continue;
                 }
 
                 if (target.InfluenceX > 0) {
-                    targetX += target.Position.x * target.InfluenceX;
-                    totalInfluenceX += target.InfluenceX;
-                    ++targetsForXCount;
+                    var normalizedInfluenceX = target.InfluenceX * (1 / maxInfluenceX);
+                    targetX += target.Position.x * normalizedInfluenceX;
+                    totalInfluenceX += normalizedInfluenceX;
                 }
 
                 if (target.InfluenceY > 0) {
-                    targetY += target.Position.y * target.InfluenceY;
-                    totalInfluenceY += target.InfluenceY;
-                    ++targetsForYCount;
+                    var normalizedInfluenceY = target.InfluenceY * (1 / maxInfluenceY);
+                    targetY += target.Position.y * normalizedInfluenceY;
+                    totalInfluenceY += normalizedInfluenceY;
                 }
             }
 
-            if (targetsForXCount == 1) {
-                totalInfluenceX = Mathf.Max(totalInfluenceX, 1);
-                totalInfluenceY = Mathf.Max(totalInfluenceY, 1);
-            }
-
-            if (totalInfluenceX > 0) {
-                targetX /= totalInfluenceX;
-            }
-
-            if (totalInfluenceY > 0) {
-                targetY /= totalInfluenceY;
-            }
+            targetX = totalInfluenceX > 0 ? targetX / totalInfluenceX : transform.position.x;
+            targetY = totalInfluenceY > 0 ? targetY / totalInfluenceY : transform.position.y;
 
             TargetPosition = new Vector2(targetX, targetY);
         }

@@ -162,7 +162,7 @@ namespace Railcam2D {
                         var waypointLabels = new List<GUIContent>() {
                             new GUIContent("-")
                         };
-                        for (int i = 0; i < _rail.Waypoints.Count; ++i) {
+                        for (var i = 0; i < _rail.Waypoints.Count; ++i) {
                             waypointLabels.Add(new GUIContent(i.ToString()));
                         }
 
@@ -227,7 +227,7 @@ namespace Railcam2D {
             var isGridSnapOn = Event.current.control;
 
             if (!_railManager.ViewSingle) {
-                for (int i = 0; i < _rails.Length; i++) {
+                for (var i = 0; i < _rails.Length; i++) {
                     if (_rails[i] != _rail) {
                         RenderRail(_rails[i], isWaypointDeleteModeOn, isGridSnapOn);
                     }
@@ -422,7 +422,7 @@ namespace Railcam2D {
             var size = _settings.FindProperty("rail_waypoint_handle_size").floatValue * _handleSizeFactor * HandleUtility.GetHandleSize(Vector2.zero);
             var labelOffset = new Vector3(-size, -size * 1.5f, 0);
 
-            for (int i = 0; i < waypoints.Count; ++i) {
+            for (var i = 0; i < waypoints.Count; ++i) {
                 var posV3 = new Vector3(waypoints[i].Position.x, waypoints[i].Position.y, rail.gameObject.transform.position.z) + labelOffset;
                 RenderTextAtPosition(i.ToString(), posV3, color, backgroundColor, textSize);
             }
@@ -446,7 +446,7 @@ namespace Railcam2D {
 
             var zPos = rail.gameObject.transform.position.z;
 
-            for (int i = 0; i < waypoints.Count; ++i) {
+            for (var i = 0; i < waypoints.Count; ++i) {
                 var posV3 = new Vector3(waypoints[i].Position.x, waypoints[i].Position.y, zPos);
                 if (Handles.Button(posV3, Quaternion.identity, size, size, Handles.DotHandleCap)) {
                     RemoveWaypoint(rail, i);
@@ -484,7 +484,7 @@ namespace Railcam2D {
 
             var zPos = rail.gameObject.transform.position.z;
 
-            for (int i = 0; i < waypoints.Count; i++) {
+            for (var i = 0; i < waypoints.Count; i++) {
 
                 var waypoint = waypoints[i];
 
@@ -541,7 +541,7 @@ namespace Railcam2D {
                 lineTex.SetPixels(new Color[] { new Color(1, 1, 1, 1), new Color(1, 1, 1, 1), new Color(1, 1, 1, 1) }, 0);
             }
 
-            for (int i = 0; i < waypoints.Count - 1; ++i) {
+            for (var i = 0; i < waypoints.Count - 1; ++i) {
                 var waypoint = waypoints[i];
                 var nextWaypoint = waypoints[i + 1];
 
@@ -573,7 +573,7 @@ namespace Railcam2D {
             var snapSize = _settings.FindProperty("grid_snap_size").vector2Value;
             var zPos = rail.gameObject.transform.position.z;
 
-            for (int i = 0; i < waypoints.Count; ++i) {
+            for (var i = 0; i < waypoints.Count; ++i) {
                 var waypoint = waypoints[i];
                 var nodePosV3 = new Vector3(waypoint.Position.x, waypoint.Position.y, zPos);
 
@@ -668,7 +668,7 @@ namespace Railcam2D {
 
             if (GUILayout.Button(new GUIContent("New Rail", "Add a new rail object to the scene"), GUILayout.Width(96), GUILayout.Height(24))) {
                 var nameIndexes = new int[_rails.Length];
-                for (int i = 0; i < _rails.Length; ++i) {
+                for (var i = 0; i < _rails.Length; ++i) {
                     var name = _rails[i].name;
                     if (_railNameRegex.IsMatch(name)) {
                         if (int.TryParse(name.Split(' ')[1], out int res)) {
