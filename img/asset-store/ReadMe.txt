@@ -5,7 +5,7 @@ Updated October 2019
 * Card Image - 420x280
 * Cover Image - 1950x1300
 * Social Media Image - 1200x630
-* Screenshots - Suggested resolution is 2048x1152. Minimum 1200 pixels wide, any height.
+* Screenshots - Suggested resolution is 2400x1600. Minimum 1200 pixels wide, any height.
 
 Notes:
 
