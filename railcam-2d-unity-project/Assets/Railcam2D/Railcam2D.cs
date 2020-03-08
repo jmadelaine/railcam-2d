@@ -62,7 +62,7 @@ namespace Railcam2D {
         ///<summary>Adds a new target to the list of CameraTargets.</summary>
         public void AddTarget(Transform transform, float influenceX, float influenceY) {
             if (transform == null) {
-                Debug.LogError("The Transform was null. A Camera Target requires a Transform component");
+                Debug.LogError("The Transform was null. A Railcam2D.CameraTarget requires a Transform component");
                 return;
             }
 

@@ -875,7 +875,6 @@ namespace Railcam2D {
                         ? GetInitialControlPointPosition(newWaypoint.Position, waypoints[0].Position)
                         : Vector2.zero;
                 } else if (index < waypoints.Count) {
-                    Debug.Log("this");
                     newWaypoint.CurveControlPoint = GetInitialControlPointPosition(newWaypoint.Position, waypoints[index].Position);
                 } else {
                     waypoints[index - 1].CurveControlPoint = GetInitialControlPointPosition(waypoints[index - 1].Position, newWaypoint.Position);
