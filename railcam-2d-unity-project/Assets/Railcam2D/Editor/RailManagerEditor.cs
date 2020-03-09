@@ -226,15 +226,13 @@ namespace Railcam2D {
             var isWaypointDeleteModeOn = Event.current.shift;
             var isGridSnapOn = Event.current.control;
 
-            if (!_railManager.ViewSingle) {
+            if (_railManager.ViewSingle) {
+                RenderRail(_rail, isWaypointDeleteModeOn, isGridSnapOn);
+            } else {
                 for (var i = 0; i < _rails.Length; i++) {
-                    if (_rails[i] != _rail) {
-                        RenderRail(_rails[i], isWaypointDeleteModeOn, isGridSnapOn);
-                    }
+                    RenderRail(_rails[i], isWaypointDeleteModeOn, isGridSnapOn);
                 }
             }
-
-            RenderRail(_rail, isWaypointDeleteModeOn, isGridSnapOn);
 
             // Sync editor values with scene if rail is displayed in editor
             if (_rail != null) {
@@ -579,6 +577,7 @@ namespace Railcam2D {
 
                 Vector2 newPosition = Handles.FreeMoveHandle(nodePosV3, Quaternion.identity, size, snapSize, Handles.RectangleHandleCap);
                 if (waypoint.Position != newPosition) {
+                    Debug.Log(rail.gameObject.name + " from handle");
                     SetWaypointPosition(rail, waypoint, newPosition);
                 }
             }
@@ -948,7 +947,9 @@ namespace Railcam2D {
         }
 
         private void SetWaypointPosition(Rail rail, Waypoint waypoint, Vector2 position) {
+            Debug.Log(rail.gameObject.name + " from param");
             SetCurrentRail(rail);
+            Debug.Log(_rail.gameObject.name + " after setting rail");
             Undo.RecordObject(rail, "Set waypoint position");
             waypoint.Position = position;
             _shouldRepaintScene = true;
