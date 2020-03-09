@@ -1,7 +1,8 @@
 ﻿using Railcam2D;
 using UnityEngine;
 
-public class CustomCamera : MonoBehaviour {
+public class CustomCamera : MonoBehaviour
+{
 
     // Target object's Transform
     public Transform Target;
@@ -9,12 +10,14 @@ public class CustomCamera : MonoBehaviour {
     // Cache scene rails
     private Rail[] _rails;
 
-    private void Awake() {
+    private void Awake()
+    {
         // Initialize scene rails cache
         _rails = Object.FindObjectsOfType<Rail>();
     }
 
-    void LateUpdate() {
+    void LateUpdate()
+    {
 
         // Pre position calculations happen here
 
@@ -28,7 +31,8 @@ public class CustomCamera : MonoBehaviour {
     }
 
     // Optional method to refresh rail cache
-    public void FindRails() {
+    public void FindRails()
+    {
         _rails = Object.FindObjectsOfType<Rail>();
     }
 }

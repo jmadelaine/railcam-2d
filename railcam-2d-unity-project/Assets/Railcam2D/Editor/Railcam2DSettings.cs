@@ -2,8 +2,10 @@
 using UnityEditor;
 using UnityEngine;
 
-namespace Railcam2D {
-    public class Railcam2DSettings : ScriptableObject {
+namespace Railcam2D
+{
+    public class Railcam2DSettings : ScriptableObject
+    {
         public const string railcam2DSettingsPath = "Assets/Railcam2D/Editor/Railcam2DSettings.asset";
 
         [SerializeField]
@@ -65,8 +67,10 @@ namespace Railcam2D {
 
         public static Color rail_effect_target_point_color_default = new Color(1, 1, 1);
 
-        public static void SetDefaultValues(Railcam2DSettings settings) {
-            if (settings == null) {
+        public static void SetDefaultValues(Railcam2DSettings settings)
+        {
+            if (settings == null)
+            {
                 return;
             }
 
@@ -100,10 +104,12 @@ namespace Railcam2D {
             settings.rail_inactive_color = new Color(0.5f, 0.5f, 0.5f);
         }
 
-        internal static Railcam2DSettings GetOrCreateSettings() {
+        internal static Railcam2DSettings GetOrCreateSettings()
+        {
             var settings = AssetDatabase.LoadAssetAtPath<Railcam2DSettings>(railcam2DSettingsPath);
 
-            if (settings == null) {
+            if (settings == null)
+            {
                 settings = ScriptableObject.CreateInstance<Railcam2DSettings>();
                 SetDefaultValues(settings);
                 AssetDatabase.CreateAsset(settings, railcam2DSettingsPath);
@@ -113,204 +119,213 @@ namespace Railcam2D {
             return settings;
         }
 
-        internal static SerializedObject GetSerializedSettings() {
+        internal static SerializedObject GetSerializedSettings()
+        {
             return new SerializedObject(GetOrCreateSettings());
         }
     }
 
-    static class Railcam2DSettingsIMGUIRegister {
+    static class Railcam2DSettingsIMGUIRegister
+    {
         [SettingsProvider]
-        public static SettingsProvider Railcam2DSettingsProvider() {
-            var provider = new SettingsProvider("Project/Railcam2D", SettingsScope.Project) {
+        public static SettingsProvider Railcam2DSettingsProvider()
+        {
+            var provider = new SettingsProvider("Project/Railcam2D", SettingsScope.Project)
+            {
                 label = "Railcam 2D",
 
-                    guiHandler = (searchContext) => {
-                        var settings = Railcam2DSettings.GetSerializedSettings();
-                        settings.Update();
+                guiHandler = (searchContext) =>
+                {
+                    var settings = Railcam2DSettings.GetSerializedSettings();
+                    settings.Update();
 
-                        var headingStyle = new GUIStyle("Label") {
-                            fontSize = 12,
-                            fontStyle = FontStyle.Bold
-                        };
-                        var subheadingStyle = new GUIStyle("Label") {
-                            fontSize = 11,
-                            fontStyle = FontStyle.Bold
-                        };
+                    var headingStyle = new GUIStyle("Label")
+                    {
+                        fontSize = 12,
+                        fontStyle = FontStyle.Bold
+                    };
+                    var subheadingStyle = new GUIStyle("Label")
+                    {
+                        fontSize = 11,
+                        fontStyle = FontStyle.Bold
+                    };
 
-                        EditorGUILayout.BeginHorizontal();
-                        EditorGUILayout.Space();
-                        EditorGUILayout.BeginVertical();
-                        EditorGUILayout.LabelField("General", headingStyle);
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Default Curve Type"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_default_curve_type"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Default Follow Axis"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_default_follow_axis"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Inherit Curve Type"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("on_create_rail_waypoint_inherit_curve_type"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Inherit Follow Axis"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("on_create_rail_waypoint_inherit_follow_axis"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        EditorGUILayout.Space();
-                        EditorGUILayout.LabelField("Size", headingStyle);
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Rail"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_width"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Waypoint Handle"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_handle_size"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Waypoint Create Button"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_create_button_size"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Control Point Line"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_line_width"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Control Point Handle"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_handle_size"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Name Text"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_name_text_size"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Waypoint Text"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_index_text_size"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Grid Snap"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("grid_snap_size"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        EditorGUILayout.Space();
-                        EditorGUILayout.LabelField("Color", headingStyle);
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Antialiasing"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("is_antialiasing_enabled"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Follow XY"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_follow_xy_color"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Follow X"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_follow_x_color"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Follow Y"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_follow_y_color"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Inactive"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_inactive_color"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Waypoint Handle"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_handle_color"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Waypoint Create Button"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_create_button_color"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Waypoint Delete Button"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_delete_button_color"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Control Point Handle"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_handle_color"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Control Point Line 1"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_line_1_color"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Control Point Line 2"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("control_point_line_2_color"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Name Text"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_name_text_color"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Name Background"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_name_text_background_color"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Waypoint Text"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_index_text_color"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Waypoint Text Background"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_index_text_background_color"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(new GUIContent("Effect Target"), GUILayout.Width(160));
-                        GUILayout.FlexibleSpace();
-                        EditorGUILayout.PropertyField(settings.FindProperty("rail_effect_target_point_color"), GUIContent.none);
-                        GUILayout.EndHorizontal();
-                        EditorGUILayout.Space();
-                        EditorGUILayout.Space();
+                    EditorGUILayout.BeginHorizontal();
+                    EditorGUILayout.Space();
+                    EditorGUILayout.BeginVertical();
+                    EditorGUILayout.LabelField("General", headingStyle);
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Default Curve Type"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_default_curve_type"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Default Follow Axis"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_default_follow_axis"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Inherit Curve Type"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("on_create_rail_waypoint_inherit_curve_type"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Inherit Follow Axis"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("on_create_rail_waypoint_inherit_follow_axis"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    EditorGUILayout.Space();
+                    EditorGUILayout.LabelField("Size", headingStyle);
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Rail"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_width"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Waypoint Handle"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_handle_size"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Waypoint Create Button"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_create_button_size"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Control Point Line"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("control_point_line_width"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Control Point Handle"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("control_point_handle_size"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Name Text"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_name_text_size"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Waypoint Text"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_index_text_size"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Grid Snap"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("grid_snap_size"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    EditorGUILayout.Space();
+                    EditorGUILayout.LabelField("Color", headingStyle);
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Antialiasing"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("is_antialiasing_enabled"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Follow XY"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_follow_xy_color"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Follow X"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_follow_x_color"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Follow Y"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_follow_y_color"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Inactive"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_inactive_color"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Waypoint Handle"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_handle_color"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Waypoint Create Button"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_create_button_color"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Waypoint Delete Button"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_delete_button_color"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Control Point Handle"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("control_point_handle_color"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Control Point Line 1"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("control_point_line_1_color"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Control Point Line 2"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("control_point_line_2_color"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Name Text"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_name_text_color"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Name Background"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_name_text_background_color"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Waypoint Text"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_index_text_color"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Waypoint Text Background"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_waypoint_index_text_background_color"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(new GUIContent("Effect Target"), GUILayout.Width(160));
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.PropertyField(settings.FindProperty("rail_effect_target_point_color"), GUIContent.none);
+                    GUILayout.EndHorizontal();
+                    EditorGUILayout.Space();
+                    EditorGUILayout.Space();
 
-                        if (GUILayout.Button("Use Defaults", GUILayout.ExpandWidth(false))) {
-                            var settingsObj = (Railcam2DSettings)settings.targetObject;
-                            Railcam2DSettings.SetDefaultValues(settingsObj);
-                            var newSettings = new SerializedObject(settingsObj);
-                            var prop = newSettings.GetIterator();
+                    if (GUILayout.Button("Use Defaults", GUILayout.ExpandWidth(false)))
+                    {
+                        var settingsObj = (Railcam2DSettings)settings.targetObject;
+                        Railcam2DSettings.SetDefaultValues(settingsObj);
+                        var newSettings = new SerializedObject(settingsObj);
+                        var prop = newSettings.GetIterator();
 
-                            prop.Next(true);
+                        prop.Next(true);
 
-                            do {
-                                settings.CopyFromSerializedProperty(prop);
-                            }
-                            while (prop.Next(false));
+                        do
+                        {
+                            settings.CopyFromSerializedProperty(prop);
                         }
+                        while (prop.Next(false));
+                    }
 
-                        EditorGUILayout.Space();
-                        EditorGUILayout.Space();
-                        EditorGUILayout.EndVertical();
-                        EditorGUILayout.EndHorizontal();
+                    EditorGUILayout.Space();
+                    EditorGUILayout.Space();
+                    EditorGUILayout.EndVertical();
+                    EditorGUILayout.EndHorizontal();
 
-                        settings.ApplyModifiedProperties();
-                    },
+                    settings.ApplyModifiedProperties();
+                },
 
-                    keywords = new HashSet<string>(new [] { "rail", "railcam", "railcam2d", "2d" })
+                keywords = new HashSet<string>(new[] { "rail", "railcam", "railcam2d", "2d" })
             };
 
             return provider;

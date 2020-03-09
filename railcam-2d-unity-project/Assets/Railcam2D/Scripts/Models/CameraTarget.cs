@@ -1,11 +1,12 @@
 using System;
 using UnityEngine;
 
-namespace Railcam2D {
+namespace Railcam2D
+{
     ///<summary>A target object for a camera to follow.</summary>
     [Serializable]
-    public class CameraTarget {
-
+    public class CameraTarget
+    {
         ///<summary>The amount camera position is effected by target position along the x-axis.</summary>
         [RangeAttribute(0f, 1f)]
         public float InfluenceX = 1;
@@ -18,8 +19,10 @@ namespace Railcam2D {
         public Transform Transform = null;
 
         ///<summary>Position of the target Transform.</summary>
-        public Vector3 Position {
-            get {
+        public Vector3 Position
+        {
+            get
+            {
                 return Transform == null ? Vector3.zero : Transform.position;
             }
         }

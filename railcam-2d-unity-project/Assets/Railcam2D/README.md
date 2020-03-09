@@ -118,6 +118,6 @@ When a scene has more than one Rail, the camera will be positioned on the closes
 
 ## VERSION LOG
 
-1.0.0 -- 01 Nov 2017
+- 2.0.0 -- 2020-03-09
 
-- First release
+- 1.0.0 -- 2017-11-01
