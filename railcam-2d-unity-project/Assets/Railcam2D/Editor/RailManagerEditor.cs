@@ -224,7 +224,7 @@ namespace Railcam2D {
             _rails = GetRailsOrderedByName();
 
             var isWaypointDeleteModeOn = Event.current.shift;
-            var isGridSnapOn = Event.current.control;
+            var isGridSnapOn = Application.platform == RuntimePlatform.OSXEditor ? Event.current.command : Event.current.control;
 
             if (_railManager.ViewSingle) {
                 RenderRail(_rail, isWaypointDeleteModeOn, isGridSnapOn);
@@ -253,7 +253,7 @@ namespace Railcam2D {
                 RenderWaypointDeleteButtons(rail);
             } else {
                 RenderWaypointCreateButtons(rail, isGridSnapOn);
-                RenderWaypointPositionHandles(rail);
+                RenderWaypointPositionHandles(rail, isGridSnapOn);
                 RenderWaypointControlPointPositionHandles(rail, isGridSnapOn);
                 RenderEffectHandles(rail);
             }
@@ -551,6 +551,14 @@ namespace Railcam2D {
                     Handles.color = handleColor;
                     var newControlPoint = (Vector2)Handles.FreeMoveHandle(controlPointPosV3, Quaternion.identity, size, snapSize, Handles.CircleHandleCap);
                     if (waypoint.CurveControlPoint != newControlPoint) {
+                        if (isGridSnapOn) {
+                            if (snapSize.x > 0) {
+                                newControlPoint.x = snapSize.x * Mathf.Round(newControlPoint.x / snapSize.x);
+                            }
+                            if (snapSize.y > 0) {
+                                newControlPoint.y = snapSize.y * Mathf.Round(newControlPoint.y / snapSize.y);
+                            }
+                        }
                         SetWaypointCurveControlPoint(rail, waypoint, newControlPoint);
                     }
                     Handles.color = line1Color;
@@ -563,7 +571,7 @@ namespace Railcam2D {
             Handles.color = oldHandleColor;
         }
 
-        private void RenderWaypointPositionHandles(Rail rail) {
+        private void RenderWaypointPositionHandles(Rail rail, bool isGridSnapOn) {
             var waypoints = rail.Waypoints;
             var oldHandleColor = Handles.color;
             Handles.color = _settings.FindProperty("rail_waypoint_handle_color").colorValue;
@@ -577,7 +585,14 @@ namespace Railcam2D {
 
                 Vector2 newPosition = Handles.FreeMoveHandle(nodePosV3, Quaternion.identity, size, snapSize, Handles.RectangleHandleCap);
                 if (waypoint.Position != newPosition) {
-                    Debug.Log(rail.gameObject.name + " from handle");
+                    if (isGridSnapOn) {
+                        if (snapSize.x > 0) {
+                            newPosition.x = snapSize.x * Mathf.Round(newPosition.x / snapSize.x);
+                        }
+                        if (snapSize.y > 0) {
+                            newPosition.y = snapSize.y * Mathf.Round(newPosition.y / snapSize.y);
+                        }
+                    }
                     SetWaypointPosition(rail, waypoint, newPosition);
                 }
             }
@@ -947,9 +962,7 @@ namespace Railcam2D {
         }
 
         private void SetWaypointPosition(Rail rail, Waypoint waypoint, Vector2 position) {
-            Debug.Log(rail.gameObject.name + " from param");
             SetCurrentRail(rail);
-            Debug.Log(_rail.gameObject.name + " after setting rail");
             Undo.RecordObject(rail, "Set waypoint position");
             waypoint.Position = position;
             _shouldRepaintScene = true;
