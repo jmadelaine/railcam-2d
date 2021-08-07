@@ -1,6 +1,6 @@
 # Railcam2D
 
-Copyright © 2020 Jonathan Madelaine
+Copyright © 2021 Jonathan Madelaine
 
 ---
 
@@ -117,6 +117,8 @@ When a scene has more than one Rail, the camera will be positioned on the closes
 ---
 
 ## VERSION LOG
+
+- 2.1.0 -- 2021-08-07
 
 - 2.0.0 -- 2020-03-09
 
