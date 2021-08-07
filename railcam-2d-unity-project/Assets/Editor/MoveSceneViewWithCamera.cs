@@ -1,52 +1,63 @@
 ﻿using UnityEditor;
 using UnityEngine;
 
-namespace Railcam2D {
+namespace Railcam2D
+{
     [CustomEditor(typeof(EmptyCameraComponent))]
-    public class MoveSceneViewWithCamera : Editor {
+    public class MoveSceneViewWithCamera : Editor
+    {
 
         private Transform _cameraTransform;
         private bool _isEnabled = true;
 
-        public void OnEnable() {
+        public void OnEnable()
+        {
             var cam = (EmptyCameraComponent)target;
-            if (cam != null) {
+            if (cam != null)
+            {
                 _cameraTransform = cam.transform;
             }
 
-            if (_cameraTransform == null) {
+            if (_cameraTransform == null)
+            {
                 return;
             }
 
-            if (_isEnabled && SceneView.lastActiveSceneView != null) {
+            if (_isEnabled && SceneView.lastActiveSceneView != null)
+            {
                 var camera = _cameraTransform.GetComponentInChildren<Camera>();
 
-                if (camera != null) {
+                if (camera != null)
+                {
                     SceneView.lastActiveSceneView.size = 0;
                 }
             }
         }
 
-        public void OnSceneGUI() {
-            if (_cameraTransform == null) {
+        public void OnSceneGUI()
+        {
+            if (_cameraTransform == null)
+            {
                 return;
             }
 
-            if (_isEnabled) {
+            if (_isEnabled)
+            {
                 SceneView.lastActiveSceneView.pivot = _cameraTransform.position;
                 SceneView.lastActiveSceneView.rotation = _cameraTransform.rotation;
             }
         }
 
-        public override void OnInspectorGUI() {
-            if (_cameraTransform == null) {
+        public override void OnInspectorGUI()
+        {
+            if (_cameraTransform == null)
+            {
                 return;
             }
 
-            Debug.Log(SceneView.lastActiveSceneView.size);
-
             var newIsEnabled = EditorGUILayout.Toggle(new GUIContent("Enabled", ""), _isEnabled);
-            if (_isEnabled != newIsEnabled) {
+            if (_isEnabled != newIsEnabled)
+            {
                 _isEnabled = newIsEnabled;
             }
         }

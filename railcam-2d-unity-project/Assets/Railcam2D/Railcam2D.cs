@@ -149,24 +149,8 @@ namespace Railcam2D
 
             UpdateTargetPosition();
 
-            var newPosition = AdjustedTargetPosition;
-
-            if (Smooth.x > 0 || Smooth.y > 0)
-            {
-                var displacementFromIntendedPos = newPosition - (Vector2)transform.position;
-
-                if (Smooth.x != 0)
-                {
-                    newPosition.x -= ExponentialDecay(displacementFromIntendedPos.x, deltaTime, 1 / Mathf.Abs(Smooth.x));
-                }
-
-                if (Smooth.y != 0)
-                {
-                    newPosition.y -= ExponentialDecay(displacementFromIntendedPos.y, deltaTime, 1 / Mathf.Abs(Smooth.y));
-                }
-            }
-
-            transform.position = new Vector3(newPosition.x, newPosition.y, transform.position.z);
+            var smoothedPosition = RailUtilities.Smooth(transform.position, AdjustedTargetPosition, Smooth, deltaTime);
+            transform.position = new Vector3(smoothedPosition.x, smoothedPosition.y, transform.position.z);
         }
 
         ///<summary>Calculates a new target position and adjusted target position.</summary>
@@ -280,11 +264,6 @@ namespace Railcam2D
             targetY = totalInfluenceY > 0 ? targetY / totalInfluenceY : transform.position.y;
 
             TargetPosition = new Vector2(targetX, targetY);
-        }
-
-        private static float ExponentialDecay(float value, float time, float rate)
-        {
-            return value * Mathf.Exp(-time * rate);
         }
     }
 }

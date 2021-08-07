@@ -9,7 +9,6 @@ namespace Railcam2D
     public class Railcam2DEditor : Editor
     {
         private Rail[] _rails;
-        private int _currentRailDropDownIndex = 0;
         private SerializedObject _settings;
         private ReorderableList _cameraTargetsReorderableList;
         private Railcam2D _railcam2d;

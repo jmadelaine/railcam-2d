@@ -12,6 +12,89 @@ namespace Railcam2D
             public Waypoint NextWaypoint { get; set; }
             public float Interpolation { get; set; }
             public float SqDistance { get; set; }
+            public Rail Rail { get; set; }
+        }
+
+        private static float ExponentialDecay(float value, float time, float rate)
+        {
+            return value * Mathf.Exp(-time * rate);
+        }
+
+        ///<summary>Calculates a smoothed position between the current position and a target position for the time delta.</summary>
+        public static Vector2 Smooth(Vector2 currentPosition, Vector2 targetPosition, Vector2 smooth, float deltaTime)
+        {
+            var displacement = targetPosition - currentPosition;
+
+            if (smooth.x != 0)
+            {
+                targetPosition.x -= ExponentialDecay(displacement.x, deltaTime, 1 / Mathf.Abs(smooth.x));
+            }
+
+            if (smooth.y != 0)
+            {
+                targetPosition.y -= ExponentialDecay(displacement.y, deltaTime, 1 / Mathf.Abs(smooth.y));
+            }
+
+            return targetPosition;
+        }
+
+        ///<summary>Calculates displacement between a position and the closest point on a Rail.</summary>
+        public static Vector2 GetDisplacementToRail(Vector2 position, Rail rail)
+        {
+            if (rail == null)
+            {
+                Debug.LogError("The Railcam2D.Rail object was null.");
+                return Vector2.zero;
+            }
+
+            var waypoints = rail.Waypoints;
+
+            if (waypoints == null || waypoints.Count < 2)
+            {
+                var railName = rail.gameObject == null ? "" : "'" + rail.gameObject.name + "' ";
+                Debug.LogError("The Railcam2D.Rail object " + railName + "has less than 2 Waypoints. A Rail must have at least 2 Waypoints.");
+                return Vector2.zero;
+            }
+
+            var closestWaypointDetails = GetClosestWaypointDetails(waypoints, rail.Effects, position);
+            var closestPointOnRail = GetCameraPositionForClosestWaypointDetails(closestWaypointDetails);
+            return closestPointOnRail - position;
+        }
+
+        ///<summary>Calculates the current Rail and camera position along it.</summary>
+        public static (Rail CurrentRail, Vector2 CameraPosition) GetRailAndCameraPosition(Vector2 targetPosition, Rail[] rails)
+        {
+            if (rails == null)
+            {
+                Debug.LogError("The Railcam2D.Rail array was null.");
+                return (null, targetPosition);
+            }
+
+            if (rails.Length < 1)
+            {
+                return (null, targetPosition);
+            }
+
+            var waypointDetailsList = new List<WaypointDetails>();
+
+            for (var i = 0; i < rails.Length; ++i)
+            {
+                var rail = rails[i];
+                {
+                    var wd = GetClosestWaypointDetails(rail.Waypoints, rail.Effects, targetPosition);
+                    wd.Rail = rail;
+                    waypointDetailsList.Add(wd);
+                }
+            }
+
+            if (waypointDetailsList.Count < 1)
+            {
+                return (null, targetPosition);
+            }
+
+            var closestWaypointDetails = GetClosestWaypointDetailsToPoint(targetPosition, waypointDetailsList);
+
+            return (closestWaypointDetails.Rail, GetCameraPositionForClosestWaypointDetails(closestWaypointDetails));
         }
 
         ///<summary>Calculates camera position using a specific Rail.</summary>
@@ -39,36 +122,7 @@ namespace Railcam2D
         ///<summary>The primary method used to calculate camera position. Used by the Railcam 2D component.</summary>
         public static Vector2 GetCameraPosition(Vector2 targetPosition, Rail[] rails)
         {
-            if (rails == null)
-            {
-                Debug.LogError("The Railcam2D.Rail array was null.");
-                return targetPosition;
-            }
-
-            if (rails.Length < 1)
-            {
-                return targetPosition;
-            }
-
-            var waypointDetailsList = new List<WaypointDetails>();
-
-            for (var i = 0; i < rails.Length; ++i)
-            {
-                var rail = rails[i];
-                if (rail.Active && rail.Waypoints != null && rail.Waypoints.Count > 1)
-                {
-                    waypointDetailsList.Add(GetClosestWaypointDetails(rail.Waypoints, rail.Effects, targetPosition));
-                }
-            }
-
-            if (waypointDetailsList.Count < 1)
-            {
-                return targetPosition;
-            }
-
-            var closestWaypointDetails = GetClosestWaypointDetailsToPoint(targetPosition, waypointDetailsList);
-
-            return GetCameraPositionForClosestWaypointDetails(closestWaypointDetails);
+            return GetRailAndCameraPosition(targetPosition, rails).CameraPosition;
         }
 
         private static WaypointDetails GetClosestWaypointDetails(List<Waypoint> waypoints, List<Effect> effects, Vector2 targetPosition)
